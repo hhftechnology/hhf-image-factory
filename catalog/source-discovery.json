@@ -1,0 +1,1153 @@
+{
+  "schema": 1,
+  "purpose": "Discovery candidates only; verify official ownership, exact source and redistribution before admission.",
+  "entries": [
+    {
+      "slug": "adguard",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/AdguardTeam/AdGuardHome",
+          "repository": "https://github.com/AdguardTeam/AdGuardHome",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "adguard-sync",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/bakito/adguardhome-sync",
+          "repository": "https://github.com/bakito/adguardhome-sync",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "alpine",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "alpine-build",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "alpine-mirror",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "apk",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "apk-build",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ash",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "beszel",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/henrygd/beszel",
+          "repository": "https://github.com/henrygd/beszel",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "beszel-agent",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/henrygd/beszel",
+          "repository": "https://github.com/henrygd/beszel",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "bind",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "bsc",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "certbot",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "chown",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "chrony",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://gitlab.com/chrony/chrony",
+          "status": "repository not yet verified"
+        }
+      ]
+    },
+    {
+      "slug": "configarr",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/raydak-labs/configarr",
+          "repository": "https://github.com/raydak-labs/configarr",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "coturn",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "cron",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/ptchinster/dcron",
+          "repository": "https://github.com/ptchinster/dcron",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": true,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "debian",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "dotnetsdk",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ente",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/ente/ente",
+          "repository": "https://github.com/ente/ente",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "eth",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "eth-checkpoint-sync",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "eth-iops",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "express",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ftp",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "galera",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "github-runner",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/actions/actions-runner-controller",
+          "repository": "https://github.com/actions/actions-runner-controller",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "github-workflow",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "graylog",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Graylog2/graylog2-server",
+          "repository": "https://github.com/Graylog2/graylog2-server",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "hardhat",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "hashicorp-vault",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "homeassistant",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/home-assistant/core",
+          "repository": "https://github.com/home-assistant/core",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "host-command",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ics-view",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ilo-metrics",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/MauveSoftware/ilo_exporter",
+          "repository": "https://github.com/MauveSoftware/ilo_exporter",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "image-bazel",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "immich-share-proxy",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "influxdb",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "joplin",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/laurent22/joplin",
+          "repository": "https://github.com/laurent22/joplin",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "k8s-init",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "kea",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "keeweb",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "keycloak",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/keycloak/keycloak",
+          "repository": "https://github.com/keycloak/keycloak",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "kms",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "kms-gui",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "lego",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/go-acme/lego",
+          "repository": "https://github.com/go-acme/lego",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "lidarr",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Lidarr/Lidarr",
+          "repository": "https://github.com/Lidarr/Lidarr",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "loki",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/grafana/loki",
+          "repository": "https://github.com/grafana/loki",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "mariadb",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/MariaDB/server",
+          "repository": "https://github.com/MariaDB/server",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "mc",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/minio/minio",
+          "repository": "https://github.com/minio/minio",
+          "license_index": "AGPL-3.0",
+          "archived": true,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "medikeep",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/afairgiant/MediKeep",
+          "repository": "https://github.com/afairgiant/MediKeep",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "memos",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/usememos/memos",
+          "repository": "https://github.com/usememos/memos",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "mgos-to-tasmota",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "mimalloc",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/microsoft/mimalloc",
+          "repository": "https://github.com/microsoft/mimalloc",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "minetest",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "minio",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/minio/minio",
+          "repository": "https://github.com/minio/minio",
+          "license_index": "AGPL-3.0",
+          "archived": true,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "minio-console",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/huncrys/minio-console",
+          "repository": "https://github.com/huncrys/minio-console",
+          "license_index": "AGPL-3.0",
+          "archived": true,
+          "fork": true,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "minio-trace",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/huncrys/minio-trace",
+          "status": "unverified"
+        }
+      ]
+    },
+    {
+      "slug": "mongodb",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/mongodb/mongo",
+          "repository": "https://github.com/mongodb/mongo",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "netbird",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/netbirdio/netbird",
+          "repository": "https://github.com/netbirdio/netbird",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "netbird-client",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/netbirdio/netbird",
+          "repository": "https://github.com/netbirdio/netbird",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "netbird-exit-node",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/netbirdio/netbird",
+          "repository": "https://github.com/netbirdio/netbird",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "netbox",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/netbox-community/netbox",
+          "repository": "https://github.com/netbox-community/netbox",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "nextcloud",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "nextjs",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "nextjs-cluster",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "nginx",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "node-hid",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "novnc",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ntp",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "openbao",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/openbao/openbao",
+          "repository": "https://github.com/openbao/openbao",
+          "license_index": "MPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "opentelemetry-collector",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/open-telemetry/opentelemetry-collector",
+          "repository": "https://github.com/open-telemetry/opentelemetry-collector",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "paperless-ngx",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/paperless-ngx/paperless-ngx",
+          "repository": "https://github.com/paperless-ngx/paperless-ngx",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "patchmon",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/PatchMon/PatchMon",
+          "repository": "https://github.com/PatchMon/PatchMon",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "pgbouncer",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "pgcluster",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "php",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/php/php-src",
+          "repository": "https://github.com/php/php-src",
+          "license_index": "BSD-3-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "php-fpm",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/php/php-src",
+          "repository": "https://github.com/php/php-src",
+          "license_index": "BSD-3-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "plex",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "pocket-id",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/pocket-id/pocket-id",
+          "repository": "https://github.com/pocket-id/pocket-id",
+          "license_index": "BSD-2-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "postgres",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/postgres/postgres",
+          "repository": "https://github.com/postgres/postgres",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "prometheus",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/prometheus/prometheus",
+          "repository": "https://github.com/prometheus/prometheus",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "prowlarr",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Prowlarr/Prowlarr",
+          "repository": "https://github.com/Prowlarr/Prowlarr",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "prysm",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "pwsh",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "python",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/python/cpython",
+          "repository": "https://github.com/python/cpython",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "qbittorrent",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/qbittorrent/qBittorrent",
+          "repository": "https://github.com/qbittorrent/qBittorrent",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "radarr",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Radarr/Radarr",
+          "repository": "https://github.com/Radarr/Radarr",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "radicale",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Kozea/Radicale",
+          "repository": "https://github.com/Kozea/Radicale",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "rallly",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/lukevella/rallly",
+          "repository": "https://github.com/lukevella/rallly",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "rclone",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/rclone/rclone",
+          "repository": "https://github.com/rclone/rclone",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "react",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "redis-insight",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "registry",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "registry-proxy",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "rsyslog",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "rust",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/rust-lang/rust",
+          "repository": "https://github.com/rust-lang/rust",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "sabnzbd",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/sabnzbd/sabnzbd",
+          "repository": "https://github.com/sabnzbd/sabnzbd",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "sarif-to-markdown-table",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "sftp",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "smtp",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "socket-proxy",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "sonarr",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/Sonarr/Sonarr",
+          "repository": "https://github.com/Sonarr/Sonarr",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "sshpiper",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/tg123/sshpiper",
+          "repository": "https://github.com/tg123/sshpiper",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "sungrow",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "supervisor",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "syncthing",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/syncthing/syncthing",
+          "repository": "https://github.com/syncthing/syncthing",
+          "license_index": "MPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "talosadmin",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/kubernetes/kubernetes",
+          "repository": "https://github.com/kubernetes/kubernetes",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        },
+        {
+          "candidate": "https://github.com/siderolabs/talos",
+          "repository": "https://github.com/siderolabs/talos",
+          "license_index": "MPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        },
+        {
+          "candidate": "https://github.com/vmware/govmomi",
+          "repository": "https://github.com/vmware/govmomi",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "telegraf",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "tinyauth",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/tinyauthapp/tinyauth",
+          "repository": "https://github.com/tinyauthapp/tinyauth",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "traefik",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/traefik/traefik",
+          "repository": "https://github.com/traefik/traefik",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "traefik-labels",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "ubuntu",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "unbound",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/NLnetLabs/unbound",
+          "repository": "https://github.com/NLnetLabs/unbound",
+          "license_index": "BSD-3-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "unifi",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "unifi-network-application",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "unifi-video",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "uosserver",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "util",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "vernemq",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/vernemq/vernemq",
+          "repository": "https://github.com/vernemq/vernemq",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "repository exists; official ownership and license review pending"
+        }
+      ]
+    },
+    {
+      "slug": "volume-rsync",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "windows-update-cache",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "wordpress",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "xmrig",
+      "state": "pending",
+      "candidates": []
+    },
+    {
+      "slug": "zigbee2mqtt",
+      "state": "pending",
+      "candidates": [
+        {
+          "candidate": "https://github.com/laurent22/zigbee2mqtt",
+          "status": "unverified"
+        }
+      ]
+    }
+  ]
+}

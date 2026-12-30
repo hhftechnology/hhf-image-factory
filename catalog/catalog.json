@@ -3,81 +3,69 @@
   "images": [
     {
       "slug": "adguard",
-      "source": "https://github.com/11notes/docker-adguard",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "adguard-sync",
-      "source": "https://github.com/11notes/docker-adguard-sync",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "alpine",
-      "source": "https://github.com/11notes/docker-alpine",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "alpine-build",
-      "source": "https://github.com/11notes/docker-alpine-build",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "alpine-mirror",
-      "source": "https://github.com/11notes/docker-alpine-mirror",
-      "license_signal": "unverified root license",
+      "license_signal": "Official upstream source and license review pending",
       "state": "blocked",
-      "reason": "Root license not verified; do not copy or publish."
+      "reason": "Official upstream source and redistribution terms not yet established."
     },
     {
       "slug": "apk",
-      "source": "https://github.com/11notes/docker-apk",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "apk-build",
-      "source": "https://github.com/11notes/docker-apk-build",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ash",
-      "source": "https://github.com/11notes/docker-ash",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "beszel",
-      "source": "https://github.com/11notes/docker-beszel",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "beszel-agent",
-      "source": "https://github.com/11notes/docker-beszel-agent",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "bind",
-      "source": "https://github.com/11notes/docker-bind",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "bsc",
-      "source": "https://github.com/11notes/docker-bsc",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "caddy",
-      "source": "https://github.com/11notes/docker-caddy",
-      "license_signal": "MIT indexed",
+      "source": "https://github.com/caddyserver/caddy",
+      "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
       "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
       "targets": [
@@ -93,62 +81,56 @@
           "licenses": [
             "MIT"
           ],
-          "source_commit": "021fe42eb25489b9611627f189d553831d99bd92",
           "recipe_commit": "5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866",
           "version": "2.11.9",
           "dependencies": [
             "distroless/default",
             "go/default"
-          ]
+          ],
+          "source_commit": "0d98caea58f794f88e709b1bef2880996a471bca",
+          "source_sha256": "sha256:7b8de20699ec38a43c97d70dd5347ed8e19d3db96d0c9d76ded020f018cb6e5e"
         }
       ]
     },
     {
       "slug": "certbot",
-      "source": "https://github.com/11notes/docker-certbot",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "chown",
-      "source": "https://github.com/11notes/docker-chown",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "chrony",
-      "source": "https://github.com/11notes/docker-chrony",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "configarr",
-      "source": "https://github.com/11notes/docker-configarr",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "coturn",
-      "source": "https://github.com/11notes/docker-coturn",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "cron",
-      "source": "https://github.com/11notes/docker-cron",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "debian",
-      "source": "https://github.com/11notes/docker-debian",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "distroless",
-      "source": "https://github.com/11notes/docker-distroless",
-      "license_signal": "MIT indexed",
+      "source": "https://github.com/alpinelinux/aports",
+      "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
       "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
       "targets": [
@@ -164,7 +146,6 @@
           "licenses": [
             "MIT"
           ],
-          "source_commit": "10f46b29bda414da20e5aecfad0f47d62ebb656f",
           "recipe_commit": "e7048527ff8243018e8f0103852d8320b5fc2520",
           "dependencies": []
         }
@@ -172,50 +153,42 @@
     },
     {
       "slug": "dotnetsdk",
-      "source": "https://github.com/11notes/docker-dotnetsdk",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ente",
-      "source": "https://github.com/11notes/docker-ente",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "eth",
-      "source": "https://github.com/11notes/docker-eth",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "eth-checkpoint-sync",
-      "source": "https://github.com/11notes/docker-eth-checkpoint-sync",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "eth-iops",
-      "source": "https://github.com/11notes/docker-eth-iops",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "express",
-      "source": "https://github.com/11notes/docker-express",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ftp",
-      "source": "https://github.com/11notes/docker-ftp",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "galera",
-      "source": "https://github.com/11notes/docker-galera",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
@@ -227,20 +200,18 @@
     },
     {
       "slug": "github-runner",
-      "source": "https://github.com/11notes/docker-github-runner",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "github-workflow",
-      "source": "https://github.com/11notes/docker-github-workflow",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "go",
-      "source": "https://github.com/11notes/docker-go",
-      "license_signal": "MIT indexed",
+      "source": "https://github.com/golang/go",
+      "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
       "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
       "targets": [
@@ -256,7 +227,6 @@
           "licenses": [
             "MIT"
           ],
-          "source_commit": "679927a883bfdbfc8bcb052b271875d3ab832c56",
           "recipe_commit": "3fc13f2e2ed1dd4909dfdee475e127c2949d070f",
           "version": "1.27.5",
           "dependencies": []
@@ -265,212 +235,177 @@
     },
     {
       "slug": "graylog",
-      "source": "https://github.com/11notes/docker-graylog",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "hardhat",
-      "source": "https://github.com/11notes/docker-hardhat",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "hashicorp-vault",
-      "source": "https://github.com/11notes/docker-hashicorp-vault",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "homeassistant",
-      "source": "https://github.com/11notes/docker-homeassistant",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "host-command",
-      "source": "https://github.com/11notes/docker-host-command",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ics-view",
-      "source": "https://github.com/11notes/docker-ics-view",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ilo-metrics",
-      "source": "https://github.com/11notes/docker-ilo-metrics",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "image-bazel",
-      "source": "https://github.com/11notes/docker-image-bazel",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "immich-share-proxy",
-      "source": "https://github.com/11notes/docker-immich-share-proxy",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "influxdb",
-      "source": "https://github.com/11notes/docker-influxdb",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "joplin",
-      "source": "https://github.com/11notes/docker-joplin",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "k8s-init",
-      "source": "https://github.com/11notes/docker-k8s-init",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "kea",
-      "source": "https://github.com/11notes/docker-kea",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "keeweb",
-      "source": "https://github.com/11notes/docker-keeweb",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "keycloak",
-      "source": "https://github.com/11notes/docker-keycloak",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "kms",
-      "source": "https://github.com/11notes/docker-kms",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "kms-gui",
-      "source": "https://github.com/11notes/docker-kms-gui",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "lego",
-      "source": "https://github.com/11notes/docker-lego",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "lidarr",
-      "source": "https://github.com/11notes/docker-lidarr",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "loki",
-      "source": "https://github.com/11notes/docker-loki",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "mariadb",
-      "source": "https://github.com/11notes/docker-mariadb",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "mc",
-      "source": "https://github.com/11notes/docker-mc",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "medikeep",
-      "source": "https://github.com/11notes/docker-medikeep",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "memos",
-      "source": "https://github.com/11notes/docker-memos",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "mgos-to-tasmota",
-      "source": "https://github.com/11notes/docker-mgos-to-tasmota",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "mimalloc",
-      "source": "https://github.com/11notes/docker-mimalloc",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "minetest",
-      "source": "https://github.com/11notes/docker-minetest",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "minio",
-      "source": "https://github.com/11notes/docker-minio",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "minio-console",
-      "source": "https://github.com/11notes/docker-minio-console",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "minio-trace",
-      "source": "https://github.com/11notes/docker-minio-trace",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "mongodb",
-      "source": "https://github.com/11notes/docker-mongodb",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "netbird",
-      "source": "https://github.com/11notes/docker-netbird",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "netbird-client",
-      "source": "https://github.com/11notes/docker-netbird-client",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "netbird-exit-node",
-      "source": "https://github.com/11notes/docker-netbird-exit-node",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "netbox",
-      "source": "https://github.com/11notes/docker-netbox",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
@@ -482,34 +417,30 @@
     },
     {
       "slug": "nextcloud",
-      "source": "https://github.com/11notes/docker-nextcloud",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "nextjs",
-      "source": "https://github.com/11notes/docker-nextjs",
-      "license_signal": "unverified root license",
+      "license_signal": "Official upstream source and license review pending",
       "state": "blocked",
-      "reason": "Root license not verified; do not copy or publish."
+      "reason": "Official upstream source and redistribution terms not yet established."
     },
     {
       "slug": "nextjs-cluster",
-      "source": "https://github.com/11notes/docker-nextjs-cluster",
-      "license_signal": "unverified root license",
+      "license_signal": "Official upstream source and license review pending",
       "state": "blocked",
-      "reason": "Root license not verified; do not copy or publish."
+      "reason": "Official upstream source and redistribution terms not yet established."
     },
     {
       "slug": "nginx",
-      "source": "https://github.com/11notes/docker-nginx",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "node",
-      "source": "https://github.com/11notes/docker-node",
-      "license_signal": "MIT indexed",
+      "source": "https://github.com/nodejs/node",
+      "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
       "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
       "targets": [
@@ -525,7 +456,6 @@
           "licenses": [
             "MIT"
           ],
-          "source_commit": "2edded04908f5b5ad9fc8a265df32503e205aa2d",
           "recipe_commit": "facb7cc29b26438b612e36e88fe8f121db715ac9",
           "version": "24.24.0",
           "dependencies": [
@@ -537,32 +467,27 @@
     },
     {
       "slug": "node-hid",
-      "source": "https://github.com/11notes/docker-node-hid",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "novnc",
-      "source": "https://github.com/11notes/docker-novnc",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ntp",
-      "source": "https://github.com/11notes/docker-ntp",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "openbao",
-      "source": "https://github.com/11notes/docker-openbao",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "opentelemetry-collector",
-      "source": "https://github.com/11notes/docker-opentelemetry-collector",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
@@ -581,128 +506,108 @@
     },
     {
       "slug": "paperless-ngx",
-      "source": "https://github.com/11notes/docker-paperless-ngx",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "patchmon",
-      "source": "https://github.com/11notes/docker-patchmon",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "pgbouncer",
-      "source": "https://github.com/11notes/docker-pgbouncer",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "pgcluster",
-      "source": "https://github.com/11notes/docker-pgcluster",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "php",
-      "source": "https://github.com/11notes/docker-php",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "php-fpm",
-      "source": "https://github.com/11notes/docker-php-fpm",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "plex",
-      "source": "https://github.com/11notes/docker-plex",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "pocket-id",
-      "source": "https://github.com/11notes/docker-pocket-id",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "postgres",
-      "source": "https://github.com/11notes/docker-postgres",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "prometheus",
-      "source": "https://github.com/11notes/docker-prometheus",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "prowlarr",
-      "source": "https://github.com/11notes/docker-prowlarr",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "prysm",
-      "source": "https://github.com/11notes/docker-prysm",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "pwsh",
-      "source": "https://github.com/11notes/docker-pwsh",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "python",
-      "source": "https://github.com/11notes/docker-python",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "qbittorrent",
-      "source": "https://github.com/11notes/docker-qbittorrent",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "radarr",
-      "source": "https://github.com/11notes/docker-radarr",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "radicale",
-      "source": "https://github.com/11notes/docker-radicale",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "rallly",
-      "source": "https://github.com/11notes/docker-rallly",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "rclone",
-      "source": "https://github.com/11notes/docker-rclone",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "react",
-      "source": "https://github.com/11notes/docker-react",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "redis",
-      "source": "https://github.com/11notes/docker-redis",
-      "license_signal": "MIT indexed",
+      "source": "https://github.com/redis/redis",
+      "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "blocked",
       "reason": "MIT recipe but Redis 8.12.2 redistribution and bundled module license closure not verified; integration fixture retained privately; no recipe imported.",
       "targets": [
@@ -710,7 +615,6 @@
           "variant": "default",
           "state": "blocked",
           "reason": "MIT recipe but Redis 8.12.2 redistribution and bundled module license closure not verified; integration fixture retained privately; no recipe imported.",
-          "source_commit": "50e6f7960a83a42c25cb00d1c7abde6cffae7882",
           "version": "8.12.2",
           "dependencies": [
             "distroless/default"
@@ -724,201 +628,168 @@
     },
     {
       "slug": "redis-insight",
-      "source": "https://github.com/11notes/docker-redis-insight",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "registry",
-      "source": "https://github.com/11notes/docker-registry",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "registry-proxy",
-      "source": "https://github.com/11notes/docker-registry-proxy",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "rsyslog",
-      "source": "https://github.com/11notes/docker-rsyslog",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "rust",
-      "source": "https://github.com/11notes/docker-rust",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sabnzbd",
-      "source": "https://github.com/11notes/docker-sabnzbd",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sarif-to-markdown-table",
-      "source": "https://github.com/11notes/docker-sarif-to-markdown-table",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sftp",
-      "source": "https://github.com/11notes/docker-sftp",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "smtp",
-      "source": "https://github.com/11notes/docker-smtp",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "socket-proxy",
-      "source": "https://github.com/11notes/docker-socket-proxy",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sonarr",
-      "source": "https://github.com/11notes/docker-sonarr",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sshpiper",
-      "source": "https://github.com/11notes/docker-sshpiper",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "sungrow",
-      "source": "https://github.com/11notes/docker-sungrow",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "supervisor",
-      "source": "https://github.com/11notes/docker-supervisor",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "syncthing",
-      "source": "https://github.com/11notes/docker-syncthing",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "talosadmin",
-      "source": "https://github.com/11notes/docker-talosadmin",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "telegraf",
-      "source": "https://github.com/11notes/docker-telegraf",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "tinyauth",
-      "source": "https://github.com/11notes/docker-tinyauth",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "traefik",
-      "source": "https://github.com/11notes/docker-traefik",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "traefik-labels",
-      "source": "https://github.com/11notes/docker-traefik-labels",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "ubuntu",
-      "source": "https://github.com/11notes/docker-ubuntu",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "unbound",
-      "source": "https://github.com/11notes/docker-unbound",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "unifi",
-      "source": "https://github.com/11notes/docker-unifi",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "unifi-network-application",
-      "source": "https://github.com/11notes/docker-unifi-network-application",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "unifi-video",
-      "source": "https://github.com/11notes/docker-unifi-video",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "uosserver",
-      "source": "https://github.com/11notes/docker-uosserver",
-      "license_signal": "unverified root license",
+      "license_signal": "Official upstream source and license review pending",
       "state": "blocked",
-      "reason": "Root license not verified; do not copy or publish."
+      "reason": "Official upstream source and redistribution terms not yet established."
     },
     {
       "slug": "util",
-      "source": "https://github.com/11notes/docker-util",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "vernemq",
-      "source": "https://github.com/11notes/docker-vernemq",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "volume-rsync",
-      "source": "https://github.com/11notes/docker-volume-rsync",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "windows-update-cache",
-      "source": "https://github.com/11notes/docker-windows-update-cache",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "wordpress",
-      "source": "https://github.com/11notes/docker-wordpress",
-      "license_signal": "GPLv3 file found",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "xmrig",
-      "source": "https://github.com/11notes/docker-xmrig",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "zigbee2mqtt",
-      "source": "https://github.com/11notes/docker-zigbee2mqtt",
-      "license_signal": "MIT indexed",
+      "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     }
   ]

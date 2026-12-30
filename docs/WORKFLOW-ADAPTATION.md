@@ -1,6 +1,6 @@
 # Reviewed build workflow — Phase 1, without publication
 
-This factory keeps the mature architecture-specific build, integration-test and Grype vulnerability-scan stages adapted from the MIT-licensed 11notes recipe workflow. Source: 11notes/docker-redis, .github/workflows/org.container.yml, commit 50e6f7960a83a42c25cb00d1c7abde6cffae7882 (see LICENSES/11notes-workflows-MIT.txt). The similar 11notes/docker-distroless, docker-go, docker-caddy and docker-node recipe workflows were reviewed at their locally pinned commits. Their sources and notices must remain attributed; this is a derived HHF implementation, not an original authorship claim.
+This factory uses a centrally reviewed architecture-specific build, integration-test and vulnerability scan workflow. Retained licensed material and exact provenance are recorded in [third-party notices](../LICENSES/README.md).
 
 ## Why the stages differ
 
@@ -13,7 +13,7 @@ This factory keeps the mature architecture-specific build, integration-test and 
 | Grype scan with CPE matching | Syft JSON from tested archive, then Grype SBOM scan with high/critical threshold and CPE matching. Vulnerability DB remains current; scan failure prevents candidate evidence completion. |
 | Merge architectures, tag, upload, release, README updates and direct master pushes | Deliberately disabled until a dedicated promotion design is approved and tested. |
 
-The upstream workflow's MIT notice is distributed here. No executable upstream workflow, third-party 11notes action or image dependency is imported. A dependency graph must be reviewed separately; rewriting namespace strings alone is insufficient.
+The upstream workflow's MIT notice is distributed here. No executable upstream workflow, third-party recipe-provider action or image dependency is imported. A dependency graph must be reviewed separately; rewriting namespace strings alone is insufficient.
 
 ## Invocation / catalog integration
 
@@ -31,9 +31,9 @@ Evidence includes archive hash, loaded image config ID, recipe SHA, architecture
 - Syft SBOM action provides a standard inventory of exact artifact contents; this replaces ad hoc package enumeration. The standard library cannot inventory arbitrary image package ecosystems securely. Both scanner and SBOM action references and tool versions are pinned; BuildKit and binfmt images use verified OCI index digests.
 - Actionlint is a pinned CI validation tool only; generic YAML parsing cannot validate GitHub expression contexts, runner matrix semantics, or shell snippets.
 
-## Protected promotion design, not implemented
+## Protected production promotion design (not enabled)
 
-Separate promotion from builds entirely. After user authorization, require a protected central environment with designated reviewers, branch protection for main and narrowly scoped registry credentials exposed only to an authorized promotion job. Consume an exact successful run ID, commit, target, architecture set and individually verified SHA256SUMS. Independently reconstruct/verify exact OCI manifest/config/layer identities from already-tested archives without rebuilding; rescan if evidence expires, require policy compliance on every platform, reject missing/extra artifacts. Establish native OCI digest evidence and verify the registry's eventual manifest/index digest matches the approved candidate identities before enabling tags. Require immutable version tags and collision protection. Sign and attest only after these checks and promote only proven digests. Secretless build jobs and PR jobs must never have access to registry publishing credentials, signing keys or broad API credentials. No automatic execution, trigger, registry login or package write exists in Phase 1.
+Separate promotion from builds entirely. After user authorization, require a protected central environment with designated reviewers, branch protection for main and narrowly scoped registry credentials exposed only to an authorized promotion job. Consume an exact successful run ID, commit, target, architecture set and individually verified SHA256SUMS. Independently reconstruct/verify exact OCI manifest/config/layer identities from already-tested archives without rebuilding; rescan if evidence expires, require policy compliance on every platform, reject missing/extra artifacts. Establish native OCI digest evidence and verify the registry's eventual manifest/index digest matches the approved candidate identities before enabling tags. Require immutable version tags and collision protection. Sign and attest only after these checks and promote only proven digests. Secretless build jobs and PR jobs must never have access to registry publishing credentials, signing keys or broad API credentials. The local Phase 2 rehearsal validates exact archives and prepares verified OCI layouts and dependency contexts; see [Phase 2](PHASE2.md). No registry login or package write is enabled.
 
 ## Verification and limitations
 

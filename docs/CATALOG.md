@@ -20,7 +20,7 @@ records have:
 | Field | Meaning |
 |---|---|
 | slug | lowercase alphanumeric words separated by hyphens (max 63 chars) |
-| source | canonical HTTPS GitHub or Codeberg repository URL, without credentials, query, fragment or .git suffix |
+| source | canonical verified official HTTPS GitHub or Codeberg repository URL, without credentials, query, fragment or .git suffix; omitted only for pending or blocked entries |
 | license_signal | bounded inventory description; this is not an approval |
 | state | pending, blocked, or ready |
 | reason | required for blocked state |
@@ -60,3 +60,5 @@ security gates before any actual release.
 
 For a manifest containing only pending inventory, validate succeeds while
 every plan attempt fails closed. No repository or image is created.
+
+Use factory candidate --catalog catalog/catalog.json --changed slug/variant for an approved candidate and its prerequisites only. Unlike the change-impact plan, this excludes downstream consumers. No pending dependency or missing official source can become ready via this command.
