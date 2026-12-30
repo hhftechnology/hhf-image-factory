@@ -1,0 +1,115 @@
+import copy
+import importlib.util
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("plan", ROOT / "scripts/workflow-plan.py")
+plan = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(plan)
+
+class PlanTests(unittest.TestCase):
+    entry = {"id":"redis/default", "repository":"hhftechnology/hhf-image-redis", "sha":"a"*40,
+             "source_commit":"b"*40, "source_sha256":"sha256:"+"c"*64,
+             "context":".", "dockerfile":"Dockerfile", "build_args":{"APP_VERSION":"8.12.2"},
+             "platforms":["linux/amd64", "linux/arm64", "linux/arm/v7"], "test":"tests/smoke.sh"}
+
+    def file(self, entries):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name)/"targets.json"
+        path.write_text(json.dumps({"targets":entries}), encoding="utf-8")
+        return path
+
+    def test_native_matrix_and_arm_v7(self):
+        entry = plan.select(self.entry["id"], self.entry["sha"], self.file([self.entry]))
+        self.assertEqual([m["runner"] for m in plan.matrix(entry)["include"]],
+                         ["ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-24.04-arm"])
+
+    def test_unknown_or_wrong_sha_refused(self):
+        for target, sha in [("redis/default", "b"*40), ("redis/other", "a"*40), ("redis/default", "main")]:
+            with self.assertRaises(ValueError):
+                plan.select(target, sha, self.file([self.entry]))
+        with self.assertRaises(ValueError):
+            plan.select(self.entry["id"], self.entry["sha"], self.file([]))
+
+    def test_bad_entries_refused(self):
+        for key, value in [("repository", "attacker/redis"), ("sha", "main"), ("context", "../"),
+                           ("test", "/tmp/test"), ("test", "."), ("dockerfile", "nested/../a"),
+                           ("platforms", ["linux/arm64", "linux/arm64"]),
+                           ("platforms", ["linux/s390x"]), ("build_args", {"APP_X":"a\nb"}),
+                           ("build_args", {"SECRET":"bad"}), ("id", "redis;echo/default")]:
+            with self.subTest(key=key, value=value):
+                entry = copy.deepcopy(self.entry)
+                entry[key] = value
+                with self.assertRaises(ValueError):
+                    plan.read_plan(self.file([entry]))
+        with self.assertRaises(ValueError):
+            plan.read_plan(self.file([self.entry, self.entry]))
+
+    def test_authoritative_plan_must_match(self):
+        catalog_target = {"id":self.entry["id"], "recipe_commit":self.entry["sha"],
+                          "recipe_repository":self.entry["repository"], "source_commit":self.entry["source_commit"],
+                          "source_sha256":self.entry["source_sha256"], "platforms":list(reversed(self.entry["platforms"])),
+                          "version":self.entry["build_args"]["APP_VERSION"]}
+        catalog = {"schema":1, "dry_run":True, "changed":[self.entry["id"]], "targets":[catalog_target]}
+        plan.check_catalog_entry(self.entry, catalog)
+        for key, val in [("recipe_commit","d"*40), ("source_commit","d"*40),
+                         ("source_sha256","sha256:"+"e"*64), ("platforms",["linux/amd64"]),
+                         ("version","8.12.3"), ("recipe_repository","not/hhf")]:
+            bad = copy.deepcopy(catalog)
+            bad["targets"][0][key] = val
+            with self.assertRaises(ValueError):
+                plan.check_catalog_entry(self.entry, bad)
+        empty = copy.deepcopy(catalog)
+        empty["targets"] = []
+        with self.assertRaises(ValueError):
+            plan.check_catalog_entry(self.entry, empty)
+
+    def test_foundation_images_require_allowed_immutable_digest(self):
+        for image in ("ghcr.io/hhftechnology/go@sha256:"+"c"*64,
+                      "docker.io/library/golang:1.27.5@sha256:"+"d"*64):
+            entry = copy.deepcopy(self.entry)
+            entry["build_args"]["GO_IMAGE"] = image
+            plan.read_plan(self.file([entry]))
+        for image in ("ghcr.io/hhftechnology/go:latest",
+                      "docker.io/11notes/go@sha256:"+"c"*64,
+                      "ghcr.io/other/go@sha256:"+"d"*64,
+                      "docker.io/library/golang@sha256:short"):
+            entry = copy.deepcopy(self.entry)
+            entry["build_args"]["BASE_IMAGE"] = image
+            with self.assertRaises(ValueError):
+                plan.read_plan(self.file([entry]))
+
+    def test_duplicate_json_keys_refused(self):
+        path = self.file([])
+        path.write_text('{"targets":[],"targets":[]}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            plan.read_plan(path)
+
+    def test_paths_exist_inside_recipe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root/"Dockerfile").write_text("FROM scratch", encoding="utf-8")
+            self.assertEqual(plan.locate(root, "Dockerfile"), root/"Dockerfile")
+            with self.assertRaises(OSError):
+                plan.locate(root, "tests/missing.sh")
+
+    def test_actions_are_pinned_and_no_publish_capability(self):
+        for file in (ROOT/".github/workflows").glob("*.yml"):
+            if file.name not in ("build-candidate.yml", "validate-workflows.yml"):
+                continue
+            content = file.read_text(encoding="utf-8")
+            for ref in re.findall(r"uses:\s*(\S+)", content):
+                self.assertRegex(ref, r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[a-f0-9]{40}$")
+            for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
+                              r"\bpackages:\s*write", r"\bid-token:\s*write",
+                              r"docker\s+(push|login)", r"\bgit\s+push", r"\bnpm\s", r"\bnpx\s",
+                              r"pull_request_target", r"11notes/"):
+                self.assertNotRegex(content, forbidden)
+
+if __name__ == "__main__":
+    unittest.main()

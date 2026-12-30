@@ -1,0 +1,130 @@
+# Adapted from the MIT-licensed image workflow stages. See LICENSES/11notes-workflows-MIT.txt.
+name: Build and verify reviewed candidate
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Exact reviewed target ID (slug/variant)"
+        required: true
+        type: string
+      recipe_sha:
+        description: "Exact reviewed 40-character recipe commit"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: candidate-${{ inputs.target }}-${{ inputs.recipe_sha }}
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      repository: ${{ steps.plan.outputs.repository }}
+    steps:
+      - name: Refuse dispatch outside central main
+        env:
+          CURRENT_REF: ${{ github.ref }}
+        run: test "$CURRENT_REF" = "refs/heads/main"
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - id: plan
+        name: Resolve reviewed target and architecture matrix
+        env:
+          TARGET: ${{ inputs.target }}
+          RECIPE_SHA: ${{ inputs.recipe_sha }}
+        run: python3 scripts/workflow-plan.py resolve --target "$TARGET" --sha "$RECIPE_SHA" >> "$GITHUB_OUTPUT"
+  candidate:
+    needs: resolve
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    timeout-minutes: 90
+    env:
+      TARGET: ${{ inputs.target }}
+      RECIPE_SHA: ${{ inputs.recipe_sha }}
+      REPOSITORY: ${{ needs.resolve.outputs.repository }}
+      PLATFORM: ${{ matrix.platform }}
+      GRYPE_MATCH_GOLANG_USING_CPES: "true"
+      GRYPE_MATCH_DOTNET_USING_CPES: "true"
+      GRYPE_MATCH_JAVASCRIPT_USING_CPES: "true"
+      GRYPE_MATCH_PYTHON_USING_CPES: "true"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Set evidence path
+        run: echo "EVIDENCE=$RUNNER_TEMP/candidate" >> "$GITHUB_ENV"
+      - name: Fetch immutable public recipe anonymously
+        run: |
+          git init "$RUNNER_TEMP/recipe"
+          git -C "$RUNNER_TEMP/recipe" -c protocol.file.allow=never fetch --depth=1 "https://github.com/$REPOSITORY.git" "$RECIPE_SHA"
+          git -C "$RUNNER_TEMP/recipe" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/recipe" rev-parse HEAD)" = "$RECIPE_SHA"
+      - name: ARMv7 compatibility on native ARM runner
+        if: matrix.platform == 'linux/arm/v7'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: docker.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+          platforms: arm
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.1
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - name: Build archive and run recipe integration test
+        run: python3 scripts/workflow-build.py --target "$TARGET" --sha "$RECIPE_SHA" --platform "$PLATFORM" --recipe-root "$RUNNER_TEMP/recipe" --evidence "$EVIDENCE"
+      - name: Generate SBOM from exact tested Docker archive
+        uses: anchore/sbom-action@d8a2c0130026bf585de5c176ab8f7ce62d75bf04 # v0.20.7
+        with:
+          image: docker-archive:${{ env.EVIDENCE }}/image.tar
+          syft-version: v1.58.0
+          format: syft-json
+          output-file: ${{ env.EVIDENCE }}/sbom.syft.json
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Enforce high or critical vulnerability gate
+        uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
+        with:
+          sbom: ${{ env.EVIDENCE }}/sbom.syft.json
+          grype-version: v0.124.0
+          fail-build: true
+          severity-cutoff: high
+          output-format: json
+          output-file: ${{ env.EVIDENCE }}/grype.json
+      - name: Check required evidence and bind archive with reports
+        run: |
+          cd "$EVIDENCE"
+          test -s image.tar && test -s candidate.json && test -f test.log && test -s sbom.syft.json && test -s grype.json
+          python3 -c 'import hashlib,json; from pathlib import Path; f=Path("image.tar"); h=hashlib.file_digest(f.open("rb"),"sha256").hexdigest(); assert h==json.loads(Path("candidate.json").read_text())["archive_sha256"]'
+          sha256sum image.tar candidate.json test.log sbom.syft.json grype.json > SHA256SUMS
+      - name: Upload tested candidate and security evidence (no registry publication)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: candidate-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.EVIDENCE }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload failure reports (not promotable)
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: failed-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.EVIDENCE }}/candidate.json
+            ${{ env.EVIDENCE }}/test.log
+            ${{ env.EVIDENCE }}/sbom.syft.json
+            ${{ env.EVIDENCE }}/grype.json
+          if-no-files-found: ignore
+          retention-days: 7
