@@ -410,7 +410,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "3.0.12-r0",
       "packaging_source": "https://github.com/alpinelinux/docker-alpine",
       "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
@@ -436,11 +436,11 @@
       "recipe_repository": "hhftechnology/hhf-image-apk",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
-        "Complete source redistribution obligations and required notices/copyright unverified",
-        "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Historical local-stage payload and smoke proof retained unchanged; exact hosted native AMD64/ARM64 smoke passed separately (docs/BATCH3-ACCEPTANCE.md).",
+        "Hosted strict vulnerability gate passed for Pocket ID only; all other Batch 3 candidates refused, no exceptions. SBOM and scanner receipt do not grant release clearance.",
+        "Complete corresponding source, license, notices and trademark/naming review plus signed fresh exact image evidence remain required.",
+        "Action-time registry collision/permissions check, immutable tag/digest, signing, release authorization and owner approval still required.",
+        "Native AMD64 and ARM64 offline rootless package database read/mutation refusal passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held."
       ]
     },
     {
@@ -448,7 +448,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "3.0.12-r0",
       "packaging_source": "https://github.com/alpinelinux/docker-alpine",
       "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
@@ -474,11 +474,11 @@
       "recipe_repository": "hhftechnology/hhf-image-apk-build",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
-        "Complete source redistribution obligations and required notices/copyright unverified",
-        "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Historical local-stage payload and smoke proof retained unchanged; exact hosted native AMD64/ARM64 smoke passed separately (docs/BATCH3-ACCEPTANCE.md).",
+        "Hosted strict vulnerability gate passed for Pocket ID only; all other Batch 3 candidates refused, no exceptions. SBOM and scanner receipt do not grant release clearance.",
+        "Complete corresponding source, license, notices and trademark/naming review plus signed fresh exact image evidence remain required.",
+        "Action-time registry collision/permissions check, immutable tag/digest, signing, release authorization and owner approval still required.",
+        "Native AMD64 and ARM64 offline rootless package creation, unsigned verification refusal and exact synthetic extraction passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held."
       ]
     },
     {
@@ -486,7 +486,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "build-base 0.5-r4 / GCC 15.2.0-r9",
       "packaging_source": "https://github.com/alpinelinux/docker-alpine",
       "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
@@ -514,11 +514,11 @@
       "recipe_repository": "hhftechnology/hhf-image-alpine-build",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
-        "Complete source redistribution obligations and required notices/copyright unverified",
-        "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Historical local-stage payload and smoke proof retained unchanged; exact hosted native AMD64/ARM64 smoke passed separately (docs/BATCH3-ACCEPTANCE.md).",
+        "Hosted strict vulnerability gate passed for Pocket ID only; all other Batch 3 candidates refused, no exceptions. SBOM and scanner receipt do not grant release clearance.",
+        "Complete corresponding source, license, notices and trademark/naming review plus signed fresh exact image evidence remain required.",
+        "Action-time registry collision/permissions check, immutable tag/digest, signing, release authorization and owner approval still required.",
+        "Native AMD64 and ARM64 static C/C++ compile and execution passed; strict scan refused 19 High each (10 unique), including five binutils CPE findings with no stable fix entry. Review signed package refresh and exact full notices/source; no suppression or promotion."
       ]
     },
     {
@@ -566,8 +566,11 @@
       "recipe_repository": "hhftechnology/hhf-image-redis",
       "publication_approved": false,
       "release_gates": [
-        "name collision preflight, no external publication authorized",
-        "Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution."
+        "Historical local-stage payload and smoke proof retained unchanged; exact hosted native AMD64/ARM64 smoke passed separately (docs/BATCH3-ACCEPTANCE.md).",
+        "Hosted strict vulnerability gate passed for Pocket ID only; all other Batch 3 candidates refused, no exceptions. SBOM and scanner receipt do not grant release clearance.",
+        "Complete corresponding source, license, notices and trademark/naming review plus signed fresh exact image evidence remain required.",
+        "Action-time registry collision/permissions check, immutable tag/digest, signing, release authorization and owner approval still required.",
+        "Native AMD64 and ARM64 authenticated command/persistence smoke passed; strict scan refused 2 Critical and 1 High each. Redis CVE-2026-156562 affects built-in vector sets in 8.12.2; two likely CPE mismatches remain unwaived. SBOM misses known glibc/OpenSSL closure; signed source descriptors, AGPL offer and release gates held."
       ],
       "recipe_baseline": "https://github.com/11notes/docker-redis/tree/50e6f7960a83a42c25cb00d1c7abde6cffae7882",
       "recipe_license": "MIT",
@@ -876,8 +879,11 @@
       "recipe_repository": "hhftechnology/hhf-image-pocket-id",
       "publication_approved": false,
       "release_gates": [
-        "name collision preflight, no external publication authorized",
-        "Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan."
+        "Historical local-stage payload and smoke proof retained unchanged; exact hosted native AMD64/ARM64 smoke passed separately (docs/BATCH3-ACCEPTANCE.md).",
+        "Hosted strict vulnerability gate passed for Pocket ID only; all other Batch 3 candidates refused, no exceptions. SBOM and scanner receipt do not grant release clearance.",
+        "Complete corresponding source, license, notices and trademark/naming review plus signed fresh exact image evidence remain required.",
+        "Action-time registry collision/permissions check, immutable tag/digest, signing, release authorization and owner approval still required.",
+        "Native AMD64 and ARM64 expanded negative-authentication, issuer and signing-key persistence smoke passed; strict scan passed with one Medium Gin CVE. Full positive passkey/token issuance, PostgreSQL/multi-replica authorization, bundled license completeness and all release gates remain held."
       ],
       "recipe_baseline": "https://github.com/11notes/docker-pocket-id/tree/e1802a4a38bc6380daf02f6f82f07cf867f1c120",
       "recipe_license": "MIT",

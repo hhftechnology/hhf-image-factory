@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "slug": "redis",
+  "title": "Redis core",
+  "description": "Rootless scratch packaging built from exact Redis core 8.12.2 source with TLS and bundled jemalloc, no separately deployed Redis modules.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/redis/redis",
+    "revision": "048c952b2e2625af56ed152431a18556804a322d",
+    "artifact": "source-built",
+    "digest": null,
+    "archives": [],
+    "source_archive": {
+      "url": "https://codeload.github.com/redis/redis/tar.gz/048c952b2e2625af56ed152431a18556804a322d",
+      "digest": "sha256:432216f8c0ed576c0c7064223503d529ca2de3b8c2659c1dd60920db8964a778"
+    }
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "8.12.2",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "2bc64fcd5f3f5d119f39ff8923ae125cb2d2c666",
+  "license": "Recipe MIT-adapted, original MIT attribution retained. Redis core 8.12.2 selected under AGPL-3.0-only from official upstream tri-license; exact license text provided, no public binary release or source offer yet. Complete signed Debian source descriptor, dependency notices, corresponding-source distribution and artifact linking gates remain held.",
+  "evidence": [
+    {
+      "label": "Staged native AMD64 runtime scope",
+      "url": null,
+      "status": "pass",
+      "scope": "Local AMD64 exact old-to-new upgrade, protected authenticated commands, string/hash/list persistence, cold backup/restart/rollback, in-memory non-persistence, internal replica, TLS SAN verified. Actual native ARM64 and hosted exact scan pending."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-redis/actions/runs/52944424476",
+      "status": "pass",
+      "scope": "Exact source recipe 2bc64fcd5f3f5d119f39ff8923ae125cb2d2c666: Native AMD64 and ARM64 exact core-only source build, missing password rejection, authenticated health, anonymous command rejection, command round trip and persistent key after restart. Previous exact local AMD64 old/new upgrade, cold backup/rollback, in-memory and internal replication with TLS SAN verification are separate staged evidence."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-redis/actions/runs/52944424476",
+      "status": "hold",
+      "scope": "Both scans refused 2 Critical, 1 High, 1 Low each; 3 distinct High/Critical IDs. CVE-2026-156562 affects built-in vector sets through 8.12.2; two CPE scope mismatches are not waived. 3 SBOM packages omit known runtime glibc/OpenSSL closure. AGPL and actual patched scan remain held."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 authenticated command/persistence smoke passed; strict scan refused 2 Critical and 1 High each. Redis CVE-2026-156562 affects built-in vector sets in 8.12.2; two likely CPE mismatches remain unwaived. SBOM misses known glibc/OpenSSL closure; signed source descriptors, AGPL offer and release gates held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 6379,
+        "protocol": "tcp",
+        "purpose": "Redis TCP; only private local preview; no direct public bind"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/redis/etc",
+        "purpose": "Optional persistent configuration template, startup enforces auth and runtime data settings"
+      },
+      {
+        "path": "/redis/var",
+        "purpose": "Persistent Redis data, AOF and snapshots"
+      }
+    ],
+    "environment": [
+      {
+        "name": "REDIS_PASSWORD",
+        "description": "Required for this local example; 8-4096 printable ASCII bytes, not stored in tracked files.",
+        "required": true
+      },
+      {
+        "name": "REDIS_PASSWORD_FILE",
+        "description": "Alternative path to secret file. Do not supply both.",
+        "required": false
+      },
+      {
+        "name": "REDIS_PORT",
+        "description": "Default 6379; integer 1-65535.",
+        "required": false
+      },
+      {
+        "name": "REDIS_IP",
+        "description": "Default 0.0.0.0 inside private container; valid IP only.",
+        "required": false
+      },
+      {
+        "name": "REDIS_HOST",
+        "description": "Default 127.0.0.1 for --cmd.",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000, auth required, protected-mode enforced, AOF enabled by default. No separate Redis modules included.",
+      "Default port 6379; use private network, never directly expose publicly. Persist /redis/var and optional /redis/etc; writable /run/redis tmpfs UID/GID 1000 mode 0700.",
+      "Exactly one password source; defaults contain no password. --server, --replica HOST, --in-memory, --cmd arguments and --pvc-copy-etc implemented.",
+      "Operator password supplied through environment in this local Compose example. For production prefer file-based secret; separate file mode Compose is not shown."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 6379,
+        "container": 6379,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "config",
+        "path": "/redis/etc"
+      },
+      {
+        "name": "data",
+        "path": "/redis/var"
+      }
+    ],
+    "command": [],
+    "environment": [
+      "REDIS_PASSWORD"
+    ],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/run/redis:uid=1000,gid=1000,mode=0700"
+    ],
+    "tested_evidence": "Exact hosted dual-native container smoke and prior constrained local evidence passed; generated Compose config passed using synthetic operator values. Standalone Compose runtime, external host mapping and production configuration remain unverified."
+  },
+  "compose_reason": "Loopback-only source-built development fixture with explicitly supplied synthetic password; production TLS and replication deployment are not claimed by this basic Compose example.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/redis-upstream-LICENSE.txt",
+      "sha256": "sha256:4a0e416b9537688f30dfe69ddaceb2ca64d96b7df02a0a6760d376890ddc4e40"
+    }
+  ]
+}

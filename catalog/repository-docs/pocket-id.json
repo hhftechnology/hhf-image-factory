@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "slug": "pocket-id",
+  "title": "Pocket ID",
+  "description": "Rootless scratch packaging of exact official Pocket ID 3.5.0 release binaries.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/pocket-id/pocket-id",
+    "revision": "0721bf9a2b3787dad819a307f466d6dd4bc1b00f",
+    "artifact": "official-artifact-derived",
+    "digest": null,
+    "archives": [
+      {
+        "platform": "linux/amd64",
+        "url": "https://github.com/pocket-id/pocket-id/releases/download/v3.5.0/pocket-id_linux_amd64",
+        "digest": "sha256:dc4663edb8b1978b8a3fabc4b2fc9b0ad0e92018dd38535731960a12dd94d126"
+      },
+      {
+        "platform": "linux/arm64",
+        "url": "https://github.com/pocket-id/pocket-id/releases/download/v3.5.0/pocket-id_linux_arm64",
+        "digest": "sha256:7464690c68d406ecc716f5d9706685a0977e5a3e3e06fbf54d454d8af2cbfddc"
+      }
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/pocket-id/pocket-id/tar.gz/0721bf9a2b3787dad819a307f466d6dd4bc1b00f",
+      "digest": "sha256:c46a37bfa530f876909b3b6f92c069bbd8a66872299061d429c60297b44258b3"
+    }
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "3.5.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "6491b21f859442cd0f7428ecf628b95cd9a2f6ed",
+  "license": "Recipe MIT-adapted, preserve reference copyright and permission notice; application BSD-2-Clause. Bundled application and runtime notices must be complete; no binary distribution clearance.",
+  "evidence": [
+    {
+      "label": "Staged native AMD64 runtime scope",
+      "url": null,
+      "status": "pass",
+      "scope": "Limited local AMD64 pass: startup with read-only root, SQLite migration, OIDC discovery, health and persisted restart. No actual passkey enrollment, token issuance, PostgreSQL or multi-replica authentication verified."
+    },
+    {
+      "label": "Additional private AMD64 negative-auth regression",
+      "url": null,
+      "status": "pass",
+      "scope": "Exact normalized candidate at previous source+docs commit 4cf6147da5914ebf3c6618f22400db329cc4cc91, image config db8aa3df310d60745ba4b004a96eaa3897484a4eada81f7a17a326e591f60089. Correct issuer and entire public JWK set preserved after restart; four anonymous protected API requests, invalid bearer and unknown-client code exchange all 401 before and after restart. Regression is now in the native smoke suite; full positive passkey/token issuance and multi-replica tests still HOLD."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-pocket-id/actions/runs/52944413831",
+      "status": "pass",
+      "scope": "Exact source recipe 6491b21f859442cd0f7428ecf628b95cd9a2f6ed: Native AMD64 and ARM64 real startup, SQLite and persistent restart, issuer and full public JWK set persisted, four anonymous protected APIs 401, invalid bearer and unknown client exchange 401 before and after restart. Full positive passkeys, token issuance and PostgreSQL/multi-replica auth were not tested."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-pocket-id/actions/runs/52944413831",
+      "status": "pass",
+      "scope": "Both strict exact-image scans passed: 174 SBOM packages each, one Medium CVE-2026-150704 Gin v1.12.0, zero High/Critical/Unknown or ignored. Not release clearance: positive auth/passkeys/token issuance and licensing gates remain held."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 expanded negative-authentication, issuer and signing-key persistence smoke passed; strict scan passed with one Medium Gin CVE. Full positive passkey/token issuance, PostgreSQL/multi-replica authorization, bundled license completeness and all release gates remain held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 1411,
+        "protocol": "tcp",
+        "purpose": "Pocket ID HTTP; use HTTPS termination before any externally accessible issuer"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/pocket-id/var",
+        "purpose": "Persistent SQLite directory plus keys, upload and cache data"
+      }
+    ],
+    "environment": [
+      {
+        "name": "APP_URL",
+        "description": "Explicit intended HTTPS issuer URL; smoke used an isolated synthetic URL.",
+        "required": true
+      },
+      {
+        "name": "ENCRYPTION_KEY",
+        "description": "Provide a fresh 32-byte base64 key for test, not in tracked files; production configuration remains held.",
+        "required": true
+      },
+      {
+        "name": "ENCRYPTION_KEY_FILE",
+        "description": "Alternative secret file according to upstream settings; not tested or in this local Compose example.",
+        "required": false
+      },
+      {
+        "name": "DB_CONNECTION_STRING",
+        "description": "Default SQLite directory /pocket-id/var",
+        "required": false
+      },
+      {
+        "name": "CACHE_PATH",
+        "description": "Default /pocket-id/var/cache",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. APP_ENV=production, analytics disabled, application healthcheck built in.",
+      "SQLite DB_CONNECTION_STRING is a directory, not a file. Upload, keys, cache and GeoLite file lie under /pocket-id/var.",
+      "Require explicit externally correct APP_URL and secure random 32-byte base64 key; no tracked values or public exposure. Full passkeys, tokens and PostgreSQL/multi-replica auth remain unverified."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 1411,
+        "container": 1411,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "data",
+        "path": "/pocket-id/var"
+      }
+    ],
+    "command": [],
+    "environment": [
+      "APP_URL",
+      "ENCRYPTION_KEY"
+    ],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/tmp:mode=1777"
+    ],
+    "tested_evidence": "Exact hosted dual-native container smoke and prior constrained local evidence passed; generated Compose config passed using synthetic operator values. Standalone Compose runtime, external host mapping and production configuration remain unverified."
+  },
+  "compose_reason": "Loopback-only development preview with explicit issuer URL and operator key; not a production identity-provider deployment. Full security acceptance remains held.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/pocket-id-upstream-LICENSE.txt",
+      "sha256": "sha256:c4822dc23fddabd9aef6cd1b1e5dfe307cbc36dc0f1d662e82d58ebc886d9d0f"
+    }
+  ]
+}
