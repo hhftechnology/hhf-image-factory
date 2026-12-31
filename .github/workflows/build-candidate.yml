@@ -1,4 +1,4 @@
-# Adapted from the MIT-licensed image workflow stages. See LICENSES/11notes-workflows-MIT.txt.
+# Copyright and adaptation provenance: see LICENSES/README.md.
 name: Build and verify reviewed candidate
 on:
   workflow_dispatch:
@@ -109,6 +109,8 @@ jobs:
           test -s image.tar && test -s candidate.json && test -f test.log && test -s sbom.syft.json && test -s grype.json
           python3 -c 'import hashlib,json; from pathlib import Path; f=Path("image.tar"); h=hashlib.file_digest(f.open("rb"),"sha256").hexdigest(); assert h==json.loads(Path("candidate.json").read_text())["archive_sha256"]'
           sha256sum image.tar candidate.json test.log sbom.syft.json grype.json > SHA256SUMS
+      - name: Require complete and fresh security evidence
+        run: python3 scripts/promotion-rehearsal.py --target "$TARGET" --sha "$RECIPE_SHA" --evidence "$EVIDENCE" --verify-platform "$PLATFORM"
       - name: Upload tested candidate and security evidence (no registry publication)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

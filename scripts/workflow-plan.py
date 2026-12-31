@@ -88,7 +88,7 @@ def check_catalog_entry(entry, catalog_plan):
          "workflow entry differs from authoritative catalog")
 
 def verify_catalog(entry):
-    result = subprocess.run(["go", "run", ".", "plan", "--catalog", "catalog/catalog.json",
+    result = subprocess.run(["go", "run", ".", "candidate", "--catalog", "catalog/catalog.json",
                              "--changed", entry["id"]], cwd=ROOT, check=True, text=True,
                             stdout=subprocess.PIPE)
     check_catalog_entry(entry, json.loads(result.stdout))

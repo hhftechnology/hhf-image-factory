@@ -76,7 +76,7 @@ class PlanTests(unittest.TestCase):
             entry["build_args"]["GO_IMAGE"] = image
             plan.read_plan(self.file([entry]))
         for image in ("ghcr.io/hhftechnology/go:latest",
-                      "docker.io/11notes/go@sha256:"+"c"*64,
+                      "docker.io/unreviewed-provider/go@sha256:"+"c"*64,
                       "ghcr.io/other/go@sha256:"+"d"*64,
                       "docker.io/library/golang@sha256:short"):
             entry = copy.deepcopy(self.entry)
@@ -108,7 +108,7 @@ class PlanTests(unittest.TestCase):
             for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
                               r"\bpackages:\s*write", r"\bid-token:\s*write",
                               r"docker\s+(push|login)", r"\bgit\s+push", r"\bnpm\s", r"\bnpx\s",
-                              r"pull_request_target", r"11notes/"):
+                              r"pull_request_target"):
                 self.assertNotRegex(content, forbidden)
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ type Catalog struct {
 }
 type Image struct {
 	Slug          string   `json:"slug"`
-	Source        string   `json:"source"`
+	Source        string   `json:"source,omitempty"`
 	LicenseSignal string   `json:"license_signal"`
 	State         string   `json:"state"`
 	Reason        string   `json:"reason,omitempty"`
@@ -222,7 +222,7 @@ func Validate(c Catalog) (*Graph, error) {
 			return nil, fmt.Errorf("invalid or duplicate image slug %q", image.Slug)
 		}
 		slugs[image.Slug] = true
-		if !validSource(image.Source) {
+		if (image.Source == "" && image.State == "ready") || (image.Source != "" && !validSource(image.Source)) {
 			return nil, fmt.Errorf("%s: invalid canonical source URL", image.Slug)
 		}
 		if !validText(image.LicenseSignal) || !validState(image.State) || (image.State == "blocked" && !validText(image.Reason)) {
@@ -361,6 +361,43 @@ func Plan(g *Graph, changed []string) (PlanOutput, error) {
 		n := g.nodes[id]
 		t := n.Target
 		p.Targets = append(p.Targets, PlanTarget{ID: id, Source: n.Image.Source, SourceCommit: t.SourceCommit, SourceSHA256: t.SourceSHA256, RecipeRepository: t.RecipeRepository, RecipeCommit: t.RecipeCommit, Version: t.Version, Platforms: sortedCopy(t.Platforms), Dependencies: sortedCopy(t.Dependencies), Licenses: sortedCopy(t.Licenses)})
+	}
+	return p, nil
+}
+
+// CandidatePlan is a prerequisite-only plan for an explicitly approved target.
+// A pending downstream consumer cannot prevent a foundation candidate from
+// being tested. It never bypasses the target or any prerequisite readiness.
+func CandidatePlan(g *Graph, id string) (PlanOutput, error) {
+	var zero PlanOutput
+	if g == nil || !validID(id) {
+		return zero, errors.New("require one explicit target ID")
+	}
+	required := map[string]bool{}
+	stack := []string{id}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if required[n] {
+			continue
+		}
+		node, ok := g.nodes[n]
+		if !ok {
+			return zero, fmt.Errorf("unknown candidate target %s", n)
+		}
+		if node.Image.State != "ready" || node.Target.State != "ready" {
+			return zero, fmt.Errorf("%s is not ready", n)
+		}
+		required[n] = true
+		stack = append(stack, node.Target.Dependencies...)
+	}
+	p := PlanOutput{Schema: 1, DryRun: true, Changed: []string{id}, Targets: []PlanTarget{}}
+	for _, n := range g.order {
+		if required[n] {
+			node := g.nodes[n]
+			t := node.Target
+			p.Targets = append(p.Targets, PlanTarget{ID: n, Source: node.Image.Source, SourceCommit: t.SourceCommit, SourceSHA256: t.SourceSHA256, RecipeRepository: t.RecipeRepository, RecipeCommit: t.RecipeCommit, Version: t.Version, Platforms: sortedCopy(t.Platforms), Dependencies: sortedCopy(t.Dependencies), Licenses: sortedCopy(t.Licenses)})
+		}
 	}
 	return p, nil
 }

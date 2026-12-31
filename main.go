@@ -12,17 +12,17 @@ import (
 
 func run(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: factory validate|plan --catalog <file> [--changed <slug/variant,...>]")
+		return errors.New("usage: factory validate|plan|candidate --catalog <file> [--changed <slug/variant,...>]")
 	}
 	action := args[0]
-	if action != "validate" && action != "plan" {
+	if action != "validate" && action != "plan" && action != "candidate" {
 		return fmt.Errorf("unknown command %q", action)
 	}
 	flags := flag.NewFlagSet(action, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	catalog := flags.String("catalog", "", "catalog JSON file")
 	var changed *string
-	if action == "plan" {
+	if action == "plan" || action == "candidate" {
 		changed = flags.String("changed", "", "comma-separated changed target IDs")
 	}
 	if err := flags.Parse(args[1:]); err != nil {
@@ -66,7 +66,12 @@ func run(args []string, stdout, stderr io.Writer) error {
 		}
 		return nil
 	}
-	p, err := Plan(g, strings.Split(*changed, ","))
+	var p PlanOutput
+	if action == "candidate" {
+		p, err = CandidatePlan(g, *changed)
+	} else {
+		p, err = Plan(g, strings.Split(*changed, ","))
+	}
 	if err != nil {
 		return err
 	}
