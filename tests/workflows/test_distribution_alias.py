@@ -28,6 +28,18 @@ class SourceOnlyAliasTests(unittest.TestCase):
         item["targets"][0]["recipe_repository"] = "hhftechnology/hhf-image-sample"
         with self.assertRaises(ValueError): sc.generate(meta, catalog)
 
+    def test_yaml_ambiguous_keys_remain_string_service_names(self):
+        for alias in ("null", "true", "false", "yes", "no", "on", "off", "y", "n",
+                      "123", "1e3", "0x123", "2026-12-31"):
+            with self.subTest(alias=alias):
+                meta, catalog = fixture()
+                item = catalog["images"][0]
+                item["distribution_name"] = alias
+                item["targets"][0]["recipe_repository"] = "hhftechnology/hhf-image-" + alias
+                compose = sc.generate(meta, catalog)["compose.yml"]
+                self.assertIn(f'  "{alias}":\n', compose)
+                self.assertIn(f'"hhf-local/{alias}:candidate"', compose)
+
     def test_invalid_alias_and_global_collisions(self):
         meta, catalog = fixture()
         for value in (None, "", "../other", "BAD", "hhf-image-other", "sample", True):

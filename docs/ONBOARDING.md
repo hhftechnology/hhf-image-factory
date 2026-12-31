@@ -21,10 +21,16 @@ Evidence schema:
 - docker_hub_public_inventory_complete and
   docker_hub_private_inventory_verified: booleans; private verification must
   come from an authorized owner account, not a public request.
-- records: one per catalog slug, with slug, github_repo (exact proposed
-  name), github_repo_exists boolean, ghcr_name_status (free/exists/unknown),
-  docker_hub_public_name_exists (true/false/null), and
-  docker_hub_private_name_status (free/exists/unknown).
+- records: one per canonical catalog slug, with slug, github_repo (exact
+  `hhf-image-<effective distribution name>`), github_repo_exists boolean,
+  ghcr_name_status (free/exists/unknown), docker_hub_public_name_exists
+  (true/false/null), and docker_hub_private_name_status (free/exists/unknown).
+  The effective distribution name is the reviewed explicit `distribution_name`
+  if present, otherwise the canonical slug. Each alias row must include
+  `distribution_name` matching that reviewed catalog value exactly. Registry
+  status fields describe that effective name; verify both canonical and alias
+  bare/prefixed names in all three namespaces again before any creation.
+  Every alias row is required even when `--slug` selects a different entry.
 
 A snapshot is not an independent proof of its own assertions. Keep private
 inventory data out of the public repository. A successful dry-run makes
