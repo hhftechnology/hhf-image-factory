@@ -18,9 +18,6 @@ BOT_ID = 375892830
 APP_ID = 6478069
 CHECK_NAME = "HHF Ash deterministic docs gate"
 WORKFLOW = ".github/workflows/ash-docs-proof.yml"
-TRUSTED_FILES = ("scripts/ash-docs-proof.py", "scripts/ash-docs-proof.yml.template",
-                 "scripts/auto-merge.py", "scripts/fleet-rollout.py",
-                 "scripts/recipe-scaffold.py", "scripts/released-rescan.py")
 CENTRAL_CHECKS = [{"context":"Validate factory gate","app_id":15368,"workflow_id":474718464,
                    "workflow_path":".github/workflows/validate-workflows.yml"},
                   {"context":"Validate fleet rollout","app_id":15368,"workflow_id":475690227,
@@ -38,6 +35,7 @@ merge = module("auto_merge", "auto-merge.py")
 fleet = module("fleet_rollout", "fleet-rollout.py")
 scaffold = module("recipe_scaffold", "recipe-scaffold.py")
 need = merge.need
+TRUSTED_FILES = merge.ASH_VERIFIER_FILES
 
 
 def rendered_workflow(sha):

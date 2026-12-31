@@ -438,11 +438,11 @@ def read_tree(api, repo, root):
     return items
 
 
-def blob_data(api, repo, file):
+def blob_data(api, repo, file, max_size=MAX_FILE):
     mode, kind, sha = file
     need(mode == "100644" and kind == "blob", "destination not a regular nonexecutable file")
     obj = api.request(f"/repos/{repo}/git/blobs/{sha}")
-    need(obj["sha"] == sha and obj["encoding"] == "base64" and 0 <= obj["size"] <= MAX_FILE, "invalid blob metadata")
+    need(obj["sha"] == sha and obj["encoding"] == "base64" and 0 <= obj["size"] <= max_size, "invalid blob metadata")
     data = base64.b64decode("".join(obj["content"].split()), validate=True)
     need(len(data) == obj["size"] and blob_sha(data) == sha, "Git blob hash mismatch")
     return data
@@ -675,6 +675,37 @@ def create_pr(api, manifest, change, row, authority, central=False):
     return verify_pr(pr, manifest, repo, branch, commit, base)
 
 
+def selected_merge_assets(prior, manifest):
+    need(set(prior) == set(manifest) and all(prior[key] == manifest[key]
+         for key in manifest if key not in {"active_change","changes"})
+         and prior.get("apply_enabled") is True and prior.get("auto_on_merge") is True,
+         "automatic rollout cannot change activation, App identity or fleet enrollment in same merge")
+    def changes(document):
+        rows = document["changes"]
+        need(type(rows) is list and all(type(r) is dict and exact(r.get("id"),SLUG) for r in rows),
+             "invalid prior/current rollout manifest")
+        indexed = {r["id"]: r for r in rows}
+        need(len(indexed) == len(rows), "ambiguous prior/current rollout change")
+        return indexed
+    old, new = changes(prior), changes(manifest)
+    active = manifest["active_change"]
+    need(active in new and old.get(active) != new[active], "selected active intent unchanged by merged PR")
+    need({k:v for k,v in old.items() if k != active} == {k:v for k,v in new.items() if k != active},
+         "automatic rollout cannot amend unrelated inactive intents")
+    assets = {}
+    for target in new[active]["targets"]:
+        for file in target["files"]:
+            name = file["asset"]
+            need(exact(name,r"[a-z0-9][a-z0-9-]{0,80}/[a-z0-9][a-z0-9.-]{0,120}")
+                 and name.split("/",1)[0] == active and exact(file["after"],DIGEST),
+                 "selected rollout asset outside exact active change")
+            path = "fleet-assets/" + name
+            need(path not in assets or assets[path] == file["after"], "ambiguous selected rollout asset")
+            assets[path] = file["after"]
+    need(0 < len(assets) <= 99, "selected rollout asset set absent or exceeds merge bound")
+    return assets
+
+
 def merged_plan(api, sha, manifest):
     rows = api.request("/repos/" + FACTORY + "/commits/" + sha + "/pulls?per_page=100")
     matched = [p for p in rows if p.get("merge_commit_sha") == sha and p.get("state") == "closed"]
@@ -685,8 +716,8 @@ def merged_plan(api, sha, manifest):
          pr["head"]["repo"]["full_name"] == FACTORY and 0 < pr["changed_files"] <= 100,
          "central PR merge identity or scope mismatch")
     files = api.request("/repos/" + FACTORY + "/pulls/" + str(pr["number"]) + "/files?per_page=100")
-    need(len(files) == pr["changed_files"] and
-         all(f["status"] in {"added", "modified"} and
+    need(type(files) is list and len(files) == pr["changed_files"] and
+         all(f["status"] in {"added", "modified"} and not f.get("previous_filename") and
              (f["filename"] == "catalog/fleet-rollout.json" or exact(f["filename"], r"fleet-assets/[a-z0-9-]+/[a-z0-9.-]+"))
              for f in files) and any(f["filename"] == "catalog/fleet-rollout.json" for f in files),
          "automatic rollout requires a manifest/asset-only merged central PR")
@@ -694,17 +725,28 @@ def merged_plan(api, sha, manifest):
     need(commit["sha"] == sha and commit["parents"] and exact(commit["parents"][0]["sha"], SHA),
          "central merge parent missing")
     parent = commit["parents"][0]["sha"]
-    old_blob = api.request("/repos/" + FACTORY + "/contents/catalog/fleet-rollout.json?ref=" + parent)
-    need(old_blob["encoding"] == "base64" and old_blob["type"] == "file" and
-         type(old_blob["size"]) is int and 0 < old_blob["size"] <= MAX_JSON, "prior central activation unreadable")
-    old_data = base64.b64decode("".join(old_blob["content"].split()), validate=True)
-    need(len(old_data) == old_blob["size"] and blob_sha(old_data) == old_blob["sha"], "prior activation blob mismatch")
-    prior = decode(old_data)
-    need(all(prior.get(key) == manifest[key] for key in ("schema", "apply_enabled", "auto_on_merge", "central_proposals_enabled", "central_repository_id", "central_required_checks", "bot_login", "bot_id", "managed"))
-         and prior.get("apply_enabled") is True and prior.get("auto_on_merge") is True,
-         "automatic rollout cannot change activation, App identity or fleet enrollment in same merge")
-
-
+    _, old_tree = repo_tree(api, FACTORY, parent)
+    _, new_tree = repo_tree(api, FACTORY, sha)
+    before = {k:v for k,v in old_tree.items() if v[1] != "tree"}
+    after = {k:v for k,v in new_tree.items() if v[1] != "tree"}
+    path = "catalog/fleet-rollout.json"
+    prior = decode(blob_data(api, FACTORY, before[path], MAX_JSON))
+    current = decode(blob_data(api, FACTORY, after[path], MAX_JSON))
+    need(current == manifest, "current merged manifest differs from reviewed checkout")
+    assets = selected_merge_assets(prior,current)
+    expected = {path} | set(assets)
+    delta = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+    need(delta == expected and len(files) == len(expected)
+         and {f["filename"] for f in files} == expected, "merged tree differs from exact selected intent and changed asset set")
+    for f in files:
+        p = f["filename"]
+        entry = after.get(p)
+        need(entry is not None and entry[:2] == ("100644","blob") and entry[2] == f.get("sha")
+             and f["status"] == ("modified" if p in before else "added")
+             and (p not in before or before[p][:2] == ("100644","blob")),
+             "selected merge contains nonregular file, mode change or inconsistent PR diff")
+    for asset, expected_digest in assets.items():
+        need(digest(blob_data(api,FACTORY,after[asset])) == expected_digest, "selected merged asset digest differs")
 
 def protected_environment(api):
     path = "/repos/" + FACTORY + "/environments/production-promotion"

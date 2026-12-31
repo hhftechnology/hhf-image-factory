@@ -18,13 +18,21 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNER = "hhftechnology"
 FACTORY = OWNER + "/hhf-image-factory"
 FACTORY_ID = 1518475798
-FACTORY_REQUIRED_CHECKS = [{"name": "Validate factory gate", "app_id": 15368}]
+FACTORY_REQUIRED_CHECKS = [{"name": "Validate factory gate", "app_id": 15368},
+                           {"name": "Validate fleet rollout", "app_id": 15368}]
 FACTORY_WORKFLOW_ID = 474718464
 FACTORY_WORKFLOW_PATH = ".github/workflows/validate-workflows.yml"
+FLEET_WORKFLOW_ID = 475690227
+FLEET_WORKFLOW_PATH = ".github/workflows/fleet-rollout.yml"
+CENTRAL_WORKFLOW_PROFILES = ((FACTORY_REQUIRED_CHECKS[0]["name"], FACTORY_WORKFLOW_ID, FACTORY_WORKFLOW_PATH),
+                             (FACTORY_REQUIRED_CHECKS[1]["name"], FLEET_WORKFLOW_ID, FLEET_WORKFLOW_PATH))
 NATIVE_WORKFLOW = ".github/workflows/native-acceptance.yml"
 ASH_REPO = OWNER + "/hhf-image-ash"
 ASH_DOCS_CHECK = "HHF Ash deterministic docs gate"
 ASH_DOCS_WORKFLOW = ".github/workflows/ash-docs-proof.yml"
+ASH_VERIFIER_FILES = ("scripts/ash-docs-proof.py", "scripts/ash-docs-proof.yml.template",
+                      "scripts/auto-merge.py", "scripts/fleet-rollout.py",
+                      "scripts/recipe-scaffold.py", "scripts/released-rescan.py")
 ASH_DOCS_STEPS = ["Checkout only immutable central verifier, never the recipe PR",
                   "Verify exact centrally reviewed Ash README diff"]
 ASH_REQUIRED = {(ASH_DOCS_CHECK,15368,"ci"),("CodeRabbit",347564,"review"),
@@ -501,37 +509,59 @@ def verify_scope(api, row):
          and repositories[0].get("full_name") == row["repository"], "App token is not scoped to exactly one managed repository")
 
 
-def verify_central(api, expected):
-    need(sha(expected), "missing exact central workflow head")
-    row = {"repository": FACTORY, "repository_id": FACTORY_ID}
-    verify_scope(api, row)
-    info = api.get(f"/repos/{FACTORY}")
-    need(info.get("id") == FACTORY_ID and info.get("full_name") == FACTORY
-         and info.get("default_branch") == "main" and info.get("archived") is False
-         and info.get("disabled") is False, "central repository identity differs")
-    current, _, _ = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
-    need(current == expected, "central reviewed policy head moved or is unprotected")
-    workflow = api.get(f"/repos/{FACTORY}/actions/workflows/{FACTORY_WORKFLOW_ID}")
-    need(workflow.get("id") == FACTORY_WORKFLOW_ID and workflow.get("path") == FACTORY_WORKFLOW_PATH
+def verify_ash_verifier_pin(api, expected, row):
+    """Independently attest all executable verifier dependencies using central read scope."""
+    validate_ash_docs_profile(row)
+    check = next(c for c in row["checks"] if ash_docs_check(row,c))
+    pin = check["verifier_sha"]
+    if pin != expected:
+        relation = api.get(f"/repos/{FACTORY}/compare/{pin}...{expected}")
+        need(relation.get("status") == "ahead" and relation.get("behind_by") == 0
+             and positive(relation.get("ahead_by")) and relation.get("base_commit",{}).get("sha") == pin
+             and relation.get("merge_base_commit",{}).get("sha") == pin,
+             "Ash verifier pin is not an ancestor of exact protected central main")
+    approved = exact_tree(api, FACTORY, expected)
+    pinned = approved if pin == expected else exact_tree(api, FACTORY, pin)
+    for path in ASH_VERIFIER_FILES:
+        entry = approved.get(path)
+        need(entry is not None and entry[:2] == ("100644","blob") and pinned.get(path) == entry,
+             "Ash verifier pin has missing, modified or nonregular trusted dependency")
+        # Independently verify actual Git blob bytes; the target verifier cannot
+        # attest its own executable identity to this central authority.
+        exact_blob(api, FACTORY, entry[2])
+
+
+def verify_central_workflow(api, expected, name, workflow_id, workflow_path):
+    workflow = api.get(f"/repos/{FACTORY}/actions/workflows/{workflow_id}")
+    need(workflow.get("id") == workflow_id and workflow.get("path") == workflow_path
          and workflow.get("state") == "active", "central validation workflow identity differs")
-    result = api.get(f"/repos/{FACTORY}/actions/workflows/{FACTORY_WORKFLOW_ID}/runs?branch=main&event=push&head_sha={expected}&per_page=100")
+    result = api.get(f"/repos/{FACTORY}/actions/workflows/{workflow_id}/runs?branch=main&event=push&head_sha={expected}&per_page=100")
     runs = result.get("workflow_runs")
     need(result.get("total_count") == 1 and type(runs) is list and len(runs) == 1,
-         "missing or ambiguous central main validation run")
+         "missing or ambiguous exact central main validation run")
     run = runs[0]
     need(positive(run.get("id")) and positive(run.get("run_attempt"))
-         and run.get("workflow_id") == FACTORY_WORKFLOW_ID and run.get("path") == FACTORY_WORKFLOW_PATH
+         and run.get("workflow_id") == workflow_id and run.get("path") == workflow_path
          and run.get("head_branch") == "main" and run.get("head_sha") == expected and run.get("event") == "push"
-         and run.get("status") == "completed" and run.get("conclusion") == "success"
          and (run.get("repository") or {}).get("id") == FACTORY_ID
          and (run.get("head_repository") or {}).get("id") == FACTORY_ID,
-         "central current-main validation run is not exact successful push")
+         "central current-main validation run identity differs")
+    if workflow_id == FACTORY_WORKFLOW_ID:
+        need(run.get("status") == "completed" and run.get("conclusion") == "success",
+             "full factory validation must finish successfully")
+    else:
+        # Fleet validation is a prerequisite of the same push's downstream
+        # plan/writer jobs; assert the unique validation job itself below.
+        need(run.get("status") in {"completed","in_progress"}
+             and (run.get("status") != "completed" or run.get("conclusion") == "success"),
+             "central fleet validation workflow failed or has not started")
     jobs = api.get(f"/repos/{FACTORY}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
     entries = jobs.get("jobs")
-    need(jobs.get("total_count") == 1 and type(entries) is list and len(entries) == 1,
-         "central validation job missing or ambiguous")
-    job = entries[0]
-    name = FACTORY_REQUIRED_CHECKS[0]["name"]
+    need(type(entries) is list and jobs.get("total_count") == len(entries) and 0 < len(entries) <= MAX_ITEMS,
+         "central validation job inventory incomplete")
+    matches = [j for j in entries if j.get("name") == name]
+    need(len(matches) == 1, "central trusted validation job missing or ambiguous")
+    job = matches[0]
     need(positive(job.get("id")) and job.get("run_id") == run["id"] and job.get("run_attempt") == run["run_attempt"]
          and job.get("head_sha") == expected and job.get("name") == name and job.get("status") == "completed"
          and job.get("conclusion") == "success" and job.get("labels") == ["ubuntu-24.04"]
@@ -539,10 +569,9 @@ def verify_central(api, expected):
          "central exact latest validation job failed or differs")
     link = job.get("check_run_url")
     prefix = f"https://api.github.com/repos/{FACTORY}/check-runs/"
-    need(isinstance(link, str) and link.startswith(prefix) and re.fullmatch(r"[1-9][0-9]*",link[len(prefix):]),
-         "central job check-run link invalid")
-    check = api.get(f"/repos/{FACTORY}/check-runs/{link[len(prefix):]}")
-    need(check.get("id") == int(link[len(prefix):]) and check.get("head_sha") == expected
+    need(link == prefix + str(job["id"]), "central job check-run link invalid")
+    check = api.get(f"/repos/{FACTORY}/check-runs/{job['id']}")
+    need(check.get("id") == job["id"] and check.get("head_sha") == expected
          and check.get("name") == name and check.get("status") == "completed"
          and check.get("conclusion") == "success" and (check.get("app") or {}).get("id") == 15368,
          "central exact Actions check-run differs")
@@ -550,9 +579,26 @@ def verify_central(api, expected):
     need(all(latest.get(k) == run.get(k) for k in
              ("id","workflow_id","path","head_branch","head_sha","event","status","conclusion","run_attempt")),
          "central validation rerun or identity changed")
-    final, _, _ = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
-    need(final == expected, "central main or protection changed during validation")
 
+
+def verify_central(api, expected, managed=None):
+    need(sha(expected), "missing exact central workflow head")
+    row = {"repository": FACTORY, "repository_id": FACTORY_ID}
+    verify_scope(api, row)
+    info = api.get(f"/repos/{FACTORY}")
+    need(info.get("id") == FACTORY_ID and info.get("full_name") == FACTORY
+         and info.get("default_branch") == "main" and info.get("archived") is False
+         and info.get("disabled") is False, "central repository identity differs")
+    current, required, reviews = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
+    need(current == expected and required == {(c["name"],c["app_id"]) for c in FACTORY_REQUIRED_CHECKS},
+         "central reviewed policy head or exact required validation contexts differ")
+    for name, workflow_id, workflow_path in CENTRAL_WORKFLOW_PROFILES:
+        verify_central_workflow(api, expected, name, workflow_id, workflow_path)
+    if managed is not None and ASH_REPO in managed:
+        verify_ash_verifier_pin(api, expected, managed[ASH_REPO])
+    final, final_required, final_reviews = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
+    need((final,final_required,final_reviews) == (expected,required,reviews),
+         "central main or protection changed during validation")
 
 def publication_denied(publication, slug):
     need(type(publication.get("enabled")) is bool and type(publication.get("releases")) is list, "invalid publication policy")
@@ -803,7 +849,7 @@ def main():
                  and os.environ.get("GITHUB_REF") == "refs/heads/main"
                  and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
                  and os.environ.get("FACTORY_AUTO_MERGE_ENABLED") == "true", "central guard requires enabled central main job")
-        verify_central(GitHub(os.environ.get("CENTRAL_READ_TOKEN")), os.environ.get("GITHUB_SHA"))
+        verify_central(GitHub(os.environ.get("CENTRAL_READ_TOKEN")), os.environ.get("GITHUB_SHA"), managed)
         print("central protected current head verified")
         return 0
     need(policy["enabled"] and args.repository in managed, "auto-merge disabled or repository not enrolled")
@@ -822,7 +868,7 @@ def main():
     central_api = GitHub(os.environ.get("CENTRAL_READ_TOKEN")) if args.execute or args.rehearsal else None
     def central_guard():
         if args.execute or args.rehearsal:
-            verify_central(central_api, os.environ.get("GITHUB_SHA"))
+            verify_central(central_api, os.environ.get("GITHUB_SHA"), managed)
     central_guard()
     held = False
     for intent in intents:

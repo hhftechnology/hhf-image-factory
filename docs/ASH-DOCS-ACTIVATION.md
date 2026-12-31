@@ -55,7 +55,7 @@ remain unchanged and disabled. No recipe workflow is installed by this PR.
    public API evidence is not yet tested; refusal means HOLD, never a broader token.
 4. Protect **central main** with exact unique app-bound checks:
    Validate factory gate (15368, workflow 474718464/path validate-workflows.yml)
-   and Validate fleet rollout (15368, workflow 475690227/path fleet-rollout.yml).
+   and Validate fleet rollout (15368, workflow 475690227/path fleet-rollout.yml). The auto-merge central guard independently verifies both exact push workflow IDs, current-head run, latest attempt, unique hosted validation job and GitHub check-run identity; missing/downgraded fleet protection or proof holds.
    First verify actual current-main and PR checks succeed, then enforce branch
    requirements: strict up-to-date, at least one independent approving review,
    dismiss stale reviews, require approval after latest push by another reviewer,
@@ -72,7 +72,7 @@ remain unchanged and disabled. No recipe workflow is installed by this PR.
    (both 156372). Verify these names/App IDs actually succeed on the new exact
    PR, then enforce the same strict review/no-bypass controls. The verifier check
    is a CI role, independent review is CodeRabbit's actual APPROVED state, Socket
-   is security evidence. The Ash profile enforces these exact four contexts/App/role identities, exact CodeRabbit reviewer ID, fixed docs-only lane and actual CI workflow registration, canonical workflow blob and verifier SHA, PR run/job/step provenance. Record workflow_id, workflow_path, verifier_sha, workflow_blob_sha, exact runtime_steps and the CI receipt workflow_run_id/job_id. Never relabel CodeRabbit as CI or rely on a legacy
+   is security evidence. The Ash profile enforces these exact four contexts/App/role identities, exact CodeRabbit reviewer ID, fixed docs-only lane and actual CI workflow registration, canonical workflow blob and verifier SHA, PR run/job/step provenance. Before minting any target token and again before merge, the independently scoped central read token proves the verifier SHA is an ancestor of (or equal to) the exact protected factory main and every trusted verifier/template/renderer dependency has the same regular Git blob and verified bytes as that current main. A syntactically valid pin and matching rendered workflow are not self-authorizing. Record workflow_id, workflow_path, verifier_sha, workflow_blob_sha, exact runtime_steps and the CI receipt workflow_run_id/job_id. Never relabel CodeRabbit as CI or rely on a legacy
    success status. If a check is absent, neutral, skipped, stale or unsuccessful,
    stop. The dedicated gate only admits factory-authored README-only rollout
    PRs; other changes require separately reviewed bootstrap and cannot bypass
