@@ -1185,6 +1185,192 @@
       "official_source": "https://github.com/pgbouncer/pgbouncer",
       "source_revision": "b346c7d623d50fd0e681ef4b9fded0da249a2d78",
       "source_archive_sha256": "bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7"
+    },
+    {
+      "slug": "unbound",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "1.26.3",
+      "tested_image_config": "sha256:8b5a8551391fbf50f7f6df1a56f84b7de544e4525db53c73038a047335946062",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "BSD-3-Clause upstream and Alpine package, component/source closure held. Independent HHF source recipe license choice pending.",
+      "file_sha256": {
+        ".github/workflows/native-acceptance.yml": "22fa8d0f84617c67705aa0d09aacf6a935dc3615ed92e9e3a14c3c8cb8fd8957",
+        "Dockerfile": "cd1738ccaab316f3c2fc818ab1c147ac15f5ecb7deb13fae90fadc819e485eed",
+        "LICENSES/unbound-python-LICENSE.txt": "2ac9e5f01e1b7e5d18df69a410d343eaa7c9c76e64b85b3373b9f3a5487a1a3b",
+        "LICENSES/unbound-upstream-LICENSE.txt": "8eb9a16cbfb8703090bbfa3a2028fd46bb351509a2f90dc1001e51fbe6fd45db",
+        "NOTICE.md": "837f30f698a4bf17387b1701bbc9f5efe97e7a57c6eefab2c7faab8ad7d42451",
+        "config/unbound.conf": "ecf83d34c5e14b9031a5b96a60c3267d2c5b390881adfc487cd8eff7306218b3",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/smoke.sh": "159f673055d164076b91147f841803d02ad2a1c706d32c7d52e7aa588ad4ce55",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825",
+        "tests/unbound_smoke.py": "e93b84c88fc2e5a2ce0c973b678f021a26b35c7e75ffdddb8abc7a8efef47bf6"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-unbound",
+      "publication_approved": false,
+      "release_gates": [
+        "Original local-stage payload and runtime evidence retained separately; hosted exact initial main acceptance and any unmerged fix PR are separate, see docs/BATCH5-ACCEPTANCE.md.",
+        "Native AMD64 and ARM64 isolated private DNS UDP/TCP/cache, refusal/NXDOMAIN and restart PASS; strict scan 14 High each (5 distinct CVEs), no waiver. Full DNSSEC/private production config and source/notice closure, signing and release remain held.",
+        "Full source/notice/license/redistribution, signing and owner promotion approval still required."
+      ],
+      "official_source": "https://github.com/NLnetLabs/unbound",
+      "source_revision": "23ce5c3b5d2e28160abe81a5cb9cc2741ca4f5f6",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null
+    },
+    {
+      "slug": "rsyslog",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "8.2610.0",
+      "tested_image_config": "sha256:19267b2a9a2d8776334ecf5692ba1370e08a68a649f8752b30824b03c8ec1bf8",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Apache-2.0 AND GPL-3.0-or-later AND LGPL-3.0-or-later upstream/package; component/source closure held; independent recipe license selection pending.",
+      "file_sha256": {
+        ".github/workflows/native-acceptance.yml": "9e627ef8c62aeae9b44e2cd77632234e83b181795159ac21631f533327f2ff94",
+        "Dockerfile": "2260ac8b25de1f9b9f5caf7655db941f41a8e24538e7bee2a7ae0a08544d127a",
+        "LICENSES/rsyslog-COPYING": "054b3a047d9232376a46b87356b19b0c0c2924cb5e6911ab96a01fc4b515f083",
+        "LICENSES/rsyslog-COPYING.ASL20": "8743ad560dea1229d4f46cd603e10874db41a27f3c74f64e958ef123f3943fab",
+        "LICENSES/rsyslog-COPYING.LESSER": "4038442ca5bde8ffd243cfc235cb4455e7d618d47558ea3d8284733f71d904ed",
+        "LICENSES/rsyslog-doc-LICENSE": "a5ec41fde18501ca565114ce24efe90533ce027592e37fd863ddb5c2a788f676",
+        "LICENSES/rsyslog-imhiredis-COPYING": "06ba3b878c5d4bec2cc58cfb55b3ca260719c0c0c8a2c4f303bb601d55a15034",
+        "LICENSES/rsyslog-omhiredis-COPYING": "06ba3b878c5d4bec2cc58cfb55b3ca260719c0c0c8a2c4f303bb601d55a15034",
+        "NOTICE.md": "dd8be4cf4c6a7255d52ff4aed4a37316d196e64ade70baf53f7e816480d849e9",
+        "config/rsyslog.conf": "bed9c1188dc444ecd9e20f29cd39aaf606c69df33b7bf3d3c29dae49c0f7a03b",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/rsyslog_smoke.py": "40c1e0e2e9c42c2749fda1a39e434e3ab6abfb8d3776000fed3a21ff58c443bc",
+        "tests/smoke.sh": "1d1e0c9e6b658757e3c67e4f35a45071032f760604df8cf9ecbddb8aa2eb0dce",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-rsyslog",
+      "publication_approved": false,
+      "release_gates": [
+        "Original local-stage payload and runtime evidence retained separately; hosted exact initial main acceptance and any unmerged fix PR are separate, see docs/BATCH5-ACCEPTANCE.md.",
+        "Registered main and first unmerged portability revision both failed hosted build before smoke/scan. Canonical vendor-config-path second revision separate and unmerged; main remains unverified. Production TLS/source/licensing/signing/release held. Revised canonical path PR dual-native smoke PASS; strict scan refused {'High': 14, 'Medium': 9} per architecture; no branch pin until owner merge.",
+        "Full source/notice/license/redistribution, signing and owner promotion approval still required."
+      ],
+      "official_source": "https://github.com/rsyslog/rsyslog",
+      "source_revision": "4734a93f4a34c4321d55b58f46ca401abe791330",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null
+    },
+    {
+      "slug": "radicale",
+      "variant": "default",
+      "kind": "source-built",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "3.9.4",
+      "tested_image_config": "sha256:d290bacf926a7e125dfa12a85623796028e593b031d40269cd452218248565e2",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "GPL-3.0-or-later upstream; source and component notices/corresponding-source release closure HOLD",
+      "file_sha256": {
+        ".dockerignore": "3efef9ebbbff2a07a1e247ab38eb10a5a70216deacebd933a79961aa1485e76f",
+        ".gitattributes": "75660373aca46de4d57bbe6b479153c99deff4c2413b4dccfbd1669b92d99bc4",
+        ".github/workflows/native-acceptance.yml": "ab890c1cc7e3fda91de74d42135e69c26cc48be97a520854475f4438448f5053",
+        "Dockerfile": "dc15b832092738fecbbf6c95af36128c0e7d842ee6be5675868ea3ad64a3ccea",
+        "LICENSES/defusedxml-LICENSE": "b80ce9da8c42a1f91079627fbbe2bf27210ae108a0ffe5f077d5b08e076c24c8",
+        "LICENSES/passlib-LICENSE": "a95ba8f1af88ff8d5f0d0c33519f430b7f9d8992b69d4bc369ac0423a7a05a89",
+        "LICENSES/python-dateutil-AUTHORS.md": "56004c45a95e9ee5582ea60f9a7ee42179c8594c7b9c245bbfb4a3445b4af640",
+        "LICENSES/python-dateutil-LICENSE": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e",
+        "LICENSES/pytz-LICENSE.txt": "be8b1a37ebe26c592a90f6c0eb33103a7f383ce2f4d7498c0af9a526990a07b8",
+        "LICENSES/radicale-COPYING.md": "33bc26d4498c183b703d1760ee45b8774d21d6e0178ca393dc715271840c7a21",
+        "LICENSES/radicale-web-icon-credits.md": "be587bb1b9bc0971c655c0cc26d8a94415aff9f7234a4c2513f53dd4911dcfb9",
+        "LICENSES/six-LICENSE": "4375ba20e2b9c6c4e7cad2940a628fd90e95cc3d50ee92aae755715d8ba1fbd0",
+        "LICENSES/tzdata-LICENSE": "df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46",
+        "LICENSES/tzdata-LICENSE_APACHE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "LICENSES/vobject-LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "NOTICE.md": "b49452508c6a338606b5b2a6da889b1a268cd30bd55fe1b73c4cf09f9a61a014",
+        "PROVENANCE.md": "99ea04ef4e0ce340cf3084f2bc7c6dd2f624e023a8c97c49f9a25e36982ba56e",
+        "config/radicale.conf": "7764af5c8289c2d446656493a6bc8a48d254f788966bd816b9b5a7b1b048c3e8",
+        "dependency-notices.json": "1d712cb4fc3e2644fa97cc45138600929b858e2057cdcde6243128e39fb3f166",
+        "dependency-pins.json": "0f94bce8415c21617a08c6b31fffb19664f6d53232bd05ab2a3e27a12ce91383",
+        "docs/security-dependency-source-compare.json": "41a2f0a774a6e36c4ba5497956a592df4126bce51c8b0fb8b8c78b5dc788f6b7",
+        "requirements-build.lock": "0d5ab27e0fa2cc72eeb7a0b3fa12dba6f34bbc8df2c7dac705c08aafb18c20d7",
+        "requirements-runtime.lock": "13ea44edef00ee305b8bc5583f6eb99ebba1a04d6cfb3be2bdb08537eee5c585",
+        "tests/integration.py": "7234b97c7f0f1ca06b56a3afbd0e78a1064ad117b505c3fe27a49a0cffe2fe0d",
+        "tests/native.py": "34d4cb50ef406d6b164f8dd439dc3656f24c13d0566444008af8ca163d011714",
+        "tests/smoke.sh": "c022533d86e75349f208ed509ad2075cd72043d22294697a14d8b46f1283366c",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825",
+        "verify-notices.py": "dfd6868548cedf6c9d5f7fe6137d6839cc8126ea6b8cebbfe5475f958a166ca3",
+        "verify-source.py": "a9c4a32dc24dcbd12af08eedabe3bdd4537ee744625ce7126da511a0c0b74750"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-radicale",
+      "publication_approved": false,
+      "release_gates": [
+        "Original local-stage payload and runtime evidence retained separately; hosted exact initial main acceptance and any unmerged fix PR are separate, see docs/BATCH5-ACCEPTANCE.md.",
+        "Native AMD64 and ARM64 isolated real DAV integration PASS; strict scan 2 Critical, 68 High and 2 Unknown each, 25 distinct High/Critical CVEs, no fixes listed. Complete Debian/Python/component source/notice and production TLS/backup/client compatibility, signing and release held.",
+        "Full source/notice/license/redistribution, signing and owner promotion approval still required."
+      ],
+      "official_source": "https://github.com/Kozea/Radicale",
+      "source_revision": "d0cb69e62e973565aab2c47bcf3f18edf03f69d6",
+      "source_archive_sha256": "3a4d5a86e12431dad213329097212a7d4273a461f9e0bca3450994ea729e5fc6"
+    },
+    {
+      "slug": "coturn",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "4.19.2",
+      "tested_image_config": "sha256:0a61b562aa2d91ec167e0e9c7daf8ed05b4adc16a203256d57ea489e81d8bc14",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official OCI artifact-derived independent HHF recipe; exact Coturn and libuv licenses preserved, redistribution and recipe license review pending.",
+      "file_sha256": {
+        ".dockerignore": "a7aef3efc1134de26b77189a9ac9fee8b13d5426ab83fbfe69f63c359f232a3e",
+        ".gitattributes": "c56ce72b38af4fd8c8a9784bd6cfb68b3fdf39ca875ab1a5b561d4c414c77cd6",
+        ".gitignore": "e83969e97aac8b30c06249e4d44c9259715c60556598cab5c20eded6d1849a1d",
+        "Dockerfile": "518dffd1c79ee29637b37082d348b8b592022c014b562dc37a75e8a44f56ecec",
+        "LICENSES/coturn-4.19.2-LICENSE": "9add1798fa67dba2172d7b160dae18e190470a0ff7f4938fe5aad4122c19dc1f",
+        "LICENSES/libuv-LICENSE": "16de0c32b265cb7d46a6d3bd614f259dd4d693a5e26b3407b04aae8d73041f0c",
+        "PROVENANCE.md": "0efc4b756f0a8f65bd48cc90e6fd2dce29e4f5e69ff3452a3900287c8673b4c0",
+        "entrypoint-hhf.sh": "c4a56a191381e03c601e531ce2752dfa1c773fe11ec1009f88b6f66619445ffd",
+        "tests/private-smoke.conf": "a3490e1ffd008f9499a15f96a42e081908acd5eb510ec9f678ddc25f4a2bec27",
+        "tests/smoke.sh": "0809adcff06608cfc7f09dfc79427b6faf7cbeec10937f63fcd762b219ca7a50"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-coturn",
+      "publication_approved": false,
+      "release_gates": [
+        "Original local-stage payload and runtime evidence retained separately; hosted exact initial main acceptance and any unmerged fix PR are separate, see docs/BATCH5-ACCEPTANCE.md.",
+        "Registered main native builds passed, fixture smoke failed both. Separate unmerged portability PR exact 812779b both native STUN/TURN smoke PASS; strict scan 1 Critical +46 High each, 29 distinct CVEs. Main remains unverified; no branch pin until owner merge. TLS/DTLS and complete source/licensing/signing/release held.",
+        "Full source/notice/license/redistribution, signing and owner promotion approval still required."
+      ],
+      "official_source": "https://github.com/coturn/coturn",
+      "source_revision": "32d62f3be6180bd9e870e5d5bb4c047075b4627c",
+      "source_archive_sha256": null,
+      "official_reference_index": "sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01"
     }
   ]
 }

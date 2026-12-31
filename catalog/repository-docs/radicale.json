@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "slug": "radicale",
+  "title": "Radicale",
+  "description": "Nonroot CalDAV and CardDAV server 3.9.4 built from official checksum-pinned source, with explicit SHA512 htpasswd authentication and hash-locked security-fixed dependencies.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/Kozea/Radicale",
+    "revision": "d0cb69e62e973565aab2c47bcf3f18edf03f69d6",
+    "artifact": "source-built",
+    "digest": "sha256:3242ffc62fbb1ce267022b95326584360ce66af40cdade009ee5798706ccde36",
+    "archives": [],
+    "source_archive": {
+      "url": "https://codeload.github.com/Kozea/Radicale/tar.gz/d0cb69e62e973565aab2c47bcf3f18edf03f69d6",
+      "digest": "sha256:3a4d5a86e12431dad213329097212a7d4273a461f9e0bca3450994ea729e5fc6"
+    }
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "3.9.4",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "e4f3b330e5cb2f3d9675dee618a3452aa438220f",
+  "license": "Radicale GPL-3.0-or-later in source headers; exact GPL, upstream icon credits and exact runtime wheel dist-info notice texts retained. Complete icon copyright/permission notices, Python/Debian OS/CPython/ensurepip, package/source closure and actual corresponding-source distribution remain HOLD. HHF recipe license choice belongs to maintainer; no trademark or release approval.",
+  "evidence": [
+    {
+      "label": "Verified official source identity",
+      "url": "https://github.com/Kozea/Radicale/releases/tag/v3.9.4",
+      "status": "pass",
+      "scope": "Exact official Git tag archive and PyPI source distribution checksums; 382/382 Git files match and all 122 PyPI package files match exact source bytes, five residual test modules excluded. Build verifies source and notice bytes. Git tag unsigned; PyPI publish attestation subject matches but signature verification not claimed."
+    },
+    {
+      "label": "Current security-fixed dependency selection",
+      "url": "https://github.com/py-vobject/vobject/releases/tag/v0.9.14",
+      "status": "pass",
+      "scope": "Official vobject0.9.14 fixes GHSA-9vw5-j9fw-qhfq and exact wheel11/11 package files match official tag; actual bounded non-yearly VTIMEZONE PUT refused400 with service healthy. Passlib1.10.0 security-fix wheel66/66 files match signed annotated tag; deterministic byte entropy fix check passed. All declared required wheels pinned and actual pip check passed."
+    },
+    {
+      "label": "Local native AMD64 real DAV integration",
+      "url": null,
+      "status": "pass",
+      "scope": "Actual CalDAV/CardDAV create/read/update/delete, synthetic SHA512 htpasswd with 401 missing/wrong/unknown, 403 cross-owner, 412 stale ETag, updates/deletions persisted over two restarts. Default startup without htpasswd fails closed. UID1000 read-only root no caps, private internal network, no host port; exact cleanup verified."
+    },
+    {
+      "label": "Hosted exact main native AMD64 and ARM64 acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-radicale/actions/runs/52963315262",
+      "status": "pass",
+      "scope": "Exact registered main e4f3b330e5cb2f3d9675dee618a3452aa438220f: Actual native DAV startup without password file refused, authenticated CalDAV/CardDAV CRUD, missing/wrong/unknown 401, cross-owner 403, stale ETag 412, persistence/restarts and security-fix bounded VTIMEZONE negative regression; no production TLS/real client compatibility."
+    },
+    {
+      "label": "Hosted exact main strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-radicale/actions/runs/52963315262",
+      "status": "hold",
+      "scope": "amd64: {'High': 68, 'Medium': 109, 'Critical': 2, 'Negligible': 54, 'Low': 13, 'Unknown': 2}, 25 distinct High/Critical IDs, 104 SBOM packages; arm64: {'High': 68, 'Medium': 109, 'Critical': 2, 'Negligible': 54, 'Low': 13, 'Unknown': 2}, 25 distinct High/Critical IDs, 104 SBOM packages"
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 isolated real DAV integration PASS; strict scan 2 Critical, 68 High and 2 Unknown each, 25 distinct High/Critical CVEs, no fixes listed. Complete Debian/Python/component source/notice and production TLS/backup/client compatibility, signing and release held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 5232,
+        "protocol": "tcp",
+        "purpose": "Private DAV HTTP listener; validated TLS reverse proxy required for network-facing use; no public port bound by default"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/var/lib/radicale",
+        "purpose": "Persistent calendar and addressbook collections"
+      },
+      {
+        "path": "/run/radicale/auth",
+        "purpose": "Operator-provided SHA512 htpasswd users file, read-only, mode0600 and accessible to UID1000"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "UID:GID1000:1000, read-only root with all capabilities dropped, no-new-privileges. Default config /etc/radicale/config uses htpasswd SHA512 and owner-only resource rights.",
+      "No built-in credentials; missing htpasswd startup refuses service. Mount operator users file containing independently generated SHA512 crypt password hashes into /run/radicale/auth read-only and persist /var/lib/radicale.",
+      "Keep listener on a private network. Basic authentication over plaintext HTTP is not safe for untrusted networks; configure and validate TLS at proxy or local server before network-facing use. No production TLS or external sync claim."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "This service needs an operator-generated SHA512 htpasswd file mounted read-only, a private network and HTTPS for network-facing use. A generic Compose with empty named auth volume would fail closed rather than be useful, and the generator cannot model the tested operator secret bind safely. Independently verified local private Docker integration via tests/smoke.sh; no public bind, no standalone Compose claim.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/defusedxml-LICENSE",
+      "sha256": "sha256:b80ce9da8c42a1f91079627fbbe2bf27210ae108a0ffe5f077d5b08e076c24c8"
+    },
+    {
+      "path": "LICENSES/passlib-LICENSE",
+      "sha256": "sha256:a95ba8f1af88ff8d5f0d0c33519f430b7f9d8992b69d4bc369ac0423a7a05a89"
+    },
+    {
+      "path": "LICENSES/python-dateutil-AUTHORS.md",
+      "sha256": "sha256:56004c45a95e9ee5582ea60f9a7ee42179c8594c7b9c245bbfb4a3445b4af640"
+    },
+    {
+      "path": "LICENSES/python-dateutil-LICENSE",
+      "sha256": "sha256:ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e"
+    },
+    {
+      "path": "LICENSES/pytz-LICENSE.txt",
+      "sha256": "sha256:be8b1a37ebe26c592a90f6c0eb33103a7f383ce2f4d7498c0af9a526990a07b8"
+    },
+    {
+      "path": "LICENSES/radicale-COPYING.md",
+      "sha256": "sha256:33bc26d4498c183b703d1760ee45b8774d21d6e0178ca393dc715271840c7a21"
+    },
+    {
+      "path": "LICENSES/radicale-web-icon-credits.md",
+      "sha256": "sha256:be587bb1b9bc0971c655c0cc26d8a94415aff9f7234a4c2513f53dd4911dcfb9"
+    },
+    {
+      "path": "LICENSES/six-LICENSE",
+      "sha256": "sha256:4375ba20e2b9c6c4e7cad2940a628fd90e95cc3d50ee92aae755715d8ba1fbd0"
+    },
+    {
+      "path": "LICENSES/tzdata-LICENSE",
+      "sha256": "sha256:df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46"
+    },
+    {
+      "path": "LICENSES/tzdata-LICENSE_APACHE",
+      "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "LICENSES/vobject-LICENSE",
+      "sha256": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  ]
+}

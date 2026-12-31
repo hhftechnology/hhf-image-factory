@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "slug": "rsyslog",
+  "title": "rsyslog private logging candidate",
+  "description": "Independent rootless syslog packaging from exact Alpine base and signed version-pinned rsyslog packages, with a fixed private loopback JSON log path and no host log inputs.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/rsyslog/rsyslog",
+    "revision": "4734a93f4a34c4321d55b58f46ca401abe791330",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "8.2610.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "5e49ec51284cbfa67adf7366029a261f121532af",
+  "license": "Exact official upstream GPL-3.0-or-later, LGPL-3.0-or-later and Apache-2.0 license bytes and selected doc/contrib notices retained; official Alpine package rsyslog 8.2610.0-r1 from exact aports commit ef8ecef70ea1956c4e3b2c7e4418ca670ecd1ab9. No unreviewed upstream packaging code or binary redistribution. Original independent HHF recipe license selection remains with maintainer; full transitive licenses, source and Alpine patch obligations held.",
+  "evidence": [
+    {
+      "label": "Verified official source and signed package identity",
+      "url": "https://github.com/rsyslog/rsyslog/releases/tag/v8.2610.0",
+      "status": "pass",
+      "scope": "Official verified signed tag and exact upstream commit 4734a93f4a34c4321d55b58f46ca401abe791330; source tar SHA256 7bdf95e81ea6c0ee5d586342d57d2a6e395b089fb3c67318a0dc555816de404b matches both official release digest and official Alpine APKBUILD SHA512. Signed APK query confirms rsyslog 8.2610.0-r1 and license."
+    },
+    {
+      "label": "Local native AMD64 isolated syslog runtime",
+      "url": null,
+      "status": "pass",
+      "scope": "Exact image config sha256:19267b2a9a2d8776334ecf5692ba1370e08a68a649f8752b30824b03c8ec1bf8. Actual network-none synthetic TCP octet-framed and UDP receipt, both valid messages persisted; malformed payload and oversized message each accepted as one JSON-safe record, oversize capped at 8126 decoded message characters, subsequent healthy traffic unaffected. Fixed destination, async rename/HUP barrier closed original descriptor in 5.33s, old/new separate, persistent across restart; UID1000, cap-drop, root read-only, log mode 0600, no published ports. No TLS/auth, real logs or automatic retention."
+    },
+    {
+      "label": "Hosted exact main native AMD64 and ARM64 acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-rsyslog/actions/runs/52963306220",
+      "status": "hold",
+      "scope": "Exact registered main 5e49ec51284cbfa67adf7366029a261f121532af: Real hosted config validation EACCES and capng_apply=-4 on both AMD64 and ARM64. No successful build or hosted smoke/scan on this main."
+    },
+    {
+      "label": "Hosted exact main strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-rsyslog/actions/runs/52963306220",
+      "status": "hold",
+      "scope": "amd64: no complete scan, failed build; arm64: no complete scan, failed build"
+    },
+    {
+      "label": "Separate first unmerged portability PR",
+      "url": "https://github.com/hhftechnology/hhf-image-rsyslog/actions/runs/52964386875",
+      "status": "hold",
+      "scope": "Exact 6d5d6b1: shell readability succeeds but daemon fopen EACCES both native builds; no smoke or scan."
+    },
+    {
+      "label": "Separate canonical-path unmerged portability PR",
+      "url": "https://github.com/hhftechnology/hhf-image-rsyslog/actions/runs/52964995296",
+      "status": "pass",
+      "scope": "Exact bb565f2: native dual rootless UDP/TCP, JSONL malformed/oversize, rotation/restart smoke passed; strict scan held. amd64: {'High': 14, 'Medium': 9}, 5 distinct High/Critical IDs, 25 SBOM packages; arm64: {'High': 14, 'Medium': 9}, 5 distinct High/Critical IDs, 25 SBOM packages No merge or registered main update."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Registered main and first unmerged portability revision both failed hosted build before smoke/scan. Canonical vendor-config-path second revision separate and unmerged; main remains unverified. Production TLS/source/licensing/signing/release held. Revised canonical path PR dual-native smoke PASS; strict scan refused {'High': 14, 'Medium': 9} per architecture; no branch pin until owner merge."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 1514,
+        "protocol": "tcp",
+        "purpose": "Container loopback plaintext Syslog TCP only; no host port"
+      },
+      {
+        "container": 1514,
+        "protocol": "udp",
+        "purpose": "Container loopback plaintext Syslog UDP only; no host port"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/var/log/hhf-rsyslog",
+        "purpose": "Owner-owned UID1000 persistent fixed JSON log files; restrictive modes and operator retention/rotation required"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "UID:GID 1000:1000, default both TCP/UDP loopback-only 1514, plaintext by explicit local-only configuration, not authenticated. Never expose public listener.",
+      "Strict security defaults and abort-on-unclean config selected; fixed JSON log path only, no host log inputs or host socket/path. 8KiB message cap and safe escaping; malformed inputs may be parsed as legacy records, not blindly claimed rejected.",
+      "Use a dedicated owner-managed writable volume, restrictive 0700 log directory and 0600 files, private network and operator-reviewed TLS before any external deployment. Rename plus HUP reopen is async; do not write after rotation until previous descriptor closes. Automatic retention/policies and production TLS not implemented or tested."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Default service is loopback-only inside container and plaintext by explicit local-preview choice. A standalone Compose would imply unreviewed exposed network and falsely claim protected external logging. Use isolated runtime test; deployment requires reviewed private listener, TLS/auth and storage/retention.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/rsyslog-COPYING",
+      "sha256": "sha256:054b3a047d9232376a46b87356b19b0c0c2924cb5e6911ab96a01fc4b515f083"
+    },
+    {
+      "path": "LICENSES/rsyslog-COPYING.ASL20",
+      "sha256": "sha256:8743ad560dea1229d4f46cd603e10874db41a27f3c74f64e958ef123f3943fab"
+    },
+    {
+      "path": "LICENSES/rsyslog-COPYING.LESSER",
+      "sha256": "sha256:4038442ca5bde8ffd243cfc235cb4455e7d618d47558ea3d8284733f71d904ed"
+    },
+    {
+      "path": "LICENSES/rsyslog-doc-LICENSE",
+      "sha256": "sha256:a5ec41fde18501ca565114ce24efe90533ce027592e37fd863ddb5c2a788f676"
+    },
+    {
+      "path": "LICENSES/rsyslog-imhiredis-COPYING",
+      "sha256": "sha256:06ba3b878c5d4bec2cc58cfb55b3ca260719c0c0c8a2c4f303bb601d55a15034"
+    },
+    {
+      "path": "LICENSES/rsyslog-omhiredis-COPYING",
+      "sha256": "sha256:06ba3b878c5d4bec2cc58cfb55b3ca260719c0c0c8a2c4f303bb601d55a15034"
+    }
+  ]
+}

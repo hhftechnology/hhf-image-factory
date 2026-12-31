@@ -255,8 +255,26 @@
     },
     {
       "slug": "coturn",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official OCI artifact-derived independent HHF recipe; exact Coturn and libuv licenses preserved, redistribution and recipe license review pending.",
+      "state": "blocked",
+      "source": "https://github.com/coturn/coturn",
+      "reason": "Registered main native builds passed, fixture smoke failed both. Separate unmerged portability PR exact 812779b both native STUN/TURN smoke PASS; strict scan 1 Critical +46 High each, 29 distinct CVEs. Main remains unverified; no branch pin until owner merge. TLS/DTLS and complete source/licensing/signing/release held.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Registered main native builds passed, fixture smoke failed both. Separate unmerged portability PR exact 812779b both native STUN/TURN smoke PASS; strict scan 1 Critical +46 High each, 29 distinct CVEs. Main remains unverified; no branch pin until owner merge. TLS/DTLS and complete source/licensing/signing/release held.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-coturn",
+          "version": "4.19.2",
+          "recipe_commit": "83ef0d1b3a2b81d81afaf76a27c0e8cf7bb0becf",
+          "source_commit": "32d62f3be6180bd9e870e5d5bb4c047075b4627c"
+        }
+      ]
     },
     {
       "slug": "cron",
@@ -929,8 +947,27 @@
     },
     {
       "slug": "radicale",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "GPL-3.0-or-later upstream; source and component notices/corresponding-source release closure HOLD",
+      "state": "blocked",
+      "source": "https://github.com/Kozea/Radicale",
+      "reason": "Native AMD64 and ARM64 isolated real DAV integration PASS; strict scan 2 Critical, 68 High and 2 Unknown each, 25 distinct High/Critical CVEs, no fixes listed. Complete Debian/Python/component source/notice and production TLS/backup/client compatibility, signing and release held.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 isolated real DAV integration PASS; strict scan 2 Critical, 68 High and 2 Unknown each, 25 distinct High/Critical CVEs, no fixes listed. Complete Debian/Python/component source/notice and production TLS/backup/client compatibility, signing and release held.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-radicale",
+          "version": "3.9.4",
+          "source_sha256": "sha256:3a4d5a86e12431dad213329097212a7d4273a461f9e0bca3450994ea729e5fc6",
+          "source_commit": "d0cb69e62e973565aab2c47bcf3f18edf03f69d6",
+          "recipe_commit": "e4f3b330e5cb2f3d9675dee618a3452aa438220f"
+        }
+      ]
     },
     {
       "slug": "rallly",
@@ -1022,8 +1059,26 @@
     },
     {
       "slug": "rsyslog",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Apache-2.0 AND GPL-3.0-or-later AND LGPL-3.0-or-later upstream/package; component/source closure held; independent recipe license selection pending.",
+      "state": "blocked",
+      "source": "https://github.com/rsyslog/rsyslog",
+      "reason": "Registered main and first unmerged portability revision both failed hosted build before smoke/scan. Canonical vendor-config-path second revision separate and unmerged; main remains unverified. Production TLS/source/licensing/signing/release held. Revised canonical path PR dual-native smoke PASS; strict scan refused {'High': 14, 'Medium': 9} per architecture; no branch pin until owner merge.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Registered main and first unmerged portability revision both failed hosted build before smoke/scan. Canonical vendor-config-path second revision separate and unmerged; main remains unverified. Production TLS/source/licensing/signing/release held. Revised canonical path PR dual-native smoke PASS; strict scan refused {'High': 14, 'Medium': 9} per architecture; no branch pin until owner merge.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-rsyslog",
+          "version": "8.2610.0",
+          "source_commit": "4734a93f4a34c4321d55b58f46ca401abe791330",
+          "recipe_commit": "5e49ec51284cbfa67adf7366029a261f121532af"
+        }
+      ]
     },
     {
       "slug": "rust",
@@ -1164,8 +1219,26 @@
     },
     {
       "slug": "unbound",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "BSD-3-Clause upstream and Alpine package, component/source closure held. Independent HHF source recipe license choice pending.",
+      "state": "blocked",
+      "source": "https://github.com/NLnetLabs/unbound",
+      "reason": "Native AMD64 and ARM64 isolated private DNS UDP/TCP/cache, refusal/NXDOMAIN and restart PASS; strict scan 14 High each (5 distinct CVEs), no waiver. Full DNSSEC/private production config and source/notice closure, signing and release remain held.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 isolated private DNS UDP/TCP/cache, refusal/NXDOMAIN and restart PASS; strict scan 14 High each (5 distinct CVEs), no waiver. Full DNSSEC/private production config and source/notice closure, signing and release remain held.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-unbound",
+          "version": "1.26.3",
+          "source_commit": "23ce5c3b5d2e28160abe81a5cb9cc2741ca4f5f6",
+          "recipe_commit": "c5c5c593c1ba62df080e099c2ab7799727de28e5"
+        }
+      ]
     },
     {
       "slug": "unifi",
