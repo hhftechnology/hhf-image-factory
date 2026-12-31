@@ -10,7 +10,7 @@ spec=importlib.util.spec_from_file_location("ash_proof",ROOT/"scripts/ash-docs-p
 P=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
 M=P.merge
-BASE="da7a76462a2f7d0e2417d03036e634905f089e6d"
+BASE=json.loads((ROOT/"catalog/repository-docs/ash.json").read_text())["recipe_commit"]
 HEAD="b"*40
 CENTRAL="c"*40
 VERIFIER="d"*40

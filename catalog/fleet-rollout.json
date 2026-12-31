@@ -4,10 +4,53 @@
   "auto_on_merge": false,
   "active_change": null,
   "bot_login": "hhf-image-factory[bot]",
-  "bot_id": 0,
-  "managed": [],
-  "changes": [],
+  "bot_id": 375892830,
+  "managed": [
+    {
+      "target": "ash/default",
+      "repository": "hhftechnology/hhf-image-ash",
+      "repository_id": 1519239698,
+      "base_sha": "4b95379dfed513ada6e51a18621ea859feac6dbc",
+      "render": [],
+      "docs_only": true
+    }
+  ],
+  "changes": [
+    {
+      "id": "ash-readme-pilot",
+      "kind": "docs",
+      "scope": "single",
+      "workflow_review": false,
+      "targets": [
+        {
+          "target": "ash/default",
+          "upstream": null,
+          "files": [
+            {
+              "path": "README.md",
+              "before": "sha256:aa8de1c6adb0e700ec4bc6a96b91b7a4b4581eca4357a7d1c4c2aca88e8f8ab2",
+              "after": "sha256:c06f389df70efae9c3b53ad2913d3a7e0fda008056ec1a8b393c0605fe435d61",
+              "asset": "ash-readme-pilot/readme.txt"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "central_proposals_enabled": false,
-  "central_repository_id": 0,
-  "central_required_checks": []
+  "central_repository_id": 1518475798,
+  "central_required_checks": [
+    {
+      "context": "Validate factory gate",
+      "app_id": 15368,
+      "workflow_id": 474718464,
+      "workflow_path": ".github/workflows/validate-workflows.yml"
+    },
+    {
+      "context": "Validate fleet rollout",
+      "app_id": 15368,
+      "workflow_id": 475690227,
+      "workflow_path": ".github/workflows/fleet-rollout.yml"
+    }
+  ]
 }
