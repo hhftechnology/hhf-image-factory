@@ -1,0 +1,56 @@
+name: Native four-pilot acceptance (non-publishable)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-pilot-acceptance
+  cancel-in-progress: false
+jobs:
+  native:
+    name: native-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - name: Refuse dispatch outside central main
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REPOSITORY" = hhftechnology/hhf-image-factory
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: builder
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.1
+          driver: docker-container
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          # Explicitly avoid the setup action's default insecure entitlements.
+          buildkitd-flags: --debug=false
+      - name: Build and smoke-test exact approved pilot commits on native runner
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          BUILDER: ${{ steps.builder.outputs.name }}
+        run: python3 scripts/native-pilot.py --platform "$PLATFORM" --builder "$BUILDER" --output "$RUNNER_TEMP/pilot-evidence"
+      - name: Upload pilot-only receipts and logs (never candidate archives)
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pilot-evidence-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pilot-evidence/*-build.log
+            ${{ runner.temp }}/pilot-evidence/*-smoke.log
+            ${{ runner.temp }}/pilot-evidence/native-pilot-receipt.json
+          if-no-files-found: error
+          retention-days: 14
