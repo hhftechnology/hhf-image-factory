@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "slug": "go",
+  "title": "Go",
+  "description": "Rootless Go and Git toolchain for static application builds.",
+  "kind": "tool",
+  "source": {
+    "url": "https://github.com/golang/go",
+    "revision": "f5502b774a978526436e7e00b1ddcdd37467d183",
+    "artifact": "official-base-derived",
+    "digest": "sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.27.5",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "license": "Recipe MIT; Go, Git and all Alpine package licenses/source obligations require release review (LICENSE and apk-lock).",
+  "evidence": [
+    {
+      "label": "Hosted native AMD64 and ARM64 smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693",
+      "status": "pass",
+      "scope": "Exact recipe 3fc13f2e2ed1dd4909dfdee475e127c2949d070f, 31 December 2026. Both architecture receipts passed nonroot identity, Go 1.27.5, Git 2.56.1 and offline static compilation; no security scan."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "CGO_ENABLED",
+        "description": "Defaults to 0 for static compilation",
+        "required": false
+      },
+      {
+        "name": "GOTOOLCHAIN",
+        "description": "Defaults to local",
+        "required": false
+      },
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/docker",
+        "required": false
+      },
+      {
+        "name": "GOCACHE",
+        "description": "Defaults to /home/docker/.cache/go-build",
+        "required": false
+      },
+      {
+        "name": "GOMODCACHE",
+        "description": "Optional writable module cache for read-only operation",
+        "required": false
+      },
+      {
+        "name": "GOPATH",
+        "description": "Optional writable workspace override",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000, WORKDIR /go. Go v1.27.5 source tag resolves to the shown revision; this recipe is based on the official Alpine binary toolchain, not a source-equivalent rebuild.",
+      "Pinned OCI digest sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa, Git 2.56.1 pinned APK dependency set.",
+      "Smoke tests use a no-network read-only container with GOCACHE, GOMODCACHE and GOPATH in writable /tmp. Build context and cache for real projects must have suitable owner permissions."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Compiler toolchain; no persistent service.",
+  "dockerignore_extra": [],
+  "recipe_commit": "3fc13f2e2ed1dd4909dfdee475e127c2949d070f"
+}

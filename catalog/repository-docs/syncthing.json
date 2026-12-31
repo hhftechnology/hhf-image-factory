@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "slug": "syncthing",
+  "title": "Syncthing",
+  "description": "Rootless scratch packaging of Syncthing official release artifacts with authenticated first-run configuration.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/syncthing/syncthing",
+    "revision": "4c7658921531133bfcb7f73679bf4263555d5332",
+    "artifact": "official-artifact-derived",
+    "digest": null,
+    "archives": [
+      {
+        "platform": "linux/amd64",
+        "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-linux-amd64-v2.2.0.tar.gz",
+        "digest": "sha256:7482a95771c7ac7adf1b59dd1c471ca11ab54387c35557a209d09a7b363dcda4"
+      },
+      {
+        "platform": "linux/arm64",
+        "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-linux-arm64-v2.2.0.tar.gz",
+        "digest": "sha256:b318c3e4952685cc339587a5039a704e5f6c74fe39dd734b5623306f83ae4a36"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "2.2.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "license": "Recipe MIT; Syncthing MPL-2.0. Keep license, authors and notices, review complete corresponding-source and dependencies before release.",
+  "evidence": [
+    {
+      "label": "Hosted native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-syncthing/actions/runs/52926809989",
+      "status": "pass",
+      "scope": "Exact recipe 591d35b660f629136fa0f4c5a5e4ce0e82489196, 31 December 2026. Both native tests rejected missing first-run password and unauthenticated API, exercised authenticated config, two isolated peers transferring a file, persisted identity after restart."
+    },
+    {
+      "label": "Exact archive vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-syncthing/actions/runs/52926809989",
+      "status": "hold",
+      "scope": "Exact recipe 591d35b660f629136fa0f4c5a5e4ce0e82489196, 31 December 2026. Both native scans rejected 11 High vulnerability matches each; 2 Low and 2 Medium each."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 8384,
+        "protocol": "tcp",
+        "purpose": "Authenticated GUI/API"
+      },
+      {
+        "container": 22000,
+        "protocol": "tcp",
+        "purpose": "Peer TCP transfer"
+      },
+      {
+        "container": 22000,
+        "protocol": "udp",
+        "purpose": "Peer UDP/QUIC transfer"
+      },
+      {
+        "container": 21027,
+        "protocol": "udp",
+        "purpose": "Local discovery UDP"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/syncthing/etc",
+        "purpose": "Persistent authentication, device identity and config"
+      },
+      {
+        "path": "/syncthing/var",
+        "purpose": "Database"
+      },
+      {
+        "path": "/syncthing/share",
+        "purpose": "Operator-selected share folder"
+      }
+    ],
+    "environment": [
+      {
+        "name": "SYNCTHING_PASSWORD",
+        "description": "First launch: 12 to 72 bytes, no newline; one of password or password file required",
+        "required": false
+      },
+      {
+        "name": "SYNCTHING_PASSWORD_FILE",
+        "description": "Alternative operator-owned password file; choose exactly one source",
+        "required": false
+      },
+      {
+        "name": "SYNCTHING_API_KEY",
+        "description": "Optional operator override 16 to 128 bytes; never place a real key in a committed file",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. First launch creates authenticated admin GUI; existing configuration with no authentication fails closed.",
+      "Image health check http://127.0.0.1:8384/rest/noauth/health. New config has no folders until explicitly selected; map /syncthing/share in UI or API and configure peers separately.",
+      "Official source artifact reports Go 1.27.4, no claim of independent source build. Test exercised internal TCP peers only; production public peers, UDP/QUIC and discovery not tested. Do not expose GUI publicly. Avoid embedding passwords in Compose files."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 8384,
+        "container": 8384,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "config",
+        "path": "/syncthing/etc"
+      },
+      {
+        "name": "data",
+        "path": "/syncthing/var"
+      },
+      {
+        "name": "share",
+        "path": "/syncthing/share"
+      }
+    ],
+    "command": [],
+    "environment": [
+      "SYNCTHING_PASSWORD"
+    ],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/tmp:mode=1777"
+    ],
+    "tested_evidence": "Hosted smoke tested env-based first-run password, nonroot read-only runtime, API auth, persisted identity and two explicit internal TCP peers. Compose host mapping and standalone peer discovery were not independently executed."
+  },
+  "compose_reason": "Interactive private GUI preview with operator-supplied initial password (required shell variable) and persistent state; peer and discovery port publishing disabled. Use a private deployment network and choose shares explicitly. Do not store real password in committed Compose or .env files; prefer SYNCTHING_PASSWORD_FILE in a separate reviewed production configuration.",
+  "dockerignore_extra": [],
+  "recipe_commit": "591d35b660f629136fa0f4c5a5e4ce0e82489196"
+}

@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "slug": "prometheus",
+  "title": "Prometheus",
+  "description": "Rootless scratch packaging of Prometheus and promtool release artifacts.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/prometheus/prometheus",
+    "revision": "09044a3c117f4690a75518ae0ef591a9c7181939",
+    "artifact": "official-artifact-derived",
+    "digest": null,
+    "archives": [
+      {
+        "platform": "linux/amd64",
+        "url": "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz",
+        "digest": "sha256:9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427"
+      },
+      {
+        "platform": "linux/arm64",
+        "url": "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-arm64.tar.gz",
+        "digest": "sha256:149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "3.17.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "license": "Recipe MIT; Prometheus Apache-2.0. Retain LICENSE, NOTICE, PROVENANCE.md and upstream license; complete dependency and source obligations before release.",
+  "evidence": [
+    {
+      "label": "Hosted native AMD64 acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781555",
+      "status": "hold",
+      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Build passed; historical query smoke after restart timed out, scanner not reached."
+    },
+    {
+      "label": "Hosted native ARM64 runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781981",
+      "status": "pass",
+      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Runtime smoke passed including persistence and environment config. Separate scanner hold follows."
+    },
+    {
+      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Exact image scan rejected on 22 High vulnerability matches.",
+      "status": "hold",
+      "label": "Hosted native ARM64 vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781981"
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 9090,
+        "protocol": "tcp",
+        "purpose": "Metrics HTTP interface and API"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/prometheus/etc",
+        "purpose": "Config path default.yml, default self-scrape"
+      },
+      {
+        "path": "/prometheus/var",
+        "purpose": "Persistent TSDB"
+      },
+      {
+        "path": "/prometheus/run",
+        "purpose": "Temporary writable config when PROMETHEUS_CONFIG supplied"
+      }
+    ],
+    "environment": [
+      {
+        "name": "PROMETHEUS_CONFIG",
+        "description": "Optional YAML; maximum 1 MiB, copied to writable /prometheus/run; do not put secrets into environment config",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; default config self-scrapes localhost:9090 every two seconds.",
+      "Health probe GET http://127.0.0.1:9090/-/ready. Default web API has no configured authentication/TLS; do not expose publicly.",
+      "Read-only root plus /tmp and writable /prometheus/run. Remote write, Alertmanager and production monitoring not verified."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 9090,
+        "container": 9090,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "config",
+        "path": "/prometheus/etc"
+      },
+      {
+        "name": "data",
+        "path": "/prometheus/var"
+      }
+    ],
+    "command": [],
+    "environment": [],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/tmp:mode=1777",
+      "/prometheus/run:uid=1000,gid=1000,mode=0700"
+    ],
+    "tested_evidence": "ARM64 hosted smoke passed config, self-scrape, restart history and env config; AMD64 historical query timed out and release gates remain held. Compose invocation/host mapping not independently tested."
+  },
+  "compose_reason": "Service preview only; exact hosted failures surfaced and no release availability asserted.",
+  "dockerignore_extra": [],
+  "recipe_commit": "53d457c678cd9883ed1ac91a1ae6a2610e05fcf6"
+}

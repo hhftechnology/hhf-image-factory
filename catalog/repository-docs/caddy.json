@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "slug": "caddy",
+  "title": "Caddy",
+  "description": "Rootless Caddy built from pinned source with an independent HTTP health probe.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/caddyserver/caddy",
+    "revision": "0d98caea58f794f88e709b1bef2880996a471bca",
+    "artifact": "source-built",
+    "digest": "sha256:7b8de20699ec38a43c97d70dd5347ed8e19d3db96d0c9d76ded020f018cb6e5e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "2.11.9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": [
+        "distroless/default",
+        "go/default"
+      ]
+    }
+  ],
+  "license": "Recipe MIT; Caddy Apache-2.0. Retain LICENSE, PROVENANCE.md and bundled NOTICE; complete dependency notice review before publication.",
+  "evidence": [
+    {
+      "label": "Hosted native AMD64 and ARM64 smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693",
+      "status": "pass",
+      "scope": "Exact recipe 5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866, 31 December 2026. Both architecture receipts pass Caddy version/config validation and actual default HTTP demo and local health checks. No scan or published digest."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 8080,
+        "protocol": "tcp",
+        "purpose": "Unprivileged demonstration HTTP server"
+      },
+      {
+        "container": 3000,
+        "protocol": "tcp",
+        "purpose": "Health endpoint restricted to 127.0.0.1 inside container; do not publish"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/caddy/etc",
+        "purpose": "Caddy JSON configuration, default.json"
+      },
+      {
+        "path": "/caddy/var",
+        "purpose": "Persistent Caddy file storage"
+      },
+      {
+        "path": "/caddy/backup",
+        "purpose": "Writable runtime configuration location, tmpfs supported"
+      }
+    ],
+    "environment": [
+      {
+        "name": "XDG_CONFIG_HOME",
+        "description": "Defaults to /caddy/backup",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. Default command run --config /caddy/etc/default.json, entrypoint /usr/local/bin/caddy.",
+      "Default config disables admin endpoint and serves HTTP only; TLS certificates, reverse proxy, ACME and production routing not validated.",
+      "Build requires verified BASE_IMAGE and GO_IMAGE digest pins from HHF foundation acceptance; current registry publication remains held."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 8080,
+        "container": 8080,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "config",
+        "path": "/caddy/etc"
+      },
+      {
+        "name": "data",
+        "path": "/caddy/var"
+      }
+    ],
+    "command": [],
+    "environment": [],
+    "read_only": true,
+    "cap_drop_all": false,
+    "tmpfs": [
+      "/caddy/backup:uid=1000,gid=1000"
+    ],
+    "tested_evidence": "Both hosted native smoke receipts used read-only root and writable /caddy/backup; default demo response and health validated internally. Host loopback mapping and Compose invocation not separately tested."
+  },
+  "compose_reason": "Service with verified default demo; requires separately built local foundation dependency pins. Do not expose production dashboard or health endpoint.",
+  "dockerignore_extra": [],
+  "recipe_commit": "5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866"
+}

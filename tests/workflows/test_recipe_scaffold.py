@@ -1,0 +1,221 @@
+import copy
+import hashlib
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from test_released_rescan import fixture as release_fixture
+
+MODULE = Path(__file__).resolve().parents[2] / "scripts/recipe-scaffold.py"
+spec = importlib.util.spec_from_file_location("scaffold", MODULE)
+sc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sc)
+
+
+def fixture():
+    meta = {
+        "schema": 1, "slug": "sample", "title": "HHF Sample", "description": "A local service",
+        "kind": "service", "source": {"url": "https://github.com/example/sample",
+          "revision": "a" * 40, "digest": None, "artifact": "source-built", "archives": []},
+        "recipe_commit": "b" * 40, "variants": [{"name": "default", "dockerfile": "Dockerfile",
+          "version": "1.0.0", "platforms": ["linux/amd64", "linux/arm64"], "dependencies": []}],
+        "license": "Example license; redistribution review pending.",
+        "evidence": [{"label": "Review run", "url": "https://github.com/example/sample/actions/runs/1",
+                      "status": "pass", "scope": "Local test on AMD64 only"}],
+        "runtime": {"ports": [{"container": 8080, "protocol": "tcp", "purpose": "Local interface"}],
+                    "volumes": [{"path": "/data", "purpose": "Local state"}],
+                    "environment": [{"name": "AUTH_SECRET", "description": "Set securely", "required": True}],
+                    "notes": ["No public ingress."]},
+        "compose": {"variant": "default", "ports": [{"host": 8080, "container": 8080, "protocol": "tcp"}],
+                    "volumes": [{"name": "data", "path": "/data"}], "command": [],
+                    "environment": ["AUTH_SECRET"], "read_only": True, "cap_drop_all": True,
+                    "tmpfs": ["/tmp:uid=1000,gid=1000,mode=0700"], "tested_evidence": "Local test on AMD64 only"},
+        "compose_reason": "Local configuration was exercised; Compose is syntax checked.",
+        "dockerignore_extra": [],
+    }
+    catalog = {"schema": 1, "images": [{"slug": "sample", "state": "pending",
+              "targets": [{"variant": "default", "recipe_repository": "hhftechnology/hhf-image-sample",
+                           "state": "pending", "platforms": ["linux/amd64", "linux/arm64"],
+                           "dependencies": [], "source_commit": "a" * 40, "recipe_commit": "b" * 40,
+                           "version": "1.0.0"}]}]}
+    return meta, catalog
+
+
+class TestScaffold(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+
+    def test_deterministic_source_only_docs_and_secure_compose(self):
+        meta, catalog = fixture()
+        generated = sc.generate(meta, catalog)
+        self.assertEqual(generated, sc.generate(copy.deepcopy(meta), copy.deepcopy(catalog)))
+        self.assertEqual(set(generated), set(sc.FILES))
+        readme = generated["README.md"]
+        self.assertIn("No published HHF image is claimed", readme)
+        self.assertIn("Target platforms (not support claims)", readme)
+        self.assertIn(meta["recipe_commit"], readme)
+        self.assertNotIn("docker pull", readme)
+        compose = generated["compose.yml"]
+        self.assertIn('image: "hhf-local/sample:candidate"', compose)
+        self.assertIn("pull_policy: never", compose)
+        self.assertIn('127.0.0.1:8080:8080/tcp', compose)
+        self.assertIn("read_only: true", compose)
+        self.assertIn('"no-new-privileges:true"', compose)
+        self.assertIn("${AUTH_SECRET:?Set AUTH_SECRET locally before starting}", compose)
+        self.assertIn("/tmp:uid=1000,gid=1000,mode=0700", compose)
+        self.assertNotIn("privileged:", compose)
+        self.assertNotIn("/var/run/docker.sock", compose)
+        for name, value in generated.items():
+            self.assertTrue(value.endswith("\n"), name)
+            self.assertNotIn("\r", value)
+        self.assertIn("*.sh text eol=lf", generated[".gitattributes"])
+        self.assertIn(".env.*", generated[".gitignore"])
+        ignores = generated[".dockerignore"].splitlines()
+        for required in ("build/", "rootfs/", "licenses/", "LICENSE", "NOTICE", "apk-lock/", "tests/"):
+            self.assertNotIn(required, ignores)
+
+    def test_base_and_dependent_service(self):
+        meta, catalog = fixture()
+        meta["kind"] = "base"
+        meta["compose"] = None
+        meta["source"]["revision"] = None
+        meta["source"]["digest"] = "sha256:" + "c" * 64
+        catalog["images"][0]["targets"][0].pop("source_commit")
+        files = sc.generate(meta, catalog)
+        self.assertNotIn("compose.yml", files)
+        self.assertNotIn("docker compose", files["README.md"])
+        self.assertIn(meta["source"]["digest"], files["README.md"])
+        meta, catalog = fixture()
+        meta["variants"][0]["dependencies"] = ["base/default"]
+        catalog["images"][0]["targets"][0]["dependencies"] = ["base/default"]
+        files = sc.generate(meta, catalog)
+        self.assertNotIn("build:", files["compose.yml"])
+        self.assertIn("prebuilt local candidate", files["README.md"])
+        self.assertNotIn("docker compose build", files["README.md"])
+
+    def test_reject_bad_metadata(self):
+        changes = [
+            lambda m: m.update(extra="unexpected"),
+            lambda m: m.update(slug="../elsewhere"),
+            lambda m: m.update(kind="base"),
+            lambda m: m.update(recipe_commit="main"),
+            lambda m: m.update(recipe_commit="d" * 40),
+            lambda m: m["source"].update(url="https://example.com@evil.test/project"),
+            lambda m: m["source"].update(url="javascript:alert(1)"),
+            lambda m: m["source"].update(revision="c" * 40),
+            lambda m: m["source"].update(revision=None),
+            lambda m: m["source"].update(digest="latest"),
+            lambda m: m["source"].update(artifact="official-artifact-derived"),
+            lambda m: m["source"].update(archives=[{"platform":"linux/amd64","url":"https://github.com/example/sample/releases/download/v1/archive","digest":"sha256:"+"a"*64}]),
+            lambda m: m["variants"][0].update(platforms=["linux/amd64"]),
+            lambda m: m["variants"][0].update(platforms=["linux/amd64", "linux/arm64", "linux/arm64"]),
+            lambda m: m["variants"][0].update(version="2.0.0"),
+            lambda m: m["variants"][0].update(dockerfile="../Dockerfile"),
+            lambda m: m["compose"].update(privileged=True),
+            lambda m: m["compose"]["ports"][0].update(host="0.0.0.0:8080"),
+            lambda m: m["compose"]["ports"][0].update(container=42),
+            lambda m: m["compose"]["volumes"][0].update(name="./host-secret"),
+            lambda m: m["runtime"]["volumes"][0].update(path="/proc/1"),
+            lambda m: m["compose"]["volumes"][0].update(path="/var/run/docker.sock"),
+            lambda m: m["compose"].update(tmpfs=["/tmp:exec"]),
+            lambda m: m["compose"].update(tmpfs=["/data"]),
+            lambda m: m["compose"].update(environment=[]),
+            lambda m: m["compose"].update(environment=["UNREVIEWED"]),
+            lambda m: m["compose"].update(command=["${SECRET}"]),
+            lambda m: m["evidence"][0].update(status="pending"),
+            lambda m: m["compose"].update(tested_evidence=""),
+            lambda m: m.update(dockerignore_extra=["build/"]),
+            lambda m: m.update(description="line one\n<img>"),
+        ]
+        for i, change in enumerate(changes):
+            meta, catalog = fixture()
+            change(meta)
+            with self.subTest(change=i), self.assertRaises(ValueError):
+                sc.generate(meta, catalog)
+
+    def test_plain_markdown_data_cannot_inject_links_or_html(self):
+        meta, catalog = fixture()
+        meta["description"] = "fake [link](https://evil.invalid) <script> | table"
+        rendered = sc.generate(meta, catalog)["README.md"]
+        self.assertNotIn("[link](", rendered)
+        self.assertNotIn("<script>", rendered)
+        self.assertIn("\\| table", rendered)
+
+    def test_safe_create_check_refuse_overwrite_and_stale_compose(self):
+        meta, catalog = fixture()
+        files = sc.generate(meta, catalog)
+        sc.output(files, self.root, False)
+        sc.output(files, self.root, True)
+        sc.output(files, self.root, False)
+        before = (self.root / ".gitignore").read_bytes()
+        (self.root / "README.md").write_text("manual content")
+        with self.assertRaises(ValueError):
+            sc.output(files, self.root, False)
+        with self.assertRaises(ValueError):
+            sc.output(files, self.root, True)
+        self.assertEqual(before, (self.root / ".gitignore").read_bytes())
+        (self.root / "README.md").write_bytes(files["README.md"].encode())
+        meta["compose"] = None
+        with self.assertRaisesRegex(ValueError, "stale generated compose|refuse overwrite"):
+            sc.output(sc.generate(meta, catalog), self.root, False)
+
+    def test_release_notes_require_exact_ledger_receipt_never_authorize(self):
+        record, receipt, catalog = release_fixture()
+        raw = json.dumps(receipt, sort_keys=True).encode()
+        digest = hashlib.sha256(raw).hexdigest()
+        p = self.root / (digest + ".json")
+        p.write_bytes(raw)
+        ledger = {"schema": 1, "releases": [dict(record, receipt_sha256="sha256:" + digest)]}
+        r = sc.draft_release(ledger, catalog, self.root, record["target"], record["version"])
+        self.assertFalse(r["publishable"])
+        self.assertFalse(r["signature_verified"])
+        self.assertEqual(r["status"], "hold")
+        self.assertIn("Not publication evidence", r["notes"])
+        self.assertEqual(r, sc.draft_release(ledger, catalog, self.root, record["target"], record["version"]))
+        with self.assertRaises(ValueError):
+            sc.draft_release(ledger, catalog, self.root, record["target"], "1.0.0-hhf.1")
+        p.write_text("{}")
+        with self.assertRaises(ValueError):
+            sc.draft_release(ledger, catalog, self.root, record["target"], record["version"])
+
+    def test_render_all_deterministic_artifact_only_and_catalog_registration(self):
+        meta, catalog = fixture()
+        metadata = self.root / "metadata"
+        metadata.mkdir()
+        (metadata / "sample.json").write_text(json.dumps(meta), encoding="utf-8")
+        artifacts = self.root / "artifacts"
+        artifacts.mkdir()
+        manifest = sc.render_all(metadata, catalog, artifacts, False)
+        self.assertEqual(manifest, sc.render_all(metadata, catalog, artifacts, True))
+        self.assertFalse(manifest["publishable"])
+        (artifacts / "sample" / "local-secret.env").write_text("test dummy")
+        with self.assertRaisesRegex(ValueError, "unexpected file"):
+            sc.render_all(metadata, catalog, artifacts, True)
+        catalog["images"].append({"slug":"new", "targets":[{"variant":"default","recipe_commit":"e"*40}]})
+        with self.assertRaisesRegex(ValueError, "registered recipe"):
+            sc.validate_directory(metadata, catalog, False)
+
+    def test_validate_directory_compose_uses_synthetic_env(self):
+        meta, catalog = fixture()
+        (self.root / "sample.json").write_text(json.dumps(meta), encoding="utf-8")
+        with mock.patch.dict(sc.os.environ, {"AUTH_SECRET": "must-not-leak"}), \
+             mock.patch.object(sc.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            result = sc.validate_directory(self.root, catalog, True)
+            args, kwargs = run.call_args
+            self.assertEqual(args[0][:2], ["docker", "compose"])
+            self.assertEqual(kwargs["env"]["AUTH_SECRET"], "synthetic-config-check")
+            self.assertNotIn("must-not-leak", str(kwargs))
+            self.assertEqual(result["validated"], ["sample"])
+            self.assertFalse(result["publishable"])
+        (self.root / "sample.json").write_text('{"schema":1,"schema":1}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            sc.validate_directory(self.root, catalog, False)
+
+
+if __name__ == "__main__":
+    unittest.main()
