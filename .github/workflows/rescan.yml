@@ -1,0 +1,63 @@
+name: Review released digest CVE inventory
+on:
+  schedule:
+    - cron: '47 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/released-rescan.py'
+      - 'tests/workflows/test_released_rescan.py'
+      - 'catalog/released-ledger.json'
+      - 'catalog/release-receipts/**'
+      - 'catalog/catalog.json'
+      - '.github/workflows/rescan.yml'
+permissions:
+  contents: read
+concurrency:
+  group: released-digest-inventory-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Exercise release receipt and scanner evidence policy
+        run: python3 -m unittest discover -s tests/workflows -p test_released_rescan.py -v
+      - name: Validate release inventory without registry access
+        run: python3 scripts/released-rescan.py plan
+  inventory:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Plan released digest review without accessing registries
+        run: |
+          python3 scripts/released-rescan.py plan > "$RUNNER_TEMP/released-rescan-plan.json"
+          test -s "$RUNNER_TEMP/released-rescan-plan.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: released-rescan-plan
+          path: ${{ runner.temp }}/released-rescan-plan.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Surface review-only inventory status
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "released-rescan-plan.json").read_text())
+          if report["can_scan"] is not False or report["publishable"] is not False:
+              raise SystemExit("Invalid scanner trust state")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(f'## Released digest CVE inventory: {report["status"]}\n')
+              summary.write(f'{len(report["entries"])} release entries; no external scans authorized.\n')
+          if report["status"] == "hold":
+              raise SystemExit("Release trust verification is unavailable; see review artifact.")
+          PY
