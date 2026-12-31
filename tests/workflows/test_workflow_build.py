@@ -45,7 +45,7 @@ class BuildSequenceTests(unittest.TestCase):
             if mutate_archive:
                 (evidence/"image.tar").write_bytes(b"changed archive")
         cli = ["workflow-build.py", "--target", self.entry["id"], "--sha", self.entry["sha"],
-               "--platform","linux/amd64","--recipe-root",str(recipe),"--evidence",str(evidence)]
+               "--platform","linux/amd64","--builder","reviewed-local","--recipe-root",str(recipe),"--evidence",str(evidence)]
         with patch.object(sys, "argv", cli), patch.object(build.plan, "select", return_value=self.entry), \
              patch.object(build.plan, "verify_catalog"), patch.object(build, "run", side_effect=fake_run), \
              patch.object(build.subprocess, "run", side_effect=fake_test):

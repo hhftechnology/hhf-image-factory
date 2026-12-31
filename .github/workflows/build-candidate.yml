@@ -80,12 +80,28 @@ jobs:
         with:
           image: docker.io/tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
           platforms: arm
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: builder
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.39.1
           driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          buildkitd-flags: --debug=false
+      - name: Prove native local builder
+        if: matrix.platform != 'linux/arm/v7'
+        env:
+          BUILDER: ${{ steps.builder.outputs.name }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util, os, json
+          spec = importlib.util.spec_from_file_location("native", "scripts/native-pilot.py")
+          native = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(native)
+          print(json.dumps(native.native_proof(os.environ["PLATFORM"], os.environ["BUILDER"])))
+          PY
       - name: Build archive and run recipe integration test
-        run: python3 scripts/workflow-build.py --target "$TARGET" --sha "$RECIPE_SHA" --platform "$PLATFORM" --recipe-root "$RUNNER_TEMP/recipe" --evidence "$EVIDENCE"
+        env:
+          BUILDER: ${{ steps.builder.outputs.name }}
+        run: python3 scripts/workflow-build.py --target "$TARGET" --sha "$RECIPE_SHA" --platform "$PLATFORM" --builder "$BUILDER" --recipe-root "$RUNNER_TEMP/recipe" --evidence "$EVIDENCE"
       - name: Generate SBOM from exact tested Docker archive
         uses: anchore/sbom-action@d8a2c0130026bf585de5c176ab8f7ce62d75bf04 # v0.20.7
         with:

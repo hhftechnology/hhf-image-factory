@@ -30,6 +30,7 @@ WORKFLOW = ".github/workflows/build-candidate.yml"
 MAX_ZIP = promotion.MAX_ARCHIVE + 5 * promotion.MAX_JSON + 1024**2
 MAX_META = 4 * 1024**2
 EXPECTED_STEPS = {
+    "Prove native local builder",
     "Build archive and run recipe integration test",
     "Generate SBOM from exact tested Docker archive",
     "Enforce high or critical vulnerability gate",
@@ -172,7 +173,8 @@ def verify_run(api, entry, run_id, central_sha, now):
             steps = job.get("steps")
             need(isinstance(steps, list), "candidate step metadata missing")
             successful = [s["name"] for s in steps if s.get("status") == "completed" and s.get("conclusion") == "success"]
-            need(all(successful.count(name) == 1 for name in EXPECTED_STEPS), "candidate required step not successful")
+            required = EXPECTED_STEPS - ({"Prove native local builder"} if job["name"] == "candidate-arm-v7" else set())
+            need(all(successful.count(name) == 1 for name in required), "candidate required step not successful")
     artifacts = bounded_list(api, f"/actions/runs/{run_id}/artifacts", "artifacts")
     expected = {f"candidate-{m['arch']}-{run_id}-{attempt}": m["platform"] for m in matrix}
     found, used = {}, set()

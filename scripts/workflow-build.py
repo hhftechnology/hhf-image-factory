@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -25,6 +26,7 @@ def main():
     parser.add_argument("--target", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--platform", required=True)
+    parser.add_argument("--builder", required=True)
     parser.add_argument("--recipe-root", required=True, type=Path)
     parser.add_argument("--evidence", required=True, type=Path)
     options = parser.parse_args()
@@ -44,7 +46,8 @@ def main():
     image = f"hhf-local-candidate:{options.sha}-{arch}"
     image_tar = evidence / "image.tar"
     plan.need(not image_tar.exists(), "candidate archive already exists")
-    cmd = ["docker", "buildx", "build", "--platform", options.platform, "--file", str(dockerfile),
+    plan.need(re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", options.builder), "invalid builder name")
+    cmd = ["docker", "buildx", "build", "--builder", options.builder, "--platform", options.platform, "--file", str(dockerfile),
            "--tag", image, "--load", "--provenance=false", "--sbom=false",
            "--label", "org.opencontainers.image.revision=" + entry["sha"],
            "--label", "org.opencontainers.image.source=https://github.com/" + entry["repository"]]
