@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "slug": "coturn",
+  "title": "Coturn",
+  "description": "Rootless STUN/TURN service candidate requiring an explicit operator-reviewed configuration, derived from official immutable Coturn OCI image.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/coturn/coturn",
+    "revision": "32d62f3be6180bd9e870e5d5bb4c047075b4627c",
+    "artifact": "official-artifact-derived",
+    "digest": "sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "4.19.2",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "83ef0d1b3a2b81d81afaf76a27c0e8cf7bb0becf",
+  "license": "Exact Coturn upstream and official image libuv LICENSE files preserved, plus inherited notices. Complete source and corresponding-source obligations for Alpine and embedded runtime libraries, recipe publication license and naming review before distribution.",
+  "evidence": [
+    {
+      "label": "Private AMD64 runtime smoke",
+      "url": null,
+      "status": "pass",
+      "scope": "Local Kiri Linux AMD64, 31 December 2026. Real private STUN binding, TURN authenticated peer echo with 5 sent / 5 received and zero loss, wrong credentials explicitly rejected by server, missing file and explicit anonymous-mode config both refusal exit64. Read-only root/UID 65534:GID 65533, capability drop ALL/no-new-privileges. No public ports, external relay, TLS or production credentials."
+    },
+    {
+      "label": "Hosted exact main native AMD64 and ARM64 acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-coturn/actions/runs/52963324713",
+      "status": "hold",
+      "scope": "Exact registered main 83ef0d1b3a2b81d81afaf76a27c0e8cf7bb0becf: True native AMD64 and ARM64 builds passed, synthetic fixture setup failed due helper permission writing docker cp-created fixture; no hosted smoke or scan on this main."
+    },
+    {
+      "label": "Hosted exact main strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-coturn/actions/runs/52963324713",
+      "status": "hold",
+      "scope": "amd64: no complete scan, failed smoke; arm64: no complete scan, failed smoke"
+    },
+    {
+      "label": "Separate unmerged portability PR native acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-coturn/actions/runs/52964402359",
+      "status": "pass",
+      "scope": "Exact PR 812779bbf379afca4e08ff0e969ea65c9407e791: native AMD64/ARM64 isolated real UDP STUN, authenticated UDP peer echo 5/5 and wrong-credential refusal. Fixture ownership corrected without new caps; this is not registered main."
+    },
+    {
+      "label": "Separate unmerged portability PR security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-coturn/actions/runs/52964402359",
+      "status": "hold",
+      "scope": "amd64: {'High': 46, 'Critical': 1, 'Medium': 38, 'Low': 5}, 29 distinct High/Critical IDs, 57 SBOM packages; arm64: {'High': 46, 'Critical': 1, 'Medium': 38, 'Low': 5}, 29 distinct High/Critical IDs, 57 SBOM packages; Critical krb5-libs CVE-2026-155441, scanner lists 1.22.5-r0 fix; 29 distinct CVEs."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Registered main native builds passed, fixture smoke failed both. Separate unmerged portability PR exact 812779b both native STUN/TURN smoke PASS; strict scan 1 Critical +46 High each, 29 distinct CVEs. Main remains unverified; no branch pin until owner merge. TLS/DTLS and complete source/licensing/signing/release held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 3478,
+        "protocol": "udp",
+        "purpose": "STUN/TURN UDP listener tested only on isolated private network"
+      },
+      {
+        "container": 3478,
+        "protocol": "tcp",
+        "purpose": "Upstream plain TCP listener; not functionally tested"
+      },
+      {
+        "container": 5349,
+        "protocol": "tcp",
+        "purpose": "TLS listener needs explicit reviewed certificate/config; not tested"
+      },
+      {
+        "container": 5349,
+        "protocol": "udp",
+        "purpose": "DTLS listener needs explicit reviewed certificate/config; not tested"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/etc/coturn",
+        "purpose": "Required read-only configuration directory; hhf.conf must be supplied"
+      },
+      {
+        "path": "/var/lib/coturn",
+        "purpose": "Inherited upstream database volume, optional according to config"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "UID:GID 65534:65533; entrypoint requires nonempty readable /etc/coturn/hhf.conf, rejects explicit anonymous no-auth, forces long-term credential mode and no administrative CLI. No external IP autodetection. Default serve; --version supported.",
+      "Native private test used UDP relay ports 49160-49180 inside an internal Docker bridge, writable /tmp, no host published ports, no TLS/DTLS. Relay port range and listen/external address depend on reviewed production config.",
+      "Require explicit authentication, denied-peer and relay policy, firewall, NAT/external IP and certificate review; do not expose a public unauthenticated relay. Do not reuse the synthetic smoke fixture as a deployment configuration.",
+      "Official OCI index digest above and signed packaging revision 04fad0c85e0c03acc16dbd56ee0134c6a57b45a3. Source release commit unsigned. Derived artifact, not an independent source build. Turnserver recreated from identical bytes without file capability to permit cap-drop ALL."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Generic Compose cannot safely provision operator-resolved authentication, read-only required configuration, NAT/external-IP and explicit relay range/firewall policy. Private real peer smoke is supplied instead; no untested public relay example.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/coturn-4.19.2-LICENSE",
+      "sha256": "sha256:9add1798fa67dba2172d7b160dae18e190470a0ff7f4938fe5aad4122c19dc1f"
+    },
+    {
+      "path": "LICENSES/libuv-LICENSE",
+      "sha256": "sha256:16de0c32b265cb7d46a6d3bd614f259dd4d693a5e26b3407b04aae8d73041f0c"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "slug": "unbound",
+  "title": "Unbound private resolver candidate",
+  "description": "Independent rootless DNS resolver packaging based on the exact pinned Alpine base and signed version-pinned Unbound packages. Safe loopback-only refusal by default; operator configuration required for private forward resolution.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/NLnetLabs/unbound",
+    "revision": "23ce5c3b5d2e28160abe81a5cb9cc2741ca4f5f6",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.26.3",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "c5c5c593c1ba62df080e099c2ab7799727de28e5",
+  "license": "Official upstream BSD-3-Clause source license and Python license bytes retained, exact signed Alpine packaging commit 940e51ceb82db3fd1e1d757efbf96164794f82a0. No upstream or existing packaging code copied apart from exact required notices. Original independent HHF recipe license choice remains with owner; complete transitive licenses and component/source provision held. No official NLnet Labs product or endorsement.",
+  "evidence": [
+    {
+      "label": "Verified official source and signed package identity",
+      "url": "https://github.com/NLnetLabs/unbound/releases/tag/release-1.26.3",
+      "status": "pass",
+      "scope": "Official upstream signed tag verification and commit 23ce5c3b5d2e28160abe81a5cb9cc2741ca4f5f6; exact official tar SHA256 9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04 matches SHA512 in exact official Alpine APKBUILD commit; native signed APK query confirms Unbound 1.26.3-r0 BSD-3-Clause."
+    },
+    {
+      "label": "Local native AMD64 isolated DNS runtime",
+      "url": null,
+      "status": "pass",
+      "scope": "Exact native image config sha256:8b5a8551391fbf50f7f6df1a56f84b7de544e4525db53c73038a047335946062: default local localhost A and external name REFUSED via UDP/TCP, actual network-none private forwarding to synthetic Unbound authoritative local zone, cached response did not contact peer again over UDP/TCP, NXDOMAIN and external name refusal, restart repopulates cache, UID1000 read-only root and cap-drop, no host port. No external DNS, DNSSEC or production recursion claim."
+    },
+    {
+      "label": "Hosted exact main native AMD64 and ARM64 acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-unbound/actions/runs/52963296605",
+      "status": "pass",
+      "scope": "Exact registered main c5c5c593c1ba62df080e099c2ab7799727de28e5: Actual isolated native rootless default local-only external-name refusal UDP/TCP, forward to synthetic peer, cache avoids repeated upstream query, NXDOMAIN, restart and read-only root. No external DNS or DNSSEC acceptance."
+    },
+    {
+      "label": "Hosted exact main strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-unbound/actions/runs/52963296605",
+      "status": "hold",
+      "scope": "amd64: {'High': 14, 'Medium': 6}, 5 distinct High/Critical IDs, 24 SBOM packages; arm64: {'High': 14, 'Medium': 6}, 5 distinct High/Critical IDs, 24 SBOM packages"
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 isolated private DNS UDP/TCP/cache, refusal/NXDOMAIN and restart PASS; strict scan 14 High each (5 distinct CVEs), no waiver. Full DNSSEC/private production config and source/notice closure, signing and release remain held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 1053,
+        "protocol": "udp",
+        "purpose": "Explicit local-only DNS UDP listener; no host port"
+      },
+      {
+        "container": 1053,
+        "protocol": "tcp",
+        "purpose": "Explicit local-only DNS TCP listener; no host port"
+      }
+    ],
+    "volumes": [],
+    "environment": [],
+    "notes": [
+      "UID:GID 1000:1000. Default listen 127.0.0.1:1053 only; refuses all non-local DNS names. No open resolver.",
+      "For private forwarding use a reviewed operator-provided read-only Unbound config, explicit private client ACL and no public listener. The isolated smoke uses synthetic local forward target; no external DNS or production DNSSEC policy exercised.",
+      "No override via secret environment. Configure via explicit operator mounted read-only file and invocation -d -c /your/config; the default has no writable root or host mounts."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Default binds loopback inside container and refuses external DNS. A standalone service Compose would imply an unreviewed accessible resolver or override of the default. Actual private resolver deployment requires reviewed ACLs, DNSSEC policy and private networking; use scoped isolated smoke fixture for acceptance.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/unbound-upstream-LICENSE.txt",
+      "sha256": "sha256:8eb9a16cbfb8703090bbfa3a2028fd46bb351509a2f90dc1001e51fbe6fd45db"
+    },
+    {
+      "path": "LICENSES/unbound-python-LICENSE.txt",
+      "sha256": "sha256:2ac9e5f01e1b7e5d18df69a410d343eaa7c9c76e64b85b3373b9f3a5487a1a3b"
+    }
+  ]
+}
