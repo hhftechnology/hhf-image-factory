@@ -448,17 +448,37 @@ def generate(meta, catalog):
                      ", ".join(sorted(v["platforms"])), "`" + v["dockerfile"] + "`",
                      ", ".join(sorted(v["dependencies"])) or "None")) + " |")
     lines.extend(["", "## Local build and test", "",
-                  "Use a native machine matching the selected platform. Keep this documentation checkout (including any generated Compose file) and create a separate worktree at the exact reviewed recipe commit. These commands build/test a local candidate; they do not publish it.",
-                  "", "```sh", f"git worktree add --detach {reviewed_dir} {meta['recipe_commit']}", "```"])
+                  "Use a native machine matching the selected platform. Keep this documentation checkout (including any generated Compose file) and create a separate worktree at the exact reviewed recipe commit. These commands build/test a local candidate; they do not publish it. If checkout fails, stop and resolve the existing path without deleting work. Each build/test checks the exact revision and rejects tracked, untracked or ignored changes.",
+                  "", "```sh", "(", "  set -eu",
+                  f"  git worktree add --detach {reviewed_dir} {meta['recipe_commit']} || exit 1",
+                  ")", "```"])
+    guard = [
+        "  verify_reviewed_worktree() {",
+        '    root=$(git rev-parse --show-toplevel) || return 1',
+        '    current=$(pwd -P) || return 1',
+        '    head=$(git rev-parse --verify HEAD) || return 1',
+        '    flags=$(git ls-files -v) || return 1',
+        '    if printf "%s\\n" "$flags" | grep -Eq "^[a-zS] "; then echo "Refusing build/test: Git index hides tracked changes." >&2; return 1; else [ "$?" -eq 1 ] || return 1; fi',
+        '    state=$(git status --porcelain=v1 --untracked-files=all --ignored=matching --ignore-submodules=none) || return 1',
+        f'    [ "$root" = "$current" ] && [ "$head" = "{meta["recipe_commit"]}" ] && [ -z "$state" ] || {{',
+        '      echo "Refusing build/test: reviewed worktree must be at the exact commit and completely clean." >&2',
+        '      return 1',
+        "    }",
+        "  }",
+    ]
     for v in sorted(variants.values(), key=lambda x: x["name"]):
         if v["dependencies"]:
             lines.extend(["", f"**{md(v['name'])}:** this variant requires reviewed dependency inputs.",
-                          "Use the reviewed worktree and see the [native pilot procedure](https://github.com/hhftechnology/hhf-image-factory/blob/main/docs/NATIVE-PILOT.md) and recipe provenance for exact dependency construction. Do not fill missing build arguments with moving tags."])
+                          "Verify the reviewed worktree below before following the [native pilot procedure](https://github.com/hhftechnology/hhf-image-factory/blob/main/docs/NATIVE-PILOT.md) and recipe provenance for exact dependency construction. Recheck the same guard immediately before each build or smoke test. Do not fill missing build arguments with moving tags.",
+                          "", "```sh", "(", "  set -eu", f"  cd {reviewed_dir} || exit 1", *guard,
+                          "  verify_reviewed_worktree || exit 1", ")", "```"])
         else:
             image = local_image(slug, v["name"])
             lines.extend(["", f"**{md(v['name'])}:**", "", "```sh",
-                          "(", f"  cd {reviewed_dir}",
-                          f"  docker build -f {v['dockerfile']} -t {image} .",
+                          "(", "  set -eu", f"  cd {reviewed_dir} || exit 1", *guard,
+                          "  verify_reviewed_worktree || exit 1",
+                          f"  docker build -f {v['dockerfile']} -t {image} . || exit 1",
+                          "  verify_reviewed_worktree || exit 1",
                           f"  sh tests/smoke.sh {image}", ")", "```"])
     lines.extend(["", "## Verification evidence", ""])
     if not meta["evidence"]:

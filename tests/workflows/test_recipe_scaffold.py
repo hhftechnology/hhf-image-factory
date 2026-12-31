@@ -2,6 +2,9 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
+import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +52,91 @@ class TestScaffold(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
+
+    def test_generated_commands_reject_wrong_or_dirty_real_worktree(self):
+        docs = self.root / "docs"
+        docs.mkdir()
+        reviewed = self.root / "hhf-image-sample-reviewed"
+        probe = self.root / "calls"
+        tools = self.root / "bin"
+        tools.mkdir()
+        env = {**os.environ, "PATH": str(tools) + os.pathsep + os.environ["PATH"],
+               "PROBE_LOG": str(probe)}
+        def git(*args, cwd=docs):
+            return subprocess.check_output(["git", *args], cwd=cwd, env=env,
+                                           stderr=subprocess.DEVNULL, text=True).strip()
+        git("init", "-q")
+        git("config", "user.name", "test")
+        git("config", "user.email", "test@example.invalid")
+        (docs / "tests").mkdir()
+        (docs / "tests/smoke.sh").write_text('printf "smoke\\n" >> "$PROBE_LOG"\n')
+        (docs / "Dockerfile").write_text("FROM scratch\n")
+        (docs / ".gitignore").write_text("ignored.tmp\n")
+        git("add", ".")
+        git("commit", "-qm", "reviewed")
+        pin = git("rev-parse", "HEAD")
+        (docs / "Dockerfile").write_text("FROM scratch\n# newer\n")
+        git("commit", "-qam", "newer documentation checkout")
+        newer = git("rev-parse", "HEAD")
+        docker = tools / "docker"
+        docker.write_text('#!/bin/sh\nprintf "build\\n" >> "$PROBE_LOG"\n'
+                          '[ "${FAIL_BUILD:-0}" = 0 ] || exit 9\n'
+                          '[ "${DIRTY_BUILD:-0}" = 0 ] || touch unexpected.tmp\n')
+        docker.chmod(0o755)
+        meta, catalog = fixture()
+        meta["recipe_commit"] = pin
+        catalog["images"][0]["targets"][0]["recipe_commit"] = pin
+        readme = sc.generate(meta, catalog)["README.md"]
+        setup, build = re.findall(r"```sh\n(.*?)\n```", readme, re.S)[:2]
+        def run(script=build, **extra):
+            probe.write_text("")
+            result = subprocess.run(["sh", "-c", script], cwd=docs,
+                                    env={**env, **extra}, capture_output=True, text=True)
+            return result.returncode, probe.read_text().splitlines()
+        def refused():
+            code, calls = run()
+            self.assertNotEqual(code, 0)
+            self.assertEqual(calls, [])
+        # Missing destination, non-Git directory, and failed add must never
+        # fall through to building in the documentation checkout.
+        refused()
+        reviewed.mkdir()
+        (reviewed / "occupied").write_text("keep me")
+        self.assertNotEqual(run(setup)[0], 0)
+        refused()
+        self.assertEqual((reviewed / "occupied").read_text(), "keep me")
+        (reviewed / "occupied").unlink()
+        reviewed.rmdir()
+        self.assertEqual(run(setup), (0, []))
+        self.assertEqual(run(), (0, ["build", "smoke"]))
+        # A second setup fails without destroying the existing reviewed tree.
+        self.assertNotEqual(run(setup)[0], 0)
+        self.assertEqual(run(), (0, ["build", "smoke"]))
+        git("checkout", "--detach", newer, cwd=reviewed)
+        refused()
+        git("checkout", "--detach", pin, cwd=reviewed)
+        for name in ("untracked.tmp", "ignored.tmp"):
+            with self.subTest(name=name):
+                (reviewed / name).write_text("unexpected")
+                refused()
+                (reviewed / name).unlink()
+        (reviewed / "Dockerfile").write_text("modified")
+        refused()
+        git("add", "Dockerfile", cwd=reviewed)
+        refused()
+        git("restore", "--source=HEAD", "--staged", "--worktree", "Dockerfile", cwd=reviewed)
+        for flag in ("assume-unchanged", "skip-worktree"):
+            with self.subTest(flag=flag):
+                git("update-index", "--" + flag, "Dockerfile", cwd=reviewed)
+                refused()
+                git("update-index", "--no-" + flag, "Dockerfile", cwd=reviewed)
+        self.assertEqual(run(FAIL_BUILD="1"), (1, ["build"]))
+        self.assertNotEqual(run(DIRTY_BUILD="1")[0], 0)
+        self.assertEqual(probe.read_text().splitlines(), ["build"])
+        (reviewed / "unexpected.tmp").unlink()
+        self.assertEqual(run(), (0, ["build", "smoke"]))
+        self.assertEqual(git("rev-parse", "HEAD"), newer)
+        self.assertEqual(git("rev-parse", "HEAD", cwd=reviewed), pin)
 
     def test_deterministic_source_only_docs_and_secure_compose(self):
         meta, catalog = fixture()
@@ -182,6 +270,8 @@ class TestScaffold(unittest.TestCase):
         files = sc.generate(meta, catalog)
         self.assertNotIn("build:", files["compose.yml"])
         self.assertIn("prebuilt local candidate", files["README.md"])
+        self.assertIn("verify_reviewed_worktree || exit 1", files["README.md"])
+        self.assertNotIn("docker build -f", files["README.md"])
         self.assertNotIn("docker compose build", files["README.md"])
 
     def test_distinct_reference_source_archive_and_reviewed_seed_environment(self):
