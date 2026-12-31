@@ -300,8 +300,13 @@ def validate_build(data, source):
         allowed_archives.add(("https://codeload.github.com/" + source["url"].removeprefix("https://github.com/") +
                               "/tar.gz/" + source["revision"], source["digest"]))
     allowed_archives.update((entry["url"], entry["digest"]) for entry in source["archives"])
-    def local_stage(value):
-        return value.lower() in stages or value.isdigit() and int(value) < len(stages)
+    def named_stage(value, available):
+        # BuildKit resolves FROM and RUN mount sources by stage name, not index.
+        return bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", value)) and value.lower() in available
+
+    def copy_stage(value):
+        # COPY alone supports numeric stage indices. Current stage never qualifies.
+        return named_stage(value, stages[:-1]) or bool(re.fullmatch(r"[0-9]+", value)) and int(value) < len(stages) - 1
     for line in instructions:
         need("<<" not in line, "unsupported Dockerfile heredoc")
         command, _, body = line.partition(" ")
@@ -310,12 +315,12 @@ def validate_build(data, source):
                          "ENTRYPOINT", "CMD", "EXPOSE", "VOLUME", "HEALTHCHECK", "STOPSIGNAL", "SHELL"},
              "unsupported Dockerfile instruction")
         if command == "FROM":
-            match = re.fullmatch(r"(?:--platform=(\S+)\s+)?(\S+)(?:\s+AS\s+([A-Za-z0-9_-]+))?", body, re.I)
+            match = re.fullmatch(r"(?:--platform=(\S+)\s+)?(\S+)(?:\s+AS\s+([A-Za-z][A-Za-z0-9_-]*))?", body, re.I)
             need(match is not None, "unsupported FROM syntax")
             platform, base, alias = match.groups()
             need(platform in {None, "$BUILDPLATFORM", "${BUILDPLATFORM}", "$TARGETPLATFORM", "${TARGETPLATFORM}"},
                  "unsupported explicit build platform")
-            if base != "scratch" and not local_stage(base):
+            if base != "scratch" and not named_stage(base, stages):
                 need(re.fullmatch(r"[A-Za-z0-9._:/-]+@sha256:[a-f0-9]{64}", base),
                      "external base must be pinned by immutable OCI digest")
                 foundations.add(base.rsplit("@", 1)[1])
@@ -323,7 +328,7 @@ def validate_build(data, source):
             stages.append(alias.lower() if alias else "")
         elif command == "COPY":
             for value in re.findall(r"(?:^|\s)--from(?:=|\s+)(\S+)", body):
-                need(local_stage(value), "COPY external/unknown source stage refused")
+                need(copy_stage(value), "COPY external/unknown source stage refused")
             need(not re.search(r"--from(?:\s|=)", body) or
                  re.match(r"^(?:--[\w-]+=[^\s]+\s+)*--from=[A-Za-z0-9_-]+\s+", body),
                  "unsupported COPY source syntax")
@@ -334,7 +339,7 @@ def validate_build(data, source):
                 fields = dict(item.split("=", 1) for item in mount.split(",") if "=" in item)
                 need(not any(c in mount for c in ("\'", '"', "$")), "unsupported dynamic or quoted mount")
                 need(fields.get("type", "bind") in {"bind", "cache", "tmpfs"} and
-                     ("from" not in fields or local_stage(fields["from"])), "unsupported RUN mount")
+                     ("from" not in fields or named_stage(fields["from"], stages[:-1])), "unsupported RUN mount")
             need(not re.search(r"--mount\s", body), "unsupported RUN mount syntax")
         elif command == "ADD":
             # Local ADD is unnecessary here: use COPY. Remote sources must be exact literal

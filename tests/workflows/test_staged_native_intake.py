@@ -237,10 +237,18 @@ class IntakeTests(unittest.TestCase):
             base + b"ADD --checksum=sha256:" + b"0"*64 + b" https://example.org/file /file\n",
             b"FROM scratch\n# " + base.splitlines()[1] + b"\n",
             b"ARG BASE=alpine:latest\nFROM $BASE\n",
+            base + b"FROM 0\n",
+            base + b"FROM scratch\nRUN --mount=from=0,target=/mnt true\n",
+            base + b"FROM scratch AS last\nCOPY --from=1 /payload /payload\n",
+            base + b"FROM scratch AS last\nRUN --mount=from=last,target=/mnt true\n",
+            base + b"FROM scratch AS 0\n",
         ):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 intake.validate_build(data, meta["source"])
         intake.validate_build(base + b"FROM scratch AS final\nCOPY --from=0 /payload /payload\n", meta["source"])
+        named = base.replace(b"FROM scratch", b"FROM scratch AS first", 1)
+        intake.validate_build(named + b"FROM first AS final\nCOPY --from=first /payload /payload\n"
+                              b"RUN --mount=from=first,target=/mnt true\n", meta["source"])
 
     def test_evidence_symlinks_binary_and_mutation_refused(self):
         with tempfile.TemporaryDirectory() as directory:
