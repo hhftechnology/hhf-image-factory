@@ -15,7 +15,7 @@
       "slug": "alpine",
       "license_signal": "Official upstream source and license review pending",
       "state": "blocked",
-      "reason": "Docker Hub namespace already contains hhftechnology/alpine; owner-approved alternative required before publication. No overwrite or adoption."
+      "reason": "Docker Hub old package removed, but owner-visible GHCR ghcr.io/hhftechnology/alpine still exists. No overwrite or adoption; owner-approved clearance required."
     },
     {
       "slug": "alpine-build",

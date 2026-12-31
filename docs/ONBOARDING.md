@@ -37,12 +37,4 @@ pilot repositories are maintained as separate known resources, not recreated.
 All 135 names were read against the authenticated GitHub owner repository
 inventory. Only four existing approved pilot recipe names matched:
 distroless, go, caddy, node. Their existing repositories are not overwritten.
-A complete public Docker Hub namespace enumeration returned an existing
-alpine name. The owner reported removing it; the immediate public readback
-still found it. The name remains blocked until refreshed verification.
-The GitHub session lacked the read:packages access required for authenticated
-GHCR inventory; Docker Hub private namespace access remains unverified.
-No name is marked cleared for public publication, and the planner holds
-all 135 on the observed snapshot. Do not use a broad-scoped token just to
-satisfy a check. The owner can complete the minimal read-only authorization
-at the next review gate.
+A public Docker Hub enumeration initially returned an existing alpine name. After the owner removed it, the signed-in Docker Hub listing (all 70 remaining unique repository names, all pages) showed zero catalog-name overlaps and direct public Alpine returned 404. The signed-in GitHub Packages listing (visibility All, both pages, 41 unique container package links) still contains the separate GHCR alpine package; it is the only catalog collision there. The old GitHub repo was deleted but that did not remove its associated package. Do not overwrite or adopt it. Read-only GitHub CLI read:packages scope was unavailable; the signed-in owner UI provided the name inventory without expanding credential grants. Recheck all names, permissions, exact tags and owner identity at action time; all snapshots remain review-only.

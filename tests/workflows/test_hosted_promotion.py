@@ -140,8 +140,10 @@ class HostedTests(unittest.TestCase):
         rescan.rescan(bundle,self.entry,Path("syft"),Path("grype"),self.root/"fresh",self.api.now,scanner)
         tree=self.root/"cli"
         (tree/"scripts").mkdir(parents=True); (tree/"catalog").mkdir()
-        for name in ("catalog.go","main.go","go.mod"):
-            shutil.copyfile(ROOT/name,tree/name)
+        for source in sorted(ROOT.glob("*.go")):
+            if not source.name.endswith("_test.go"):
+                shutil.copyfile(source, tree/source.name)
+        shutil.copyfile(ROOT/"go.mod", tree/"go.mod")
         for name in ("mock-promote.py","independent-rescan.py","hosted-candidate.py",
                      "promotion-rehearsal.py","workflow-plan.py","signing-policy.py"):
             shutil.copyfile(ROOT/"scripts"/name,tree/"scripts"/name)
