@@ -6,5 +6,7 @@
   "bot_login": "hhf-image-factory[bot]",
   "bot_id": 0,
   "managed": [],
-  "changes": []
+  "changes": [],
+  "central_proposals_enabled": false,
+  "central_repository_id": 0
 }

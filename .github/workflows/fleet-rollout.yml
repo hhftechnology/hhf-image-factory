@@ -54,6 +54,9 @@ jobs:
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 7
+    outputs:
+      proposal_ready: ${{ steps.observe.outputs.proposal_ready }}
+      proposal_enabled: ${{ steps.observe.outputs.proposal_enabled }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -63,7 +66,17 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Detect independently verified upstream source proposals
-        run: python3 scripts/fleet-rollout.py discover > "$RUNNER_TEMP/fleet-upstream.json"
+        id: observe
+        run: |
+          python3 scripts/fleet-rollout.py discover > "$RUNNER_TEMP/fleet-upstream.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "fleet-upstream.json").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("proposal_ready=" + str(report["central_pr_ready"]).lower() + "\n")
+              out.write("proposal_enabled=" + str(report["central_proposals_enabled"]).lower() + "\n")
+          PY
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: fleet-source-observations
@@ -207,5 +220,45 @@ jobs:
         with:
           name: fleet-pr-receipts
           path: ${{ runner.temp }}/fleet-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+
+  central-propose:
+    if: needs.discover.outputs.proposal_ready == 'true' && needs.discover.outputs.proposal_enabled == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.actor == 'hhftechnology' && github.triggering_actor == 'hhftechnology'
+    needs: discover
+    environment: production-promotion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Recheck exact protected central authorization before issuing token
+        run: python3 scripts/fleet-rollout.py proposal-authorize
+      - name: Mint central-only proposal token (no recipe or registry scope)
+        id: central-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: hhf-image-factory
+          permission-contents: write
+          permission-pull-requests: write
+          permission-administration: read
+      - name: Re-observe exact upstream locks and open only a central review PR
+        env:
+          FLEET_CENTRAL_APP_TOKEN: ${{ steps.central-app.outputs.token }}
+        run: python3 scripts/fleet-rollout.py proposal-apply > "$RUNNER_TEMP/central-proposal-receipt.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: central-source-proposal-receipt
+          path: ${{ runner.temp }}/central-proposal-receipt.json
           if-no-files-found: error
           retention-days: 30

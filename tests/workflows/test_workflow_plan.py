@@ -146,6 +146,14 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(protected.count("permission-workflows: write"), 1)
                 self.assertIn("if: needs.authorize.outputs.workflow == 'true'", protected)
                 self.assertIn("permission-administration: read", protected)
+                managed_writer, central_writer = protected.split("\n  central-propose:", 1)
+                self.assertIn("needs.discover.outputs.proposal_enabled == 'true'", central_writer)
+                self.assertIn("github.event_name == 'schedule'", central_writer)
+                self.assertIn("environment: production-promotion", central_writer)
+                self.assertIn("repositories: hhf-image-factory", central_writer)
+                self.assertIn("scripts/fleet-rollout.py proposal-authorize", central_writer)
+                self.assertNotIn("permission-workflows: write", central_writer)
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", central_writer)), {"FACTORY_APP_PRIVATE_KEY"})
                 self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|docker\s+(push|login)|\bgit\s+push|DOCKERHUB_TOKEN")
             for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
                               r"\bpackages:\s*write", r"\bid-token:\s*write",
