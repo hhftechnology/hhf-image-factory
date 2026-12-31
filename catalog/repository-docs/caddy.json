@@ -105,5 +105,6 @@
   },
   "compose_reason": "Service with verified default demo; requires separately built local foundation dependency pins. Do not expose production dashboard or health endpoint.",
   "dockerignore_extra": [],
-  "recipe_commit": "5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866"
+  "recipe_commit": "5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866",
+  "attributes_profile": "preserve-baseline-bytes"
 }

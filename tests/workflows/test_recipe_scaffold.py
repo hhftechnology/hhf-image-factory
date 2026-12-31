@@ -60,6 +60,12 @@ class TestScaffold(unittest.TestCase):
         self.assertIn("Target platforms (not support claims)", readme)
         self.assertIn(meta["recipe_commit"], readme)
         self.assertNotIn("docker pull", readme)
+        self.assertIn("git worktree add --detach ../hhf-image-sample-reviewed " + meta["recipe_commit"], readme)
+        self.assertIn("cd ../hhf-image-sample-reviewed", readme)
+        self.assertIn("# Run from this documentation checkout, not the detached worktree.", readme)
+        self.assertIn("docker compose up -d --no-build", readme)
+        self.assertNotIn("\ndocker compose build\n", readme)
+        self.assertIn("Source archive digest: No separate archive digest recorded.", readme)
         compose = generated["compose.yml"]
         self.assertIn('image: "hhf-local/sample:candidate"', compose)
         self.assertIn("pull_policy: never", compose)
@@ -79,17 +85,42 @@ class TestScaffold(unittest.TestCase):
         for required in ("build/", "rootfs/", "licenses/", "LICENSE", "NOTICE", "apk-lock/", "tests/"):
             self.assertNotIn(required, ignores)
 
+    def test_strict_attributes_profile_preserves_baseline_bytes(self):
+        meta, catalog = fixture()
+        standard = sc.generate(meta, catalog)
+        meta["attributes_profile"] = "standard"
+        self.assertEqual(standard, sc.generate(meta, catalog))
+        meta["attributes_profile"] = "preserve-baseline-bytes"
+        generated = sc.generate(meta, catalog)
+        suffix = ("\n# Preserve reviewed repository baseline bytes and existing global LF policy.\n"
+                  "* text=auto eol=lf\ndocs/baseline/** -text\n")
+        self.assertEqual(generated[".gitattributes"], standard[".gitattributes"] + suffix)
+        for name in standard:
+            if name != ".gitattributes":
+                self.assertEqual(standard[name], generated[name])
+        sc.output(generated, self.root, False)
+        sc.output(generated, self.root, True)
+        for value in ("* -text", "preserve-baseline-bytes\n* -text", None, ["standard"]):
+            meta["attributes_profile"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "attributes profile"):
+                sc.generate(meta, catalog)
+
     def test_base_and_dependent_service(self):
         meta, catalog = fixture()
         meta["kind"] = "base"
         meta["compose"] = None
         meta["source"]["revision"] = None
+        meta["source"].update(artifact="official-base-derived")
         meta["source"]["digest"] = "sha256:" + "c" * 64
         catalog["images"][0]["targets"][0].pop("source_commit")
         files = sc.generate(meta, catalog)
         self.assertNotIn("compose.yml", files)
         self.assertNotIn("docker compose", files["README.md"])
-        self.assertIn(meta["source"]["digest"], files["README.md"])
+        self.assertIn("Base image OCI digest: `" + meta["source"]["digest"] + "`", files["README.md"])
+        self.assertIn("not a source revision", files["README.md"])
+        self.assertNotIn("Source digest:", files["README.md"])
+        meta["source"]["artifact"] = "official-artifact-derived"
+        self.assertIn("Pinned upstream artifact digest:", sc.generate(meta, catalog)["README.md"])
         meta, catalog = fixture()
         meta["variants"][0]["dependencies"] = ["base/default"]
         catalog["images"][0]["targets"][0]["dependencies"] = ["base/default"]

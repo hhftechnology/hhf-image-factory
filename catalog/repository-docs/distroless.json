@@ -38,7 +38,7 @@
     "environment": [],
     "notes": [
       "Default runtime identity 1000:1000; no shell, package manager or default executable. Consumer must provide a statically linked executable.",
-      "Pinned Alpine 3.23 OCI index digest sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2. CA certificates 20261020-r0 and tzdata 2026f-r0 use signed SHA256 APK locks. No single aports commit proved; 3.23 is foundation base series, not a released HHF tag.",
+      "Pinned Alpine 3.23 OCI index digest sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2. CA certificates 20261020-r0 and tzdata 2026f-r0 are checked against architecture-specific SHA256 APK lock files; apk add performs APK package signature verification. The lock files themselves are not signed. Recipe adaptation provenance is recorded separately in NOTICE.md. No single aports commit proved; 3.23 is foundation base series, not a released HHF tag.",
       "Only default target defined. Other tool/specialized variants remain deferred.",
       "The smoke test imports a disposable static probe; runtime is not an application and cannot run on its own."
     ]
@@ -46,5 +46,6 @@
   "compose": null,
   "compose_reason": "Foundation image; no runnable default process.",
   "dockerignore_extra": [],
-  "recipe_commit": "5cf3bdbfd0ecafbcaca005214c7de0779f352128"
+  "recipe_commit": "5cf3bdbfd0ecafbcaca005214c7de0779f352128",
+  "attributes_profile": "preserve-baseline-bytes"
 }
