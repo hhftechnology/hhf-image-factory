@@ -51,21 +51,26 @@
     },
     {
       "slug": "alpine-build",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and exact upstream corresponding source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 static C/C++ compile and execution passed; strict scan refused 19 High each (10 unique), including five binutils CPE findings with no stable fix entry. Review signed package refresh and exact full notices/source; no suppression or promotion.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
-          "recipe_repository": "hhftechnology/hhf-image-alpine-build"
+          "recipe_repository": "hhftechnology/hhf-image-alpine-build",
+          "recipe_commit": "c71da24a9880e929406b1465f2f49e382321ac61",
+          "source_commit": "147b9428e1d7883705f06daa898840309583b54e",
+          "version": "15.2.0-r9"
         }
-      ]
+      ],
+      "reason": "Native AMD64 and ARM64 static C/C++ compile and execution passed; strict scan refused 19 High each (10 unique), including five binutils CPE findings with no stable fix entry. Review signed package refresh and exact full notices/source; no suppression or promotion.",
+      "source": "https://github.com/alpinelinux/docker-alpine"
     },
     {
       "slug": "alpine-mirror",
@@ -75,41 +80,49 @@
     },
     {
       "slug": "apk",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and exact upstream corresponding source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 offline rootless package database read/mutation refusal passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-apk",
-          "version": "3.0.12-r0"
+          "version": "3.0.12-r0",
+          "recipe_commit": "8c6fc2476439d7d5158724d16b257019fb6ae065",
+          "source_commit": "147b9428e1d7883705f06daa898840309583b54e"
         }
-      ]
+      ],
+      "reason": "Native AMD64 and ARM64 offline rootless package database read/mutation refusal passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held.",
+      "source": "https://github.com/alpinelinux/docker-alpine"
     },
     {
       "slug": "apk-build",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and exact upstream corresponding source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 offline rootless package creation, unsigned verification refusal and exact synthetic extraction passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-apk-build",
-          "version": "3.0.12-r0"
+          "version": "3.0.12-r0",
+          "recipe_commit": "e8cdc6fddaee9d9fe2096c9d4717a587749ab745",
+          "source_commit": "147b9428e1d7883705f06daa898840309583b54e"
         }
-      ]
+      ],
+      "reason": "Native AMD64 and ARM64 offline rootless package creation, unsigned verification refusal and exact synthetic extraction passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held.",
+      "source": "https://github.com/alpinelinux/docker-alpine"
     },
     {
       "slug": "ash",
@@ -800,12 +813,12 @@
       "license_signal": "BSD-2-Clause",
       "state": "blocked",
       "source": "https://github.com/pocket-id/pocket-id",
-      "reason": "local-amd64-limited-pass: name collision preflight, no external publication authorized; Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan.",
+      "reason": "Native AMD64 and ARM64 expanded negative-authentication, issuer and signing-key persistence smoke passed; strict scan passed with one Medium Gin CVE. Full positive passkey/token issuance, PostgreSQL/multi-replica authorization, bundled license completeness and all release gates remain held.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "local-amd64-limited-pass: name collision preflight, no external publication authorized; Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan.",
+          "reason": "Native AMD64 and ARM64 expanded negative-authentication, issuer and signing-key persistence smoke passed; strict scan passed with one Medium Gin CVE. Full positive passkey/token issuance, PostgreSQL/multi-replica authorization, bundled license completeness and all release gates remain held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -814,7 +827,8 @@
           "recipe_repository": "hhftechnology/hhf-image-pocket-id",
           "version": "3.5.0",
           "source_sha256": "sha256:c46a37bfa530f876909b3b6f92c069bbd8a66872299061d429c60297b44258b3",
-          "source_commit": "0721bf9a2b3787dad819a307f466d6dd4bc1b00f"
+          "source_commit": "0721bf9a2b3787dad819a307f466d6dd4bc1b00f",
+          "recipe_commit": "6491b21f859442cd0f7428ecf628b95cd9a2f6ed"
         }
       ]
     },
@@ -931,12 +945,12 @@
       "source": "https://github.com/redis/redis",
       "license_signal": "AGPL-3.0-only selected from tri-license",
       "state": "blocked",
-      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution.",
+      "reason": "Native AMD64 and ARM64 authenticated command/persistence smoke passed; strict scan refused 2 Critical and 1 High each. Redis CVE-2026-156562 affects built-in vector sets in 8.12.2; two likely CPE mismatches remain unwaived. SBOM misses known glibc/OpenSSL closure; signed source descriptors, AGPL offer and release gates held.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution.",
+          "reason": "Native AMD64 and ARM64 authenticated command/persistence smoke passed; strict scan refused 2 Critical and 1 High each. Redis CVE-2026-156562 affects built-in vector sets in 8.12.2; two likely CPE mismatches remain unwaived. SBOM misses known glibc/OpenSSL closure; signed source descriptors, AGPL offer and release gates held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -945,7 +959,8 @@
           "recipe_repository": "hhftechnology/hhf-image-redis",
           "version": "8.12.2",
           "source_sha256": "sha256:432216f8c0ed576c0c7064223503d529ca2de3b8c2659c1dd60920db8964a778",
-          "source_commit": "048c952b2e2625af56ed152431a18556804a322d"
+          "source_commit": "048c952b2e2625af56ed152431a18556804a322d",
+          "recipe_commit": "2bc64fcd5f3f5d119f39ff8923ae125cb2d2c666"
         }
       ]
     },

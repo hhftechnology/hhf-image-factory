@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "slug": "apk-build",
+  "title": "APK build",
+  "description": "Rootless offline Alpine APK package assembly utility with exact official OCI base.",
+  "kind": "tool",
+  "source": {
+    "url": "https://github.com/alpinelinux/docker-alpine",
+    "revision": "147b9428e1d7883705f06daa898840309583b54e",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "3.0.12-r0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "e8cdc6fddaee9d9fe2096c9d4717a587749ab745",
+  "license": "HHF independently authored recipe; owner-selected publication license pending. apk-tools 3.0.12-r0 GPL-2.0-only, official Alpine package/component licensing applies. Complete BusyBox and apk-tools GPLv2 and musl MIT corresponding-source and notices; known Alpine vulnerabilities require exact remediation.",
+  "evidence": [
+    {
+      "label": "Staged native AMD64 runtime scope",
+      "url": null,
+      "status": "pass",
+      "scope": "Staged AMD64 actual rootless package generation, unsigned fixture rejection, exact fixture extraction, read-only root rejection. The test-only unsigned extraction applies exclusively to a newly generated disposable fixture."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-apk-build/actions/runs/52944393393",
+      "status": "pass",
+      "scope": "Exact source recipe e8cdc6fddaee9d9fe2096c9d4717a587749ab745: Native AMD64 and ARM64 real offline rootless package creation, unsigned package verification rejection, exact disposable fixture extraction and read-only root denial."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-apk-build/actions/runs/52944393393",
+      "status": "hold",
+      "scope": "14 High, 6 Medium, 16 SBOM packages per architecture; 5 unique High CVEs, no Critical or ignored. Strict scanner exit 2. BusyBox stable fixes r10/r12/r13 exist; BusyBox CVE-2026-157324 and OpenSSL CVE-2026-120664 have no stable fix entry. Recheck exact signed patched candidates."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 offline rootless package creation, unsigned verification refusal and exact synthetic extraction passed; strict scan refused 14 High each (5 unique). Three Alpine BusyBox stable fixes need reviewed immutable pins; two remaining CVEs have no stable fix entry. Source/notice and release gates remain held."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "Entrypoint apk --no-network mkpkg, default --help; UID:GID 1000:1000; WORKDIR /work.",
+      "For package generation use writable explicit temporary storage. The test asserts unsigned APK fails verify. Test-only untrusted extraction is not production installation or advice to bypass signature checks.",
+      "Official Alpine index sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e; package provenance pins and exact tested recipe hashes recorded in recipe.json. Derived from exact OCI base, not a full distribution rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "One-shot tool or project-specific build environment, not a persistent service.",
+  "dockerignore_extra": []
+}

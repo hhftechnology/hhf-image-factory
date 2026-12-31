@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "slug": "alpine-build",
+  "title": "Alpine build",
+  "description": "Rootless musl C/C++ static build toolchain with exact pinned native Alpine package checksums.",
+  "kind": "base",
+  "source": {
+    "url": "https://github.com/alpinelinux/docker-alpine",
+    "revision": "147b9428e1d7883705f06daa898840309583b54e",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "15.2.0-r9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "c71da24a9880e929406b1465f2f49e382321ac61",
+  "license": "HHF independently authored recipe; owner-selected publication license pending. Official Alpine package licenses (GCC GPLv3 with runtime exception, binutils GPLv3 etc.); exact per-package corresponding source remains to be collected. Exact patched GCC, GNU binutils, GNU/GPL/LGPL source, exceptions and other package-closure notices and known Alpine vulnerabilities are unresolved.",
+  "evidence": [
+    {
+      "label": "Staged native AMD64 runtime scope",
+      "url": null,
+      "status": "pass",
+      "scope": "Staged AMD64 actual offline GCC/Make static C and C++ build and execution, ELF interpreter absence, UID/GID 1000 and read-only root rejection. Both architectures have exact package locks; hosted ARM64 pending."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-alpine-build/actions/runs/52944403297",
+      "status": "pass",
+      "scope": "Exact source recipe c71da24a9880e929406b1465f2f49e382321ac61: Native AMD64 and ARM64 real locked Alpine package closure build, offline rootless static C/C++ compile and execution, no ELF interpreter and read-only root denial."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-alpine-build/actions/runs/52944403297",
+      "status": "hold",
+      "scope": "19 High, 14 Medium, 38 SBOM packages per architecture; 10 unique High CVEs, no Critical or ignored. Strict scanner exit 2. Five binutils 2.45.1-r1 CPE findings have no listed stable fix; no waiver."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 static C/C++ compile and execution passed; strict scan refused 19 High each (10 unique), including five binutils CPE findings with no stable fix entry. Review signed package refresh and exact full notices/source; no suppression or promotion."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; WORKDIR /work; default gcc --version.",
+      "Alpine build-base 0.5-r4 and GCC 15.2.0-r9 are pinned; downloaded closure checked against native SHA256 locks and package signatures.",
+      "The smoke uses executable writable /tmp, static binaries, make and readelf; provide explicit project storage when using a local candidate.",
+      "Official Alpine index sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e; package provenance pins and exact tested recipe hashes recorded in recipe.json. Derived from exact OCI base, not a full distribution rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "One-shot tool or project-specific build environment, not a persistent service.",
+  "dockerignore_extra": []
+}
