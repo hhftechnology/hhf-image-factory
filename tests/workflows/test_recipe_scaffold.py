@@ -60,6 +60,12 @@ class TestScaffold(unittest.TestCase):
         self.assertIn("Target platforms (not support claims)", readme)
         self.assertIn(meta["recipe_commit"], readme)
         self.assertNotIn("docker pull", readme)
+        self.assertIn("git worktree add --detach ../hhf-image-sample-reviewed " + meta["recipe_commit"], readme)
+        self.assertIn("cd ../hhf-image-sample-reviewed", readme)
+        self.assertIn("# Run from this documentation checkout, not the detached worktree.", readme)
+        self.assertIn("docker compose up -d --no-build", readme)
+        self.assertNotIn("\ndocker compose build\n", readme)
+        self.assertIn("Source archive digest: No separate archive digest recorded.", readme)
         compose = generated["compose.yml"]
         self.assertIn('image: "hhf-local/sample:candidate"', compose)
         self.assertIn("pull_policy: never", compose)
@@ -79,17 +85,42 @@ class TestScaffold(unittest.TestCase):
         for required in ("build/", "rootfs/", "licenses/", "LICENSE", "NOTICE", "apk-lock/", "tests/"):
             self.assertNotIn(required, ignores)
 
+    def test_strict_attributes_profile_preserves_baseline_bytes(self):
+        meta, catalog = fixture()
+        standard = sc.generate(meta, catalog)
+        meta["attributes_profile"] = "standard"
+        self.assertEqual(standard, sc.generate(meta, catalog))
+        meta["attributes_profile"] = "preserve-baseline-bytes"
+        generated = sc.generate(meta, catalog)
+        suffix = ("\n# Preserve reviewed repository baseline bytes and existing global LF policy.\n"
+                  "* text=auto eol=lf\ndocs/baseline/** -text\n")
+        self.assertEqual(generated[".gitattributes"], standard[".gitattributes"] + suffix)
+        for name in standard:
+            if name != ".gitattributes":
+                self.assertEqual(standard[name], generated[name])
+        sc.output(generated, self.root, False)
+        sc.output(generated, self.root, True)
+        for value in ("* -text", "preserve-baseline-bytes\n* -text", None, ["standard"]):
+            meta["attributes_profile"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "attributes profile"):
+                sc.generate(meta, catalog)
+
     def test_base_and_dependent_service(self):
         meta, catalog = fixture()
         meta["kind"] = "base"
         meta["compose"] = None
         meta["source"]["revision"] = None
+        meta["source"].update(artifact="official-base-derived")
         meta["source"]["digest"] = "sha256:" + "c" * 64
         catalog["images"][0]["targets"][0].pop("source_commit")
         files = sc.generate(meta, catalog)
         self.assertNotIn("compose.yml", files)
         self.assertNotIn("docker compose", files["README.md"])
-        self.assertIn(meta["source"]["digest"], files["README.md"])
+        self.assertIn("Base image OCI digest: `" + meta["source"]["digest"] + "`", files["README.md"])
+        self.assertIn("not a source revision", files["README.md"])
+        self.assertNotIn("Source digest:", files["README.md"])
+        meta["source"]["artifact"] = "official-artifact-derived"
+        self.assertIn("Pinned upstream artifact digest:", sc.generate(meta, catalog)["README.md"])
         meta, catalog = fixture()
         meta["variants"][0]["dependencies"] = ["base/default"]
         catalog["images"][0]["targets"][0]["dependencies"] = ["base/default"]
@@ -97,6 +128,49 @@ class TestScaffold(unittest.TestCase):
         self.assertNotIn("build:", files["compose.yml"])
         self.assertIn("prebuilt local candidate", files["README.md"])
         self.assertNotIn("docker compose build", files["README.md"])
+
+    def test_distinct_reference_source_archive_and_reviewed_seed_environment(self):
+        meta, catalog = fixture()
+        digest = "sha256:" + "c" * 64
+        meta["source"]["source_archive"] = {"url": "https://codeload.github.com/example/sample/tar.gz/" + "a" * 40,
+                                             "digest": digest}
+        catalog["images"][0]["targets"][0]["source_sha256"] = digest
+        meta["source"].update(artifact="official-artifact-derived", digest="sha256:" + "d" * 64)
+        generated = sc.generate(meta, catalog)["README.md"]
+        self.assertIn("Pinned upstream artifact digest: `sha256:" + "d" * 64, generated)
+        self.assertIn("Source archive reference:", generated)
+        self.assertIn(digest, generated)
+        self.assertIn("not binary build equivalence", generated)
+        for change in ({"digest": "sha256:" + "e" * 64}, {"url": "https://github.com/example/sample/archive/main.tar.gz"}):
+            bad = copy.deepcopy(meta)
+            bad["source"]["source_archive"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
+        meta["runtime"]["environment"][0]["required"] = False
+        meta["compose"]["seed_environment"] = ["AUTH_SECRET"]
+        files = sc.generate(meta, catalog)
+        self.assertIn("${AUTH_SECRET:-}", files["compose.yml"])
+        self.assertNotIn("${AUTH_SECRET:?", files["compose.yml"])
+        self.assertIn("First-launch bootstrap inputs for this example", files["README.md"])
+        self.assertIn("rejects missing bootstrap values", files["README.md"])
+        metadata = self.root / "sample.json"
+        metadata.write_text(json.dumps(meta), encoding="utf-8")
+        env_checks = []
+        def record_config(*args, **kwargs):
+            env_checks.append(kwargs["env"].get("AUTH_SECRET"))
+            return mock.Mock(returncode=0)
+        with mock.patch.object(sc.subprocess, "run", side_effect=record_config):
+            self.assertEqual(sc.validate_directory(self.root, catalog, True)["validated"], ["sample"])
+        self.assertEqual(env_checks, ["synthetic-config-check", None])
+        bad = copy.deepcopy(meta)
+        bad["runtime"]["environment"][0]["required"] = True
+        with self.assertRaises(ValueError):
+            sc.generate(bad, catalog)
+        for seed in (["UNREVIEWED"], ["AUTH_SECRET","AUTH_SECRET"]):
+            bad = copy.deepcopy(meta)
+            bad["compose"]["seed_environment"] = seed
+            with self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
 
     def test_reject_bad_metadata(self):
         changes = [

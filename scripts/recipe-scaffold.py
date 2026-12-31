@@ -105,9 +105,13 @@ def env_name(value):
 
 
 def validate(meta, catalog):
-    fields(meta, {"schema", "slug", "title", "description", "kind", "source", "variants",
-                  "recipe_commit", "license", "evidence", "runtime", "compose",
-                  "compose_reason", "dockerignore_extra"}, "invalid recipe docs fields")
+    required = {"schema", "slug", "title", "description", "kind", "source", "variants",
+                "recipe_commit", "license", "evidence", "runtime", "compose",
+                "compose_reason", "dockerignore_extra"}
+    need(isinstance(meta, dict) and set(meta) in (required, required | {"attributes_profile"}),
+         "invalid recipe docs fields")
+    need(meta.get("attributes_profile", "standard") in ("standard", "preserve-baseline-bytes"),
+         "invalid reviewed attributes profile")
     need(type(meta["schema"]) is int and meta["schema"] == 1
          and match(meta["slug"], SLUG, 63) and match(meta["recipe_commit"], COMMIT),
          "invalid recipe metadata identity")
@@ -117,14 +121,23 @@ def validate(meta, catalog):
     plain(meta["title"], 80)
     plain(meta["description"], 600)
     need(meta["kind"] in {"service", "base", "tool"}, "invalid workload kind")
-    fields(meta["source"], {"url", "revision", "digest", "artifact", "archives"}, "invalid source fields")
-    safe_url(meta["source"]["url"])
+    source_fields = {"url", "revision", "digest", "artifact", "archives"}
     src = meta["source"]
+    need(isinstance(src, dict) and set(src) in (source_fields, source_fields | {"source_archive"}),
+         "invalid source fields")
+    safe_url(src["url"])
     need((src["revision"] is None or match(src["revision"], COMMIT))
          and (src["digest"] is None or match(src["digest"], rescan.DIGEST))
          and (src["revision"] is not None or src["digest"] is not None),
          "source identity must be exact")
     need(src["artifact"] in ARTIFACTS, "unknown source artifact kind")
+    source_archive = src.get("source_archive")
+    if "source_archive" in src:
+        fields(source_archive, {"url", "digest"}, "invalid source archive metadata")
+        need(src["revision"] is not None and src["url"].startswith("https://github.com/")
+             and safe_url(source_archive["url"]) ==
+             "https://codeload.github.com/" + src["url"].removeprefix("https://github.com/") + "/tar.gz/" + src["revision"]
+             and match(source_archive["digest"], rescan.DIGEST), "source archive must identify exact official revision")
     archive_platforms = []
     for archive in seq(src["archives"], 3):
         fields(archive, {"platform", "url", "digest"}, "invalid source archive fields")
@@ -157,6 +170,9 @@ def validate(meta, catalog):
              "recipe commit differs from catalog")
         need(not target.get("source_commit") or target["source_commit"] == src["revision"],
              "source commit differs from catalog")
+        if source_archive is not None:
+            need(target.get("source_sha256") == source_archive["digest"],
+                 "source archive digest differs from reviewed catalog")
         variants[v["name"]] = v
     need(variants and set(variants) == set(known), "all catalog variants must be represented")
     variant_platforms = {p for v in variants.values() for p in v["platforms"]}
@@ -199,8 +215,10 @@ def validate(meta, catalog):
     c = meta["compose"]
     if c is not None:
         need(meta["kind"] == "service", "compose is only for reviewed services")
-        fields(c, {"variant", "ports", "volumes", "command", "environment", "read_only",
-                   "cap_drop_all", "tmpfs", "tested_evidence"}, "invalid compose fields")
+        compose_fields = {"variant", "ports", "volumes", "command", "environment", "read_only",
+                          "cap_drop_all", "tmpfs", "tested_evidence"}
+        need(isinstance(c, dict) and set(c) in (compose_fields, compose_fields | {"seed_environment"}),
+             "invalid compose fields")
         need(c["variant"] in variants, "invalid compose variant")
         need(type(c["read_only"]) is bool and type(c["cap_drop_all"]) is bool,
              "invalid compose hardening flags")
@@ -232,6 +250,11 @@ def validate(meta, catalog):
                  and e not in {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"},
                  "compose environment not reviewed or reserved host configuration")
         unique(c["environment"])
+        seed = seq(c.get("seed_environment", []))
+        unique(seed)
+        optional_names = {e["name"] for e in rt["environment"] if e["required"] is False}
+        need(set(seed) <= set(c["environment"]) & optional_names,
+             "seed environment must be reviewed, selected, and runtime-optional")
         for e in rt["environment"]:
             if e["required"]:
                 need(e["name"] in c["environment"], "required environment omitted")
@@ -272,6 +295,11 @@ Dockerfile text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
 .dockerignore text eol=lf
+"""
+BASELINE_ATTRIBUTES = """
+# Preserve reviewed repository baseline bytes and existing global LF policy.
+* text=auto eol=lf
+docs/baseline/** -text
 """
 DOCKERIGNORE = """# Generated by HHF Image Factory. Do not exclude build/, rootfs/, licenses/ or LICENSE.
 .git
@@ -328,7 +356,8 @@ def generate_compose(meta, variants):
     if c["environment"]:
         lines.append("    environment:")
         for e in sorted(c["environment"]):
-            lines.append(f"      {e}: " + q("${" + e + ":?Set " + e + " locally before starting}"))
+            expr = ("${" + e + ":-}") if e in c.get("seed_environment", []) else ("${" + e + ":?Set " + e + " locally before starting}")
+            lines.append(f"      {e}: " + q(expr))
     if c["volumes"]:
         lines.append("volumes:")
         lines.extend(f"  {v['name']}: {{}}" for v in c["volumes"])
@@ -339,6 +368,12 @@ def generate(meta, catalog):
     variants = validate(meta, catalog)
     src = meta["source"]
     slug = meta["slug"]
+    digest_label = {
+        "source-built": "Source archive digest",
+        "official-base-derived": "Base image OCI digest",
+        "official-artifact-derived": "Pinned upstream artifact digest",
+    }[src["artifact"]]
+    reviewed_dir = "../hhf-image-" + slug + "-reviewed"
     lines = ["<!-- Generated by HHF Image Factory; update reviewed metadata, not this file. -->",
              f"# {md(meta['title'])}", "", md(meta["description"]), "",
              "## Availability", "",
@@ -346,15 +381,18 @@ def generate(meta, catalog):
              "", "Test results below apply only to the reviewed recipe commit, not to a later build or release.",
              f"Reviewed recipe: [`{meta['recipe_commit']}`](https://github.com/{OWNER}/hhf-image-{slug}/tree/{meta['recipe_commit']}).",
              "", "## Provenance and license", "",
-             f"- Official source: <{src['url']}>",
-             f"- Source revision: {('`' + src['revision'] + '`') if src['revision'] else 'Not available; artifact digest identifies the source.'}",
-             f"- Source digest: {('`' + src['digest'] + '`') if src['digest'] else 'See exact per-platform artifacts below.' if src['archives'] else 'Source commit provides the identity.'}",
+             f"- Upstream source repository: <{src['url']}>",
+             f"- Source revision: {('`' + src['revision'] + '`') if src['revision'] else 'Not available; pinned artifact digest identifies the build input, not a source revision.'}",
+             f"- {digest_label}: {('`' + src['digest'] + '`') if src['digest'] else 'See exact per-platform artifacts below.' if src['archives'] else 'No separate archive digest recorded.'}",
              f"- Build foundation: {md(src['artifact'])}",
              f"- License and redistribution: {md(meta['license'])}",
              "- Retain all applicable copyright, license and notice files. Public recipe source does not itself authorize binary redistribution.",
              ]
+    if src.get("source_archive"):
+        archive = src["source_archive"]
+        lines.append(f"- Source archive reference: [official source archive]({archive['url']}) — `{archive['digest']}` (reference source, not binary build equivalence).")
     if src["archives"]:
-        lines.extend(["", "### Exact upstream archive inputs", ""])
+        lines.extend(["", "### Exact upstream binary release archive inputs", ""])
         for archive in sorted(src["archives"], key=lambda item: item["platform"]):
             lines.append(f"- {archive['platform']}: [official archive]({archive['url']}) — `{archive['digest']}`")
     lines.extend(["", "## Build variants", "",
@@ -365,16 +403,18 @@ def generate(meta, catalog):
                      ", ".join(sorted(v["platforms"])), "`" + v["dockerfile"] + "`",
                      ", ".join(sorted(v["dependencies"])) or "None")) + " |")
     lines.extend(["", "## Local build and test", "",
-                  "Use a native machine matching the selected platform and check out the exact reviewed recipe commit above. These commands build/test a local candidate; they do not publish it."])
+                  "Use a native machine matching the selected platform. Keep this documentation checkout (including any generated Compose file) and create a separate worktree at the exact reviewed recipe commit. These commands build/test a local candidate; they do not publish it.",
+                  "", "```sh", f"git worktree add --detach {reviewed_dir} {meta['recipe_commit']}", "```"])
     for v in sorted(variants.values(), key=lambda x: x["name"]):
         if v["dependencies"]:
             lines.extend(["", f"**{md(v['name'])}:** this variant requires reviewed dependency inputs.",
-                          "See the [native pilot procedure](https://github.com/hhftechnology/hhf-image-factory/blob/main/docs/NATIVE-PILOT.md) and recipe provenance for exact dependency construction. Do not fill missing build arguments with moving tags."])
+                          "Use the reviewed worktree and see the [native pilot procedure](https://github.com/hhftechnology/hhf-image-factory/blob/main/docs/NATIVE-PILOT.md) and recipe provenance for exact dependency construction. Do not fill missing build arguments with moving tags."])
         else:
             image = local_image(meta, v["name"])
             lines.extend(["", f"**{md(v['name'])}:**", "", "```sh",
-                          f"docker build -f {v['dockerfile']} -t {image} .",
-                          f"sh tests/smoke.sh {image}", "```"])
+                          "(", f"  cd {reviewed_dir}",
+                          f"  docker build -f {v['dockerfile']} -t {image} .",
+                          f"  sh tests/smoke.sh {image}", ")", "```"])
     lines.extend(["", "## Verification evidence", ""])
     if not meta["evidence"]:
         lines.append("No runtime acceptance evidence recorded yet.")
@@ -403,22 +443,30 @@ def generate(meta, catalog):
             lines.extend(["", "The generated [Compose example](compose.yml) requires a prebuilt local candidate. Build the exact reviewed dependency contexts using the factory's reviewed native procedure before tagging that candidate.",
                           f"The example requires a local image tagged `{local_image(meta, meta['compose']['variant'])}`; it will not pull it from a registry."])
         else:
-            lines.extend(["", "The generated [Compose example](compose.yml) builds a local candidate; it does not pull a released HHF image."])
-        if meta["compose"]["environment"]:
-            lines.append("**Compose required inputs:** " + ", ".join("`" + key + "`" for key in sorted(meta["compose"]["environment"])) + ".")
+            lines.extend(["", "Use the generated [Compose example](compose.yml) from this documentation checkout, with the local candidate built in the separate reviewed worktree above.",
+                          "The optional build section is for local development builds, not proof of the exact reviewed candidate. No released HHF image is pulled."])
+        seed = set(meta["compose"].get("seed_environment", []))
+        required = set(meta["compose"]["environment"]) - seed
+        if required:
+            lines.append("**Compose required inputs for every invocation:** " + ", ".join("`" + key + "`" for key in sorted(required)) + ".")
+        if seed:
+            lines.append("**First-launch bootstrap inputs for this example:** " + ", ".join("`" + key + "`" for key in sorted(seed)) +
+                         ". Supply these securely before first launch. The reviewed entrypoint rejects missing bootstrap values for a fresh configuration; after initialization the existing configuration may be used with the seed removed. No default credential is generated by Compose.")
         lines.extend(["Ports bind to loopback only. Provide required environment values securely in your shell; do not commit them.",
                       "This example reflects the reviewed test settings, not production acceptance.",
                       "", "**Runtime coverage:** " + md(meta["compose"]["tested_evidence"]),
                       "", "```sh"])
-        if not depends:
-            lines.append("docker compose build")
-        lines.extend(["docker compose up -d --no-build", "docker compose ps", "```"])
+        lines.extend(["# Run from this documentation checkout, not the detached worktree.",
+                      "docker compose up -d --no-build", "docker compose ps", "```"])
     lines.extend(["", "## Updates and security", "",
                   "The [HHF Image Factory](https://github.com/hhftechnology/hhf-image-factory) tracks pinned inputs and exact-candidate evidence.",
                   "Registry package and GitHub release publication remain separate gated operations. Do not assume this repository or passing candidate CI implies a published, supported or vulnerability-free image.",
                   "", "See [HHF security policy](https://github.com/hhftechnology/hhf-image-factory/blob/main/SECURITY.md) for reporting security concerns."])
+    attributes = ATTRIBUTES
+    if meta.get("attributes_profile", "standard") == "preserve-baseline-bytes":
+        attributes += BASELINE_ATTRIBUTES
     result = {"README.md": "\n".join(lines) + "\n", ".gitignore": GITIGNORE,
-              ".gitattributes": ATTRIBUTES, ".dockerignore": DOCKERIGNORE + "".join(sorted(x + "\n" for x in meta["dockerignore_extra"]))}
+              ".gitattributes": attributes, ".dockerignore": DOCKERIGNORE + "".join(sorted(x + "\n" for x in meta["dockerignore_extra"]))}
     compose = generate_compose(meta, variants)
     if compose is not None:
         result["compose.yml"] = compose
@@ -494,6 +542,14 @@ def validate_directory(directory, catalog, check_compose):
                                          str(root / "compose.yml"), "config", "--quiet"],
                                         env=env, capture_output=True, timeout=30, check=False)
                 need(result.returncode == 0, "Compose syntax/config failed for " + meta["slug"])
+                seeds = meta["compose"].get("seed_environment", [])
+                if seeds:
+                    for seed in seeds:
+                        env.pop(seed, None)
+                    result = subprocess.run(["docker", "compose", "--project-directory", str(root), "-f",
+                                             str(root / "compose.yml"), "config", "--quiet"],
+                                            env=env, capture_output=True, timeout=30, check=False)
+                    need(result.returncode == 0, "Compose config failed after removing bootstrap input for " + meta["slug"])
     unique(slugs)
     registered = {image["slug"] for image in catalog["images"]
                   if any(v.get("recipe_commit") or v.get("state") == "ready" for v in image.get("targets", []))}

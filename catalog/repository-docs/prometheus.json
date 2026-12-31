@@ -20,7 +20,11 @@
         "url": "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-arm64.tar.gz",
         "digest": "sha256:149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
       }
-    ]
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/prometheus/prometheus/tar.gz/09044a3c117f4690a75518ae0ef591a9c7181939",
+      "digest": "sha256:b6bb29827b35b44c6c14114111fc6a956ee9c712d84c40b2cfe7793d4119fb24"
+    }
   },
   "variants": [
     {
@@ -37,22 +41,28 @@
   "license": "Recipe MIT; Prometheus Apache-2.0. Retain LICENSE, NOTICE, PROVENANCE.md and upstream license; complete dependency and source obligations before release.",
   "evidence": [
     {
-      "label": "Hosted native AMD64 acceptance",
-      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781555",
-      "status": "hold",
-      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Build passed; historical query smoke after restart timed out, scanner not reached."
+      "label": "Hosted native AMD64 runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52934014794/job/163883571293",
+      "status": "pass",
+      "scope": "Exact merged recipe bba97a1e755447adca149942e2148a6041cbd540, 31 December 2026. Version/config, real self-scrape, exact pre-restart historical sample after restart, and PROMETHEUS_CONFIG override passed. Receipt SHA256 e0ffeef18d1ecfd4a1e764858e739a0a1c3f7b4a1478368c38a64f9cab1775c3. Separate strict security hold."
     },
     {
       "label": "Hosted native ARM64 runtime smoke",
-      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781981",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52934014794/job/163883571596",
       "status": "pass",
-      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Runtime smoke passed including persistence and environment config. Separate scanner hold follows."
+      "scope": "Exact merged recipe bba97a1e755447adca149942e2148a6041cbd540, 31 December 2026. Version/config, real self-scrape, exact pre-restart historical sample after restart, and PROMETHEUS_CONFIG override passed. Receipt SHA256 e27f4fc10d147093d5be74c0343e7ff96d08624bf61cef06e2679a20091e3872. Separate strict security hold."
     },
     {
-      "scope": "Exact recipe 53d457c678cd9883ed1ac91a1ae6a2610e05fcf6, 31 December 2026. Exact image scan rejected on 22 High vulnerability matches.",
+      "label": "Hosted native AMD64 exact image vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52934014794/job/163883571293",
       "status": "hold",
-      "label": "Hosted native ARM64 vulnerability gate",
-      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52926803152/job/163859781981"
+      "scope": "Exact local image sha256:117535f125e8b3dffe8666d8cbb28cae92d25c74fa6275409b192a49d65b3e56; 449 packages, 22 High / 11 Medium / 4 Low matches, strict exit 2, database 31 December 2026 06:20:45 UTC, no ignored matches. SBOM SHA256 043cb3db880ce58670c4ae39b36bb8cc3b504a6ec150503d6b1d3724b223b4cf; Grype SHA256 bb28ed1cca6f5299949e33d978f39ff8a0290577a8a2a95b128a37789c6b238e. Candidate receipt explicitly non-publishable."
+    },
+    {
+      "label": "Hosted native ARM64 exact image vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-prometheus/actions/runs/52934014794/job/163883571596",
+      "status": "hold",
+      "scope": "Exact local image sha256:7074ccead5b9d012339cb60c675ac9cd90946d522ebc23b1b32f015a0b029478; 449 packages, 22 High / 11 Medium / 4 Low matches, strict exit 2, database 31 December 2026 06:20:45 UTC, no ignored matches. SBOM SHA256 f754739f0a8723f9f654fee62dc5fa0e2bcf65d0a86941f3b82a956d8e67cecc; Grype SHA256 e9d065e3fed838db020ea1045fe0e6a132755065e87544a9d23a7cdec2bf3481. Candidate receipt explicitly non-publishable."
     }
   ],
   "runtime": {
@@ -87,7 +97,8 @@
     "notes": [
       "UID:GID 1000:1000; default config self-scrapes localhost:9090 every two seconds.",
       "Health probe GET http://127.0.0.1:9090/-/ready. Default web API has no configured authentication/TLS; do not expose publicly.",
-      "Read-only root plus /tmp and writable /prometheus/run. Remote write, Alertmanager and production monitoring not verified."
+      "Read-only root plus /tmp and writable /prometheus/run. Remote write, Alertmanager and production monitoring not verified.",
+      "Reviewed PR test tree b846f3915fc32da1908771fbf5ae7443d73ac678 equals exact owner-merged recipe tree. Official release-artifact wrapping is unchanged; no source-build equivalence or production release claim."
     ]
   },
   "compose": {
@@ -117,9 +128,9 @@
       "/tmp:mode=1777",
       "/prometheus/run:uid=1000,gid=1000,mode=0700"
     ],
-    "tested_evidence": "ARM64 hosted smoke passed config, self-scrape, restart history and env config; AMD64 historical query timed out and release gates remain held. Compose invocation/host mapping not independently tested."
+    "tested_evidence": "Both corrected hosted native smokes passed version/config, self-scrape, exact historical sample persistence after restart and environment config override. Both exact image scans remain on HOLD (22 High matches each). A local fresh-volume negative control rejected the historical assertion. Actual Compose deployment and host mapping were not independently exercised."
   },
-  "compose_reason": "Service preview only; exact hosted failures surfaced and no release availability asserted.",
+  "compose_reason": "Local service preview only; test evidence applies to the exact fixed recipe commit. Both scanner holds remain; no release availability asserted.",
   "dockerignore_extra": [],
-  "recipe_commit": "53d457c678cd9883ed1ac91a1ae6a2610e05fcf6"
+  "recipe_commit": "bba97a1e755447adca149942e2148a6041cbd540"
 }

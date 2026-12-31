@@ -76,5 +76,6 @@
   "compose": null,
   "compose_reason": "Compiler toolchain; no persistent service.",
   "dockerignore_extra": [],
-  "recipe_commit": "3fc13f2e2ed1dd4909dfdee475e127c2949d070f"
+  "recipe_commit": "3fc13f2e2ed1dd4909dfdee475e127c2949d070f",
+  "attributes_profile": "preserve-baseline-bytes"
 }

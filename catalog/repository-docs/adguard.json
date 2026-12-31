@@ -20,7 +20,11 @@
         "url": "https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.3/AdGuardHome_linux_arm64.tar.gz",
         "digest": "sha256:87ccc0d235f4d6b1746ca173d4df9e6badda0a03ff91c499c4bf6d2df78cee45"
       }
-    ]
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/AdguardTeam/AdGuardHome/tar.gz/7c3f460f922741e5482748d1cfa09d2bee9623f1",
+      "digest": "sha256:160a7d65947263f8fcf9a2e536cfb462f4c4713723ab8489441acecbd88ed738"
+    }
   },
   "variants": [
     {
@@ -100,7 +104,8 @@
     "notes": [
       "UID:GID 1000:1000. No Dockerfile HEALTHCHECK; authenticated status and actual local DNS response are exercised by smoke.",
       "Default seed schema 35; DHCP disabled and upstream/bootstrap DNS 9.9.9.10 configured, so real external DNS requires network. No default credentials.",
-      "Do not expose control HTTP publicly. Persist /adguard/etc and /adguard/var and writable /adguard/run and /tmp; remove seed env after first launch. Custom config, port 53 and public-root DNS health not verified."
+      "Do not expose control HTTP publicly. Persist /adguard/etc and /adguard/var and writable /adguard/run and /tmp; remove seed env after first launch. Custom config, port 53 and public-root DNS health not verified.",
+      "A fresh config without an operator bootstrap hash or reviewed config is rejected; the entrypoint accepts existing config without the seed. Separate no-seed Compose runtime was not tested."
     ]
   },
   "compose": {
@@ -142,7 +147,10 @@
       "/tmp:mode=1777",
       "/adguard/run:uid=1000,gid=1000"
     ],
-    "tested_evidence": "Both hosted smokes covered required bcrypt hash, authenticated API, offline UDP DNS rewrite and restart. Host bindings, TCP DNS, public-root forwarding, separate Compose invocation and production port 53 are not verified."
+    "tested_evidence": "Both hosted smokes covered required bcrypt hash, authenticated API, offline UDP DNS rewrite and restart. Host bindings, TCP DNS, public-root forwarding, separate Compose invocation and production port 53 are not verified.",
+    "seed_environment": [
+      "ADGUARD_PASSWORD_HASH"
+    ]
   },
   "compose_reason": "Private DNS/UI preview on loopback with required operator bcrypt hash. Default 5353 can be used without privileged startup, not a production network DNS setup. Do not store password hash in tracked files.",
   "dockerignore_extra": [],
