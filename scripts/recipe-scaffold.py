@@ -104,12 +104,48 @@ def env_name(value):
     return value
 
 
+def protected_licenses(meta):
+    """Allow literal, portable LICENSES filenames and exact reviewed content hashes only."""
+    entries = seq(meta.get("preserve_license_paths", []), 16)
+    names = []
+    for entry in entries:
+        fields(entry, {"path", "sha256"}, "invalid protected license entry")
+        name = entry["path"]
+        need(match(name, r"LICENSES/[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?", 137)
+             and ".." not in name, "invalid literal LICENSES path")
+        filename = name.split("/")[1]
+        need(filename.split(".")[0].upper() not in
+             {"CON", "PRN", "AUX", "NUL", *("COM" + str(i) for i in range(1, 10)),
+              *("LPT" + str(i) for i in range(1, 10))}, "nonportable protected license filename")
+        need(match(entry["sha256"], rescan.DIGEST), "protected license requires exact SHA256")
+        names.append(name.casefold())
+    unique(names)
+    return sorted(entries, key=lambda entry: entry["path"])
+
+
+def verify_protected_licenses(meta, recipe_root):
+    """Verify protected license bytes from a local recipe checkout, never write them."""
+    need(recipe_root.is_dir() and not recipe_root.is_symlink() and recipe_root.resolve() == recipe_root.absolute(),
+         "recipe root must be an existing canonical nonsymlink directory")
+    verified = {}
+    for entry in protected_licenses(meta):
+        target = recipe_root / entry["path"]
+        need(target.is_file() and not target.is_symlink() and target.resolve() == target.absolute(),
+             "missing or unsafe protected license file")
+        actual = "sha256:" + hashlib.sha256(rescan.read_bytes(target, 4 * 1024 * 1024)).hexdigest()
+        need(actual == entry["sha256"], "protected license byte hash differs: " + entry["path"])
+        verified[entry["path"]] = actual
+    return verified
+
+
 def validate(meta, catalog):
     required = {"schema", "slug", "title", "description", "kind", "source", "variants",
                 "recipe_commit", "license", "evidence", "runtime", "compose",
                 "compose_reason", "dockerignore_extra"}
-    need(isinstance(meta, dict) and set(meta) in (required, required | {"attributes_profile"}),
+    optional = {"attributes_profile", "preserve_license_paths"}
+    need(isinstance(meta, dict) and required <= set(meta) <= required | optional,
          "invalid recipe docs fields")
+    protected_licenses(meta)
     need(meta.get("attributes_profile", "standard") in ("standard", "preserve-baseline-bytes"),
          "invalid reviewed attributes profile")
     need(type(meta["schema"]) is int and meta["schema"] == 1
@@ -388,6 +424,8 @@ def generate(meta, catalog):
              f"- License and redistribution: {md(meta['license'])}",
              "- Retain all applicable copyright, license and notice files. Public recipe source does not itself authorize binary redistribution.",
              ]
+    for entry in protected_licenses(meta):
+        lines.append(f"- Protected [license bytes]({entry['path']}): `{entry['sha256']}`. Verify these exact bytes before applying generated attributes.")
     if src.get("source_archive"):
         archive = src["source_archive"]
         lines.append(f"- Source archive reference: [official source archive]({archive['url']}) — `{archive['digest']}` (reference source, not binary build equivalence).")
@@ -465,6 +503,8 @@ def generate(meta, catalog):
     attributes = ATTRIBUTES
     if meta.get("attributes_profile", "standard") == "preserve-baseline-bytes":
         attributes += BASELINE_ATTRIBUTES
+    for entry in protected_licenses(meta):
+        attributes += entry["path"] + " -text\n"
     result = {"README.md": "\n".join(lines) + "\n", ".gitignore": GITIGNORE,
               ".gitattributes": attributes, ".dockerignore": DOCKERIGNORE + "".join(sorted(x + "\n" for x in meta["dockerignore_extra"]))}
     compose = generate_compose(meta, variants)
@@ -586,6 +626,7 @@ def main():
     g.add_argument("--catalog", type=Path, default=ROOT / "catalog/catalog.json")
     g.add_argument("--output", type=Path, required=True)
     g.add_argument("--check", action="store_true")
+    g.add_argument("--recipe-root", type=Path, help="Verify exact protected license bytes in a local checkout before rendering/checking")
     all_parser = subs.add_parser("render-all", help="Render all reviewed recipe files to per-slug directories")
     all_parser.add_argument("--metadata-dir", type=Path, default=ROOT / "catalog/repository-docs")
     all_parser.add_argument("--catalog", type=Path, default=ROOT / "catalog/catalog.json")
@@ -605,11 +646,14 @@ def main():
     try:
         catalog = rescan.load_json(a.catalog)
         if a.command == "render":
-            files = generate(rescan.load_json(a.metadata, MAX_METADATA), catalog)
+            meta = rescan.load_json(a.metadata, MAX_METADATA)
+            files = generate(meta, catalog)
+            report = {"schema": 1, "publishable": False,
+                      "files": {n: hashlib.sha256(s.encode()).hexdigest() for n, s in sorted(files.items())}}
+            if a.recipe_root is not None:
+                report["protected_license_paths_verified"] = verify_protected_licenses(meta, a.recipe_root)
             output(files, a.output, a.check)
-            print(json.dumps({"schema": 1, "publishable": False,
-                              "files": {n: hashlib.sha256(s.encode()).hexdigest() for n, s in sorted(files.items())}},
-                             sort_keys=True))
+            print(json.dumps(report, sort_keys=True))
         elif a.command == "render-all":
             print(json.dumps(render_all(a.metadata_dir, catalog, a.output, a.check), sort_keys=True))
         elif a.command == "validate":
