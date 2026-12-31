@@ -106,7 +106,7 @@ class PlanTests(unittest.TestCase):
 
     def test_actions_are_pinned_and_no_publish_capability(self):
         files = sorted((ROOT/".github/workflows").glob("*.y*ml"))
-        self.assertTrue({"build-candidate.yml", "validate-workflows.yml", "poll.yml", "promote.yml"}.issubset({file.name for file in files}))
+        self.assertTrue({"build-candidate.yml", "validate-workflows.yml", "poll.yml", "promote.yml", "rescan.yml", "native-pilot.yml"}.issubset({file.name for file in files}))
         for file in files:
             content = file.read_text(encoding="utf-8")
             for ref in re.findall(r"uses:\s*(\S+)", content):

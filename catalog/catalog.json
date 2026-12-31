@@ -3,8 +3,26 @@
   "images": [
     {
       "slug": "adguard",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "GPL-3.0-only",
+      "state": "pending",
+      "source": "https://github.com/AdguardTeam/AdGuardHome",
+      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Original public-root NS health fixture remains deferred; custom full-config env and port 53 variants not exercised; GPL complete corresponding-source/build equivalence and bundled dependencies, native arm64, SBOM/scan.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Original public-root NS health fixture remains deferred; custom full-config env and port 53 variants not exercised; GPL complete corresponding-source/build equivalence and bundled dependencies, native arm64, SBOM/scan.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-adguard",
+          "version": "1.0.3",
+          "source_sha256": "sha256:160a7d65947263f8fcf9a2e536cfb462f4c4713723ab8489441acecbd88ed738",
+          "source_commit": "7c3f460f922741e5482748d1cfa09d2bee9623f1"
+        }
+      ]
     },
     {
       "slug": "adguard-sync",
@@ -15,12 +33,12 @@
       "slug": "alpine",
       "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
       "state": "blocked",
-      "reason": "GHCR Alpine name still exists; exact local candidate scanner found high-severity matches (five unique CVEs). Hold until namespace, security, redistribution and release gates pass.",
+      "reason": "GHCR Alpine name still exists; refreshed official signed packages reduced strict scanner findings from 14 High across five CVEs to five High across two CVEs. Namespace, security, licensing and release gates remain.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "GHCR Alpine name still exists; exact local candidate scanner found high-severity matches (five unique CVEs). Hold until namespace, security, redistribution and release gates pass.",
+          "reason": "GHCR Alpine name still exists; refreshed official signed packages reduced strict scanner findings from 14 High across five CVEs to five High across two CVEs. Namespace, security, licensing and release gates remain.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -114,8 +132,26 @@
     },
     {
       "slug": "beszel",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "MIT",
+      "state": "pending",
+      "source": "https://github.com/henrygd/beszel",
+      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Agent pairing/metrics ingestion, alerting and retention not exercised; no native arm64 or complete binary license/SBOM/scan.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Agent pairing/metrics ingestion, alerting and retention not exercised; no native arm64 or complete binary license/SBOM/scan.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-beszel",
+          "version": "0.22.0",
+          "source_sha256": "sha256:fc355bf42f47144053e9e14ba86442fcc90b3f1343b4893ed9274b152339ef19",
+          "source_commit": "53cedefe2a58fa75c79c97155a6103a0b5e5f172"
+        }
+      ]
     },
     {
       "slug": "beszel-agent",
@@ -229,12 +265,12 @@
       "source": "https://github.com/alpinelinux/aports",
       "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
-      "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
+      "reason": "Merged reviewed Distroless recipe; exact local native AMD64 test tree and namespace clearance verified. Hosted ARM64, security scan, license/source closure and owner publication approval remain.",
       "targets": [
         {
           "variant": "default",
           "state": "pending",
-          "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
+          "reason": "Merged reviewed Distroless recipe; exact local native AMD64 test tree and namespace clearance verified. Hosted ARM64, security scan, license/source closure and owner publication approval remain.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -243,7 +279,7 @@
           "licenses": [
             "MIT"
           ],
-          "recipe_commit": "e7048527ff8243018e8f0103852d8320b5fc2520",
+          "recipe_commit": "5cf3bdbfd0ecafbcaca005214c7de0779f352128",
           "dependencies": []
         }
       ]
@@ -290,10 +326,26 @@
     },
     {
       "slug": "gerbil",
-      "license_signal": "AGPL-3.0; corresponding source review required",
+      "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
       "source": "https://github.com/fosrl/gerbil",
       "state": "blocked",
-      "reason": "Separate compatibility lab and distribution license approval required."
+      "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-gerbil",
+          "version": "1.6.1",
+          "source_sha256": "sha256:fe45002779ae68da803d955ef3078d4461bba1241133064c1b7ec196ab258ea9",
+          "source_commit": "fb78e44b5342143ff68b3c89b04fc7785dadd9f1"
+        }
+      ]
     },
     {
       "slug": "github-runner",
@@ -419,8 +471,24 @@
     },
     {
       "slug": "lego",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "MIT",
+      "state": "blocked",
+      "source": "https://github.com/go-acme/lego",
+      "reason": "held-not-built: Original scheduled renewal, cleanup, Traefik certificate mapping and ACME account test require disposable ACME server and safe lifecycle regression. Not tested.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "held-not-built: Original scheduled renewal, cleanup, Traefik certificate mapping and ACME account test require disposable ACME server and safe lifecycle regression. Not tested.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-lego",
+          "version": "5.10.3"
+        }
+      ]
     },
     {
       "slug": "lidarr",
@@ -509,10 +577,26 @@
     },
     {
       "slug": "newt",
-      "license_signal": "AGPL-3.0; corresponding source review required",
+      "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
       "source": "https://github.com/fosrl/newt",
       "state": "blocked",
-      "reason": "Separate compatibility lab and distribution license approval required."
+      "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-newt",
+          "version": "1.23.0",
+          "source_sha256": "sha256:757a57d93ecd677fb00bece06185f1560a7cd854730cb7af8fc139dc8e1a9b9c",
+          "source_commit": "ae14b88b87b9be0dcde5520f8a68bf3caaf009fa"
+        }
+      ]
     },
     {
       "slug": "nextcloud",
@@ -591,17 +675,45 @@
     },
     {
       "slug": "pangolin",
-      "license_signal": "Mixed AGPL-3.0/commercial; Community-only closure required",
+      "license_signal": "Mixed file-level AGPL-3/Fossorial Commercial",
       "source": "https://github.com/fosrl/pangolin",
       "state": "blocked",
-      "reason": "Separate compatibility lab and distribution license approval required."
+      "reason": "held-not-built: 399 server/private entries, exact source/package closure not yet audited; upstream only package-lock/npm ci/prune/start. No equivalent pinned pnpm lock/test, no source/binary copied.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "held-not-built: 399 server/private entries, exact source/package closure not yet audited; upstream only package-lock/npm ci/prune/start. No equivalent pinned pnpm lock/test, no source/binary copied.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-pangolin",
+          "version": "1.29.1"
+        }
+      ]
     },
     {
       "slug": "pangolin-cli",
-      "license_signal": "Mixed per-file license; compiled closure review required",
+      "license_signal": "Mixed file-level AGPL/Fossorial Commercial",
       "source": "https://github.com/fosrl/cli",
       "state": "blocked",
-      "reason": "Separate compatibility lab and distribution license approval required."
+      "reason": "held-not-built: 300 exact tree entries, no separate private directory, file-level commercial exclusions and transitive Newt/Olm closure not established. No code/assets copied or built.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "held-not-built: 300 exact tree entries, no separate private directory, file-level commercial exclusions and transitive Newt/Olm closure not established. No code/assets copied or built.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-pangolin-cli",
+          "version": "0.25.0"
+        }
+      ]
     },
     {
       "slug": "paperless-ngx",
@@ -669,8 +781,26 @@
     },
     {
       "slug": "pocket-id",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "BSD-2-Clause",
+      "state": "blocked",
+      "source": "https://github.com/pocket-id/pocket-id",
+      "reason": "local-amd64-limited-pass: name collision preflight, no external publication authorized; Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "local-amd64-limited-pass: name collision preflight, no external publication authorized; Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-pocket-id",
+          "version": "3.5.0",
+          "source_sha256": "sha256:c46a37bfa530f876909b3b6f92c069bbd8a66872299061d429c60297b44258b3",
+          "source_commit": "0721bf9a2b3787dad819a307f466d6dd4bc1b00f"
+        }
+      ]
     },
     {
       "slug": "postgres",
@@ -679,8 +809,26 @@
     },
     {
       "slug": "prometheus",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Apache-2.0",
+      "state": "pending",
+      "source": "https://github.com/prometheus/prometheus",
+      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Remote write/alertmanager external integration not exercised; native arm64, complete dependency/SBOM/scan remain.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Remote write/alertmanager external integration not exercised; native arm64, complete dependency/SBOM/scan remain.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-prometheus",
+          "version": "3.17.0",
+          "source_sha256": "sha256:b6bb29827b35b44c6c14114111fc6a956ee9c712d84c40b2cfe7793d4119fb24",
+          "source_commit": "09044a3c117f4690a75518ae0ef591a9c7181939"
+        }
+      ]
     },
     {
       "slug": "prowlarr",
@@ -738,8 +886,24 @@
     },
     {
       "slug": "rclone",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "MIT",
+      "state": "blocked",
+      "source": "https://github.com/rclone/rclone",
+      "reason": "held-not-built: Original FUSE/mount and privileged device requirements not validated; do not substitute copy-only runtime",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "held-not-built: Original FUSE/mount and privileged device requirements not validated; do not substitute copy-only runtime",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-rclone",
+          "version": "1.76.1"
+        }
+      ]
     },
     {
       "slug": "react",
@@ -749,22 +913,23 @@
     {
       "slug": "redis",
       "source": "https://github.com/redis/redis",
-      "license_signal": "Official upstream redistribution and bundled components require review",
+      "license_signal": "AGPL-3.0-only selected from tri-license",
       "state": "blocked",
-      "reason": "MIT recipe but Redis 8.12.2 redistribution and bundled module license closure not verified; integration fixture retained privately; no recipe imported.",
+      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "MIT recipe but Redis 8.12.2 redistribution and bundled module license closure not verified; integration fixture retained privately; no recipe imported.",
-          "version": "8.12.2",
-          "dependencies": [
-            "distroless/default"
-          ],
+          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
-          ]
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-redis",
+          "version": "8.12.2",
+          "source_sha256": "sha256:432216f8c0ed576c0c7064223503d529ca2de3b8c2659c1dd60920db8964a778",
+          "source_commit": "048c952b2e2625af56ed152431a18556804a322d"
         }
       ]
     },
@@ -854,8 +1019,26 @@
     },
     {
       "slug": "syncthing",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "MPL-2.0",
+      "state": "pending",
+      "source": "https://github.com/syncthing/syncthing",
+      "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, source binary build equivalence (official binary reports Go1.27.4), full dependency MPL corresponding-source/SBOM/scan.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "local-amd64-runtime-pass: name collision preflight, no external publication authorized; Native arm64, source binary build equivalence (official binary reports Go1.27.4), full dependency MPL corresponding-source/SBOM/scan.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-syncthing",
+          "version": "2.2.0",
+          "source_sha256": "sha256:965efa0f6f59556d3df5b1f0c604a3773fc79db64410067d65bae5567939ae36",
+          "source_commit": "4c7658921531133bfcb7f73679bf4263555d5332"
+        }
+      ]
     },
     {
       "slug": "talosadmin",

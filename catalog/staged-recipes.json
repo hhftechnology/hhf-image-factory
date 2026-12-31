@@ -40,7 +40,8 @@
         "Public and private registry collision/permissions final check absent",
         "Owner publication approval absent",
         "Remaining GHCR Alpine name collision; Docker Hub deletion verified.",
-        "Exact candidate fresh Grype high gate refused: 14 High matches, five unique CVEs, no Critical. Official fixed packages under investigation; no exception approved."
+        "Exact candidate fresh Grype high gate refused: 14 High matches, five unique CVEs, no Critical. Official fixed packages under investigation; no exception approved.",
+        "Official signed package refresh still fails strict Grype high gate: 5 High matches across CVE-2026-157324 and CVE-2026-120664; no exception approved."
       ],
       "security_scan": {
         "status": "hold-high-findings",
@@ -60,6 +61,23 @@
           "CVE-2026-38755",
           "CVE-2026-38753"
         ]
+      },
+      "security_refresh": {
+        "status": "hold-high-findings",
+        "tested_image_config": "sha256:d62da2e792a52c9b2fe60410314c055cd4eac93e89086ddef6431c3f8f127065",
+        "archive_sha256": "00c2175ee85ef1d9cc101196117a18b920ab4bfe23567d47549db28f72b412d5",
+        "receipt_sha256": "49fb7b3ec035e43499f6e8c8fe093af3c8cc29d213ae5d26d8fc92093a89e96b",
+        "official_signed_package_refresh": true,
+        "high_matches": 5,
+        "unique_high_cves": 2,
+        "unresolved": [
+          "CVE-2026-157324",
+          "CVE-2026-120664"
+        ],
+        "scanner_exit": 2,
+        "sbom_sha256": "e9b6d7da457c4bb07a24eaa0e1f09e8225ebf59c49f28e1207167feed6704372",
+        "grype_sha256": "e0487aa8e1f3560ef5c623f85887ac3d8c0a9b88d3e50910024952bc95a104ed",
+        "db_built_utc": "2026-12-30T06:20:26Z"
       }
     },
     {
@@ -497,6 +515,574 @@
         "Public and private registry collision/permissions final check absent",
         "Owner publication approval absent"
       ]
+    },
+    {
+      "slug": "redis",
+      "variant": "default",
+      "kind": "source-built",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "8.12.2",
+      "official_source": "https://github.com/redis/redis",
+      "source_revision": "048c952b2e2625af56ed152431a18556804a322d",
+      "source_archive_sha256": "432216f8c0ed576c0c7064223503d529ca2de3b8c2659c1dd60920db8964a778",
+      "tested_image_config": "sha256:5f73bca5518716f2aa634b95bc67721e07e8d7b701d6ebe7caa6e9de2f7c39e8",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "AGPL-3.0-only selected from tri-license",
+      "file_sha256": {
+        ".dockerignore": "a5ba9aaf79b27df25326a75c9b2f3dd21c2974ab48c4e806d9edb26092123dab",
+        "arch.dockerfile": "c01165eacd48d793b2d510329792a1c609d00ad12cef8dd495d6d38b85c6943a",
+        "build/entrypoint/main.go": "11dbfde137938746ad7aa5fd2d89300319ddbadfbc7613cc1c5681250129fcee",
+        "docs/baseline/arch.dockerfile.txt": "4678e8a93f601c48e12669364f23987b5e8e590d7d806ef30d294b1bce304f59",
+        "docs/baseline/integration/compose.yml.txt": "b0ea1f8a4974edbc3e088f13ffefc6f7b7b11181ada0b38cd26143902d1ec437",
+        "docs/baseline/integration/env.txt": "a50c865ca3a790b6e59a607eb2e771d7ae0460ffb5930ce121940a24a37f677d",
+        "docs/baseline/org.build.yml.txt": "6d21ab86591b963c12bbc5f01c59f99a958acd3c0bd813848c1fa3154102e2a5",
+        "docs/baseline/org.container.yml.txt": "90c26657fa168fc90d1cb2a4893899887381be37937f2fd07b151be3c84d397e",
+        "docs/baseline/org.helm.yml.txt": "910d990eb3f4e068c4ba59e7bee8ded1f505744bc4a594816a487be6e84f4b6b",
+        "docs/baseline/org.readme.yml.txt": "c672f50ebe38b5c3e5e19b2cbd6f7c2cf0956cdb79ad16fb0e20f544b1739407",
+        "docs/baseline/org.update.yml.txt": "9d14ece846765a1c2dc1377d20f6d6511beda14248f999deb9e7c9e38dc68ed7",
+        "docs/baseline/org.version.yml.txt": "9e1bb8fc4acf02f07f3d51c1cacddf841e940b333991530a4a7ecc049b414f7d",
+        "docs/baseline/run.yml.txt": "0dc16cc97837f54454a3bf95c269445fe921ac577acb8c2cb590592258fc203a",
+        "docs/baseline/tags.yml.txt": "580728880eb0f540768a56601190658fb6c43591f4fdce927e8fa9944b303456",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "NOTICE": "becf0d94a4833b22678f0d7bebc1b087b2651a7498963e0ce83c494a5b6a1fe8",
+        "PROVENANCE.md": "e95a405907d6d9406d875016fccbedf143b4159c41204375d1eb707877339b08",
+        "README.md": "5d9125f8e3551791817157d3f7ce9ea0c4df51906345c2f2d38321a831c50771",
+        "rootfs/redis/etc/redis.conf": "da636ed93e7b262a110ba20388ca6c822af703828a3d2410d20e2e2220a7fb89",
+        "tests/smoke.sh": "1df7e21969cc4631308732a47a76288e5fa26cb65bb340f5589751e769a2de7d",
+        "tests/stateful.sh": "76694aea5268d23e70316fcfedcd3d94fa5cf11dcc9abd0dc90f9eb9898cb790"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-redis",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Native arm64, signed Debian source descriptor verification, SBOM/CVE evaluation and formal source-offer distribution/registry authorization remain HOLD. Complete local source bundle staged; no Valkey substitution."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-redis/tree/50e6f7960a83a42c25cb00d1c7abde6cffae7882",
+      "recipe_license": "MIT",
+      "runtime_evidence": {
+        "amd64": "PASS: exact core-only 8.12.1 to 8.12.2, missing/wrong/anonymous auth rejection; healthy authenticated commands, string/hash/list persistence, actual cold backup/restart/upgrade/restored old-version rollback, memory-only data loss, internal replica propagation, TLS with SAN identity verified.",
+        "arm64": "not executed; Kiri native amd64 only"
+      },
+      "corresponding_source_bundle_sha256": "c74845d4cff6b34b3dc3099ef01502b13667c6efd3cf525a69551c7d3e72df0b"
+    },
+    {
+      "slug": "beszel",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "pending",
+      "upstream_version": "0.22.0",
+      "official_source": "https://github.com/henrygd/beszel",
+      "source_revision": "53cedefe2a58fa75c79c97155a6103a0b5e5f172",
+      "source_archive_sha256": "fc355bf42f47144053e9e14ba86442fcc90b3f1343b4893ed9274b152339ef19",
+      "tested_image_config": "sha256:3bd29254b800614bb39b57fc77f4b890daa6a96c61d07fa2baa1b51a3ae29e83",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "MIT",
+      "file_sha256": {
+        ".dockerignore": "39effa8d0b184940a5fd1b63ec8999e02650449ace8096b99454db7fa9175ebf",
+        "arch.dockerfile": "1d99f330f0c43e3e8b54e38e42e6df23edeb6be9e50a1524b2ef3bf52141cfb6",
+        "build/health.go": "2d8f636961b0e035ad52f8683462e3468c8f11ed2dbded32fd306a6791f26553",
+        "docs/baseline/arch.dockerfile.txt": "5e0ef1d84cfc94e34c90857ec4661bf7808abcdccd8d29338308da819f74078f",
+        "docs/baseline/compose.yml.txt": "a588e49bf2ea3405a3ae745e0b40e54a359f3911c9cf1c68e81ecae6070d5d24",
+        "docs/baseline/org.build.yml.txt": "6d21ab86591b963c12bbc5f01c59f99a958acd3c0bd813848c1fa3154102e2a5",
+        "docs/baseline/org.container.yml.txt": "5ff779d9ff6f613d44a34039ecf7ea1cca4504f3873e64f52d95f67ff781e6d5",
+        "docs/baseline/org.helm.yml.txt": "910d990eb3f4e068c4ba59e7bee8ded1f505744bc4a594816a487be6e84f4b6b",
+        "docs/baseline/org.readme.yml.txt": "c672f50ebe38b5c3e5e19b2cbd6f7c2cf0956cdb79ad16fb0e20f544b1739407",
+        "docs/baseline/org.update.yml.txt": "9d14ece846765a1c2dc1377d20f6d6511beda14248f999deb9e7c9e38dc68ed7",
+        "docs/baseline/org.version.yml.txt": "9e1bb8fc4acf02f07f3d51c1cacddf841e940b333991530a4a7ecc049b414f7d",
+        "docs/baseline/run.yml.txt": "dafe4aa6c0e25f7c684a548bfa30a89e2d691f676200eed1d2927b70ee78d7cd",
+        "docs/baseline/tags.yml.txt": "580728880eb0f540768a56601190658fb6c43591f4fdce927e8fa9944b303456",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "licenses/upstream": "0e0b56361282fb38d9530deea9ed46a4c73763cdf3fda36e526a3b70d0e68301",
+        "NOTICE": "210557ac2e58ec83f44485dccb8842de883283d0f8c194027082c19c5ed7446d",
+        "PROVENANCE.md": "de8aa964058188a011dc4c6fa00f4da374661afc112d127594106ef61180112a",
+        "README.md": "62b3ddff245fb767b552f1bab4cb6bf48be907fc30236cbda9db032de1a4cba8",
+        "tests/smoke.sh": "5f00d8db2f8dba6ecc684f4eefc15ae7ef7ba0c484b196fc23421264c2c25b7f"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-beszel",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Agent pairing/metrics ingestion, alerting and retention not exercised; no native arm64 or complete binary license/SBOM/scan."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-beszel/tree/d08b792ae17db62c2f034d989c5ba8c9d5c7dd9b",
+      "recipe_license": "MIT",
+      "official_release_assets": {
+        "amd64": {
+          "filename": "beszel_linux_amd64.tar.gz",
+          "sha256": "5d385a58e8a15088934addda65d66ba9833fd7d0fb58af9671cd60bc24439a5c"
+        },
+        "arm64": {
+          "filename": "beszel_linux_arm64.tar.gz",
+          "sha256": "89292308ab721fe4f2fcb203bc997b75b7a2a9b602e5bb5a00d99022eb28173b"
+        }
+      },
+      "runtime_evidence": {
+        "amd64": "PASS: rootless read-only offline health; real synthetic superuser creation and HTTP authentication; persistent auth after process restart.",
+        "arm64": "not executed; Kiri native amd64 only"
+      }
+    },
+    {
+      "slug": "prometheus",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "pending",
+      "upstream_version": "3.17.0",
+      "official_source": "https://github.com/prometheus/prometheus",
+      "source_revision": "09044a3c117f4690a75518ae0ef591a9c7181939",
+      "source_archive_sha256": "b6bb29827b35b44c6c14114111fc6a956ee9c712d84c40b2cfe7793d4119fb24",
+      "tested_image_config": "sha256:166feb7631751ad4d5198eb5e39955db439c2c6e9013096cbdf89d9f560df16a",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Apache-2.0",
+      "file_sha256": {
+        ".dockerignore": "39effa8d0b184940a5fd1b63ec8999e02650449ace8096b99454db7fa9175ebf",
+        "arch.dockerfile": "dc563c3a3c25fc3fe46e1b976e8affbcda8117c9c2a846d221ab7b79377787a1",
+        "build/entrypoint.go": "14f934481e622681db84fec95aa0750c43d25391be30a8bd852930ae1fadf194",
+        "build/health.go": "2d8f636961b0e035ad52f8683462e3468c8f11ed2dbded32fd306a6791f26553",
+        "docs/baseline/arch.dockerfile.txt": "78d4ec9a811002966f5d48e12672c27aa065275736db05e4a470e9911f38b3a5",
+        "docs/baseline/compose.yml.txt": "4426d0c35dba8be8878a1f3b33bfd654da9d816443169c973529b880a6767873",
+        "docs/baseline/org.build.yml.txt": "6d21ab86591b963c12bbc5f01c59f99a958acd3c0bd813848c1fa3154102e2a5",
+        "docs/baseline/org.container.yml.txt": "90c26657fa168fc90d1cb2a4893899887381be37937f2fd07b151be3c84d397e",
+        "docs/baseline/org.helm.yml.txt": "910d990eb3f4e068c4ba59e7bee8ded1f505744bc4a594816a487be6e84f4b6b",
+        "docs/baseline/org.readme.yml.txt": "c672f50ebe38b5c3e5e19b2cbd6f7c2cf0956cdb79ad16fb0e20f544b1739407",
+        "docs/baseline/org.update.yml.txt": "9d14ece846765a1c2dc1377d20f6d6511beda14248f999deb9e7c9e38dc68ed7",
+        "docs/baseline/org.version.yml.txt": "9e1bb8fc4acf02f07f3d51c1cacddf841e940b333991530a4a7ecc049b414f7d",
+        "docs/baseline/run.yml.txt": "f338a7a5dbfa7f624945049dac956e1a2ac57112453a5993fd06ac76bab70e9f",
+        "docs/baseline/tags.yml.txt": "580728880eb0f540768a56601190658fb6c43591f4fdce927e8fa9944b303456",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "licenses/upstream": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "NOTICE": "17bcea149423ab17397a4f5a243ef1d58096e38413e7d02d654fc9ed6433489b",
+        "PROVENANCE.md": "50ecf39ed498948c841fa2c4515faf5113f8ecb66800117283e4a339aeb4ebf7",
+        "README.md": "c234dbb5f8a84752821ca349502793bc7c126b5bd95fe1c494bf05f2b805b855",
+        "rootfs/prometheus/etc/default.yml": "eed3f7cb3dd8588f36f4d81577abfc3a4a992f8a48c984a74bf1cd68fa0beafc",
+        "tests/smoke.sh": "fa5948e7130dd1ae005f3519b3b95d78e9431d573de998cf93d8a63b84ecdc68"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-prometheus",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Remote write/alertmanager external integration not exercised; native arm64, complete dependency/SBOM/scan remain."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-prometheus/tree/67a5382e2fd5d351354e290420a4912913208db6",
+      "recipe_license": "MIT",
+      "official_release_assets": {
+        "amd64": {
+          "filename": "prometheus-3.17.0.linux-amd64.tar.gz",
+          "sha256": "9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427"
+        },
+        "arm64": {
+          "filename": "prometheus-3.17.0.linux-arm64.tar.gz",
+          "sha256": "149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
+        }
+      },
+      "runtime_evidence": {
+        "amd64": "PASS: exact v3.17.0 revision, promtool config validation, real self scrape up=1, historical TSDB query after restart, env config appears in status API.",
+        "arm64": "not executed; Kiri native amd64 only"
+      }
+    },
+    {
+      "slug": "syncthing",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "pending",
+      "upstream_version": "2.2.0",
+      "official_source": "https://github.com/syncthing/syncthing",
+      "source_revision": "4c7658921531133bfcb7f73679bf4263555d5332",
+      "source_archive_sha256": "965efa0f6f59556d3df5b1f0c604a3773fc79db64410067d65bae5567939ae36",
+      "tested_image_config": "sha256:a8235f58d1079d9de67df31bb5a6b76cbaf53ee683548dc75851cc2dc92a5af9",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "MPL-2.0",
+      "file_sha256": {
+        ".dockerignore": "39effa8d0b184940a5fd1b63ec8999e02650449ace8096b99454db7fa9175ebf",
+        "arch.dockerfile": "385533df9b1fbadf4e800f467e8a7eff8e441c7d7e90db0cd03fdad84de06587",
+        "build/entrypoint.go": "43177ba6bdfa5606e878a8f9f6930b25efad2e041dd2dc65ec838bc657222497",
+        "build/health.go": "2d8f636961b0e035ad52f8683462e3468c8f11ed2dbded32fd306a6791f26553",
+        "docs/baseline/arch.dockerfile.txt": "cdcff47409119061c2bb890f97b286d4fb98f6d2df76cbf953c0642db170daff",
+        "docs/baseline/compose.yml.txt": "5fb66ff3d511026efecfde876fa7bc3659b6fc9241fe8874c49cf8b1c73823f3",
+        "docs/baseline/org.build.yml.txt": "6d21ab86591b963c12bbc5f01c59f99a958acd3c0bd813848c1fa3154102e2a5",
+        "docs/baseline/org.container.yml.txt": "90c26657fa168fc90d1cb2a4893899887381be37937f2fd07b151be3c84d397e",
+        "docs/baseline/org.helm.yml.txt": "910d990eb3f4e068c4ba59e7bee8ded1f505744bc4a594816a487be6e84f4b6b",
+        "docs/baseline/org.readme.yml.txt": "c672f50ebe38b5c3e5e19b2cbd6f7c2cf0956cdb79ad16fb0e20f544b1739407",
+        "docs/baseline/org.update.yml.txt": "9d14ece846765a1c2dc1377d20f6d6511beda14248f999deb9e7c9e38dc68ed7",
+        "docs/baseline/org.version.yml.txt": "97babf9887b91c7a92c3d03f1a8352968752da5e8a31c535cd6256699df0cd57",
+        "docs/baseline/run.yml.txt": "ecd9125efe58000db6f33a38a526e0a8b6522be2d8ab7fe74ba615049cba0c6e",
+        "docs/baseline/tags.yml.txt": "580728880eb0f540768a56601190658fb6c43591f4fdce927e8fa9944b303456",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "licenses/upstream": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+        "NOTICE": "1278b4d16d2f9fa800f8d260af9c5a212fadf4fbdac5af2d57fd1c8736d31e17",
+        "PROVENANCE.md": "af316761929553cdc2c3c24fa104f693a29397284a82c88f72b7e1164698b7a8",
+        "README.md": "a3f7507114290cffc16dc1ec98b3c90579b85899a828c2af343db69ef5b65e44",
+        "tests/smoke.sh": "b30dd50d961cd9affac336fec2fc45b47568f4a0b7b7fabc847b1f34cbb63288"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-syncthing",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Native arm64, source binary build equivalence (official binary reports Go1.27.4), full dependency MPL corresponding-source/SBOM/scan."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-syncthing/tree/bb3fcdb5f56eb7a71a5abca00a0b447a9f447a89",
+      "recipe_license": "MIT",
+      "official_release_assets": {
+        "amd64": {
+          "filename": "syncthing-linux-amd64-v2.2.0.tar.gz",
+          "sha256": "7482a95771c7ac7adf1b59dd1c471ca11ab54387c35557a209d09a7b363dcda4"
+        },
+        "arm64": {
+          "filename": "syncthing-linux-arm64-v2.2.0.tar.gz",
+          "sha256": "b318c3e4952685cc339587a5039a704e5f6c74fe39dd734b5623306f83ae4a36"
+        }
+      },
+      "runtime_evidence": {
+        "amd64": "PASS: missing password denied, secure first-run generator, unauthorized API declined, authenticated config, two internal peers transferred actual file, persisted device ID.",
+        "arm64": "not executed; Kiri native amd64 only"
+      }
+    },
+    {
+      "slug": "adguard",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "pending",
+      "upstream_version": "1.0.3",
+      "official_source": "https://github.com/AdguardTeam/AdGuardHome",
+      "source_revision": "7c3f460f922741e5482748d1cfa09d2bee9623f1",
+      "source_archive_sha256": "160a7d65947263f8fcf9a2e536cfb462f4c4713723ab8489441acecbd88ed738",
+      "tested_image_config": "sha256:efdb17595e2ef2700647dc0c7ea400120685a4fb5a1f6f3cd50fba9b442f5b9e",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "GPL-3.0-only",
+      "file_sha256": {
+        ".dockerignore": "39effa8d0b184940a5fd1b63ec8999e02650449ace8096b99454db7fa9175ebf",
+        "arch.dockerfile": "f0c4bd7193bd26cdf187b26789beb81072b6e128839920b93aff215199dc7785",
+        "build/entrypoint.go": "4ba43502349c68800a7566c696d6ecf246876203e9b5c8d4a57f66ad0546aeb8",
+        "build/health.go": "2d8f636961b0e035ad52f8683462e3468c8f11ed2dbded32fd306a6791f26553",
+        "docs/baseline/arch.dockerfile.txt": "8f59cad28709ed40068069e2a38a72b308044a9a2598c5cc0e8a1e68c18de905",
+        "docs/baseline/compose.yml.txt": "b2deef6aeaa339a4d0b8e257b58a8b972464a0c010c56f3814d120695dddc474",
+        "docs/baseline/integration-compose.yml.txt": "cae8a4e6a8f869918b266ebeab23fa5d5037901667fc1233752be043b732d009",
+        "docs/baseline/org.build.yml.txt": "6d21ab86591b963c12bbc5f01c59f99a958acd3c0bd813848c1fa3154102e2a5",
+        "docs/baseline/org.container.yml.txt": "90c26657fa168fc90d1cb2a4893899887381be37937f2fd07b151be3c84d397e",
+        "docs/baseline/org.helm.yml.txt": "910d990eb3f4e068c4ba59e7bee8ded1f505744bc4a594816a487be6e84f4b6b",
+        "docs/baseline/org.readme.yml.txt": "c672f50ebe38b5c3e5e19b2cbd6f7c2cf0956cdb79ad16fb0e20f544b1739407",
+        "docs/baseline/org.update.yml.txt": "9d14ece846765a1c2dc1377d20f6d6511beda14248f999deb9e7c9e38dc68ed7",
+        "docs/baseline/org.version.yml.txt": "97babf9887b91c7a92c3d03f1a8352968752da5e8a31c535cd6256699df0cd57",
+        "docs/baseline/run.yml.txt": "755d355fcddec0f586b03a7b48f0c36e6fe7e14545f8db5e0854887c6c480932",
+        "docs/baseline/tags.yml.txt": "580728880eb0f540768a56601190658fb6c43591f4fdce927e8fa9944b303456",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "licenses/upstream": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "NOTICE": "96655af883ad5d5b1af019d05ecba076ca9918b580d25c53bb34c542b0f2ce1e",
+        "PROVENANCE.md": "eca0d80362fb74053194adca5359850471bbb55b52943b3b0c5be1af7a349c56",
+        "README.md": "0c0bf9c04f1b2179dd81f1a5ac08a06e07dc56435cb16b266d5f97179b68bf33",
+        "tests/smoke.sh": "405624559a945665bb958a4a7031edfc6a7c69e5590e300d3607e18b66b9464b"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-adguard",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Original public-root NS health fixture remains deferred; custom full-config env and port 53 variants not exercised; GPL complete corresponding-source/build equivalence and bundled dependencies, native arm64, SBOM/scan."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-adguard/tree/880f90325ff0915c44ad7bebeb5a5bb6e7841afb",
+      "recipe_license": "MIT",
+      "official_release_assets": {
+        "amd64": {
+          "filename": "AdGuardHome_linux_amd64.tar.gz",
+          "sha256": "a0c599480f511178abec1fe1c05a7a7656a9772611618f1968243bd62ccabd2e"
+        },
+        "arm64": {
+          "filename": "AdGuardHome_linux_arm64.tar.gz",
+          "sha256": "87ccc0d235f4d6b1746ca173d4df9e6badda0a03ff91c499c4bf6d2df78cee45"
+        }
+      },
+      "runtime_evidence": {
+        "amd64": "PASS: rootless secure initialization requiring supplied bcrypt hash, missing hash refused, authenticated status and DNS rewrite API, actual UDP query answer persisted after restart.",
+        "arm64": "not executed; Kiri native amd64 only"
+      }
+    },
+    {
+      "slug": "pocket-id",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "local-amd64-limited-pass",
+      "release_state": "blocked",
+      "upstream_version": "3.5.0",
+      "official_source": "https://github.com/pocket-id/pocket-id",
+      "source_revision": "0721bf9a2b3787dad819a307f466d6dd4bc1b00f",
+      "source_archive_sha256": "c46a37bfa530f876909b3b6f92c069bbd8a66872299061d429c60297b44258b3",
+      "tested_image_config": "sha256:0d076dea3fc9be19d10641120a1740a84ac07017003aa25555f75f06253e9ab2",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "BSD-2-Clause",
+      "file_sha256": {
+        ".dockerignore": "39effa8d0b184940a5fd1b63ec8999e02650449ace8096b99454db7fa9175ebf",
+        "arch.dockerfile": "8ee139afaedcb6847f5a324b103aae8da198a40328c8931281b338a44bd369df",
+        "build/health.go": "2d8f636961b0e035ad52f8683462e3468c8f11ed2dbded32fd306a6791f26553",
+        "docs/baseline/arch.dockerfile.txt": "a5101807ef86270f8fe9060a7778254021c5cc57705ef7f26bd7c26c88dcd3a8",
+        "docs/baseline/compose.yml.txt": "546e0c7640ab630d8c5c007f70d7a814b8f6d470d91fa54d84d319a98a22cb99",
+        "docs/baseline/org.build.yml.txt": "85f683e0f811ff017297922631b33e721325f16f350a2dd5ca31bc6ddd5ff805",
+        "docs/baseline/org.container.yml.txt": "889e8cfb733b8b232e6cc4faf7169c22cd4cbdbfa6ce5891b06adfef13557ef8",
+        "docs/baseline/org.readme.yml.txt": "8f5cbb36121a85d3f36344ae4f2b2561f46deaa09f5f4397a0e3a58190717830",
+        "docs/baseline/org.update.yml.txt": "0a7767bb53f67b964f4476ea8f8ab4668d88ff42699a293b50bc83b1d6ca792d",
+        "docs/baseline/org.version.yml.txt": "2efea55f256599f5e488597cdac38ae7839cf08293c792e2eb715714142e2d6e",
+        "docs/baseline/run.yml.txt": "9d433730f7b34d49cb65fa261d391a19dbb3584c2de0f0621d896ddd7f20c6e7",
+        "docs/baseline/tags.yml.txt": "25eaf4a38966c51e258cf9fbb4cbb80c789263bdeaa92ad4ebaec007f9e6809f",
+        "LICENSE": "bf61f6c9b57ec6f6c6c20d606ad6a103696417b2b7ab172a69802dc6a85e7829",
+        "licenses/upstream": "c4822dc23fddabd9aef6cd1b1e5dfe307cbc36dc0f1d662e82d58ebc886d9d0f",
+        "NOTICE": "bb307b3fb3c15804c9c7015addb606932ef65f165f59a046fd667af6b5162169",
+        "PROVENANCE.md": "bce8a161e11f3f4f0f4063f170b09a311c0ff55a006d1bbbb035095a1c24320a",
+        "README.md": "df8a35e7f262feaae2963c03b022eca4502162bb7a8e81f8802d12779bc45b3d",
+        "tests/smoke.sh": "cb6a3f1d5bbd238bc71759f8d9511afa4e2ab81978b9082418bea3c9ea33daef"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-pocket-id",
+      "publication_approved": false,
+      "release_gates": [
+        "name collision preflight, no external publication authorized",
+        "Full passkey enrollment, token issuance, PostgreSQL/multi-replica auth NOT executed; security-sensitive IDP rollout HOLD. Native arm64, bundled licenses, SBOM/scan."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-pocket-id/tree/e1802a4a38bc6380daf02f6f82f07cf867f1c120",
+      "recipe_license": "MIT",
+      "official_release_assets": {
+        "amd64": {
+          "filename": "pocket-id_linux_amd64",
+          "sha256": "dc4663edb8b1978b8a3fabc4b2fc9b0ad0e92018dd38535731960a12dd94d126"
+        },
+        "arm64": {
+          "filename": "pocket-id_linux_arm64",
+          "sha256": "7464690c68d406ecc716f5d9706685a0977e5a3e3e06fbf54d454d8af2cbfddc"
+        }
+      },
+      "runtime_evidence": {
+        "amd64": "LIMITED PASS: exact v3.5 startup with read-only root, SQLite migration, OIDC discovery and health, persisted restart.",
+        "arm64": "not executed; Kiri native amd64 only"
+      }
+    },
+    {
+      "slug": "rclone",
+      "variant": "default",
+      "kind": "blocked-source",
+      "status": "held-not-built",
+      "release_state": "blocked",
+      "upstream_version": "1.76.1",
+      "official_source": "https://github.com/rclone/rclone",
+      "source_revision": "90b51bb9bccc1df9ab0edb9524b30345315ab00b",
+      "source_archive_sha256": null,
+      "tested_image_config": null,
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [],
+      "license_signal": "MIT",
+      "file_sha256": {},
+      "recipe_repository": "hhftechnology/hhf-image-rclone",
+      "publication_approved": false,
+      "release_gates": [
+        "Original FUSE/mount and privileged device requirements not validated; do not substitute copy-only runtime"
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-rclone/tree/392b840bdc2d083e5d2c57981f5337be6b368227",
+      "recipe_license": null
+    },
+    {
+      "slug": "lego",
+      "variant": "default",
+      "kind": "blocked-source",
+      "status": "held-not-built",
+      "release_state": "blocked",
+      "upstream_version": "5.10.3",
+      "official_source": "https://github.com/go-acme/lego",
+      "source_revision": "5a36ab2498a81306e1b71e893fe0123c6216dccc",
+      "source_archive_sha256": null,
+      "tested_image_config": null,
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [],
+      "license_signal": "MIT",
+      "file_sha256": {},
+      "recipe_repository": "hhftechnology/hhf-image-lego",
+      "publication_approved": false,
+      "release_gates": [
+        "Original scheduled renewal, cleanup, Traefik certificate mapping and ACME account test require disposable ACME server and safe lifecycle regression. Not tested."
+      ],
+      "recipe_baseline": "https://github.com/11notes/docker-lego/tree/2e64319f8dfdd009bb48a3d4fb29cdff62dcbcc9",
+      "recipe_license": null
+    },
+    {
+      "slug": "gerbil",
+      "variant": "default",
+      "kind": "source-built",
+      "status": "local-amd64-source-build-and-partial-group-pass",
+      "release_state": "blocked",
+      "upstream_version": "1.6.1",
+      "official_source": "https://github.com/fosrl/gerbil",
+      "source_revision": "fb78e44b5342143ff68b3c89b04fc7785dadd9f1",
+      "source_archive_sha256": "fe45002779ae68da803d955ef3078d4461bba1241133064c1b7ec196ab258ea9",
+      "tested_image_config": "sha256:8fb39bc0c19958a5f224804649dffc8e3ca9a63e04e18cd0a7a20e7a3ad89834",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
+      "file_sha256": {
+        "build.ps1": "2c8b51474195f2638bbabb74ad5456ec315495ba9a935a393463307519edb207",
+        "Dockerfile": "43a50aa2b474275d50ad33fe12fbd8b455441f774b25b75359cae886541decf0",
+        "LICENSE.upstream": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "metadata.json": "c071d3f149ab3213651917d5ea3395f95418d12760aea6e5030f88bd7e5ab503",
+        "NOTICE.md": "cfa52133f1082d1d156ef66adc47a581dd79866127e48041842b0127c28930c7",
+        "README.md": "492e96caf97b54b8a1227689994642ae0e7f203590d96df660ac0b3418d4f44d",
+        "runtime-smoke.ps1": "ff539e821f384b943ecfca5362c4362595b7b23870de7638735cd84b1dab1b7b",
+        "test.ps1": "b9e2dc1db8f843948568997d74a56d4e9b7a327c23d06230d2a71f1ea5964c81"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-gerbil",
+      "publication_approved": false,
+      "release_gates": [
+        "Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.",
+        "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
+        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+      ],
+      "official_reference_index": "sha256:03f61662b13d711e2c5f54238deaafe898a718d72dcec38cf0041ad4b932d9d2",
+      "compiled_binary_sha256": "3c1e9913d8a004c37792e04f7186da4fdc58ceb463f806974fc2aa9fd43d4810",
+      "group_reference_partial": "PASS: auth setup, enrolled peer, unauthenticated protected route HTTP401"
+    },
+    {
+      "slug": "newt",
+      "variant": "default",
+      "kind": "source-built",
+      "status": "local-amd64-source-build-and-partial-group-pass",
+      "release_state": "blocked",
+      "upstream_version": "1.23.0",
+      "official_source": "https://github.com/fosrl/newt",
+      "source_revision": "ae14b88b87b9be0dcde5520f8a68bf3caaf009fa",
+      "source_archive_sha256": "757a57d93ecd677fb00bece06185f1560a7cd854730cb7af8fc139dc8e1a9b9c",
+      "tested_image_config": "sha256:0ab2cabf145eff7c3eac6e13fc8c490e226734dee15ffac7e59f8261ad91dfb4",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
+      "file_sha256": {
+        "build.ps1": "2c8b51474195f2638bbabb74ad5456ec315495ba9a935a393463307519edb207",
+        "Dockerfile": "eef7d3cbede469077de1223fcdd23e084e2730aa2fc295fa28db4c14bad8de9c",
+        "LICENSE.upstream": "6f1e622c82a380075843bb084a7ec3b1f1d12a4a02526d75e78b0924a860aa75",
+        "metadata.json": "529445fc651f15748907402aa18b08015dddeb1992b43164c05875f6f48a676c",
+        "NOTICE.md": "8895d8e6ce6c6031b56164760a82a9a390890fe444535ee2d32724e9677538a9",
+        "README.md": "a3755887f7d41b6edca60880a58f0b59391402cab5690f0f4c680e0fb425b8a3",
+        "test.ps1": "b9e2dc1db8f843948568997d74a56d4e9b7a327c23d06230d2a71f1ea5964c81"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-newt",
+      "publication_approved": false,
+      "release_gates": [
+        "Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.",
+        "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
+        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+      ],
+      "official_reference_index": "sha256:15e689ad40b9cfea2794430303805b6019ffe946e8be836945b5adb5082dbc56",
+      "compiled_binary_sha256": "5ee77928d1e263ca3e64312384b124a636974fb1e5020cbfc11fa425a8248280",
+      "group_reference_partial": "PASS: auth setup, enrolled peer, unauthenticated protected route HTTP401"
+    },
+    {
+      "slug": "pangolin",
+      "variant": "default",
+      "kind": "blocked-source",
+      "status": "held-not-built",
+      "release_state": "blocked",
+      "upstream_version": "1.29.1",
+      "official_source": "https://github.com/fosrl/pangolin",
+      "source_revision": "6d4671745a969d28d266f0430afdc86abd6db2e2",
+      "source_archive_sha256": null,
+      "tested_image_config": null,
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [],
+      "license_signal": "Mixed file-level AGPL-3/Fossorial Commercial",
+      "file_sha256": {
+        "metadata.json": "353bfdcc96fc1ee88634235abfbaa75eb3f891524fc62a4357bb95e9b923ee11",
+        "NOTICE.md": "6f4d86151e028444167499dfb011228b7cf736a3e6f7b8c6035cf81a869765e7",
+        "README.md": "b44acc1a68eaa2465d569917deb4465bac72c7742079c9f202d4d1f0fb6c3e77"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-pangolin",
+      "publication_approved": false,
+      "release_gates": [
+        "399 server/private entries, exact source/package closure not yet audited; upstream only package-lock/npm ci/prune/start. No equivalent pinned pnpm lock/test, no source/binary copied.",
+        "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
+        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+      ],
+      "official_reference_index": "sha256:4e6e293a9a55f7822c382268e0fec41a0ded844dd80be52f152734a7c2845cfd"
+    },
+    {
+      "slug": "pangolin-cli",
+      "variant": "default",
+      "kind": "blocked-source",
+      "status": "held-not-built",
+      "release_state": "blocked",
+      "upstream_version": "0.25.0",
+      "official_source": "https://github.com/fosrl/cli",
+      "source_revision": "96c93f88ee9896334d9c4a7235ec9cf6fefbe7dd",
+      "source_archive_sha256": null,
+      "tested_image_config": null,
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [],
+      "license_signal": "Mixed file-level AGPL/Fossorial Commercial",
+      "file_sha256": {
+        "metadata.json": "843f9b06d7fd5694d876ba20ffdbaf1cb69983d1a065e9fa52828b5f0de8f7f2",
+        "NOTICE.md": "6f4d86151e028444167499dfb011228b7cf736a3e6f7b8c6035cf81a869765e7",
+        "README.md": "fea62b99cde40f609e0e6454d2eb9288370bc1f0ed2080ea440bb7f883b00456"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-pangolin-cli",
+      "publication_approved": false,
+      "release_gates": [
+        "300 exact tree entries, no separate private directory, file-level commercial exclusions and transitive Newt/Olm closure not established. No code/assets copied or built.",
+        "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
+        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+      ],
+      "official_reference_index": "sha256:8da0af310c59cae3d0d21fc2727e62c431ec30b75a0ae1ef68e7576fe587c562"
     }
   ]
 }
