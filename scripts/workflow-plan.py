@@ -15,7 +15,7 @@ FIELDS = {"id", "repository", "sha", "source_commit", "source_sha256", "context"
 SLUG = r"[a-z0-9][a-z0-9-]{0,80}"
 SHA = r"[a-f0-9]{40}"
 FOUNDATION_ARGS = {"BASE_IMAGE", "GO_IMAGE", "NODE_IMAGE"}
-IMAGE_DIGEST = r"(?:ghcr\.io/hhftechnology/[a-z0-9-]+|docker\.io/(?:hhftechnology/[a-z0-9-]+|library/[a-z0-9-]+))(?:\:[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}"
+IMAGE_DIGEST = r"docker\.io/library/[a-z0-9-]+(?:\:[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}"
 
 def need(condition, message):
     if not condition:
@@ -62,7 +62,7 @@ def read_plan(path=CATALOG):
         for name, value in args.items():
             need(isinstance(value, str) and len(value) <= 512 and all(32 <= ord(c) <= 126 for c in value), "invalid build argument value")
             if name in FOUNDATION_ARGS:
-                need(re.fullmatch(IMAGE_DIGEST, value), "foundation build argument must use an explicit allowed digest")
+                need(re.fullmatch(IMAGE_DIGEST, value), "foundation requires an explicitly reviewed official-library digest; HHF dependency receipt verification unavailable")
             else:
                 need(re.fullmatch(r"APP_[A-Z0-9_]{1,90}", name), "invalid build argument name")
         result[target] = entry
@@ -78,7 +78,12 @@ def check_catalog_entry(entry, catalog_plan):
          and catalog_plan.get("changed") == [entry["id"]], "invalid authoritative planner response")
     selected = [node for node in catalog_plan["targets"] if node["id"] == entry["id"]]
     need(len(selected) == 1, "authoritative catalog target unavailable")
+    # Hosted builds cannot yet authenticate a released HHF dependency or
+    # trusted predecessor OCI context. Do not infer prerequisite approval
+    # from a digest string in a build argument (or its omission).
     catalog_target = selected[0]
+    need(len(catalog_plan["targets"]) == 1 and not catalog_target.get("dependencies"),
+         "hosted dependency receipt verification unavailable; use isolated verified OCI pilot context")
     need(catalog_target["recipe_commit"] == entry["sha"]
          and catalog_target["recipe_repository"] == entry["repository"]
          and catalog_target["source_commit"] == entry["source_commit"]

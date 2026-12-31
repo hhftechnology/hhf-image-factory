@@ -1,0 +1,75 @@
+name: Review official upstream metadata
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'poll.go'
+      - 'poll_test.go'
+      - 'main.go'
+      - 'catalog/poll-policy.json'
+      - 'catalog/catalog.json'
+      - 'catalog.go'
+      - 'go.mod'
+      - '.github/workflows/poll.yml'
+permissions:
+  contents: read
+concurrency:
+  group: metadata-poll-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go run . poll --catalog catalog/catalog.json --policy catalog/poll-policy.json --validate-only
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color=false .github/workflows/poll.yml
+  poll:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Poll explicit approved metadata sources (no credentials)
+        run: |
+          go build -o "$RUNNER_TEMP/factory" .
+          "$RUNNER_TEMP/factory" poll --catalog catalog/catalog.json --policy catalog/poll-policy.json > "$RUNNER_TEMP/upstream-proposals.json"
+          test -s "$RUNNER_TEMP/upstream-proposals.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: upstream-proposals
+          path: ${{ runner.temp }}/upstream-proposals.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Surface review holds after preserving the report
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "upstream-proposals.json").read_text())
+          if report["publishable"] is not False or report["dry_run"] is not True:
+              raise SystemExit("Invalid poll report")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Official source metadata review\n")
+              for record in report["results"]:
+                  summary.write(f'- **{record["target"]}**: {record["status"]}\n')
+          if any(record["status"] == "hold" for record in report["results"]):
+              raise SystemExit("One or more sources need review; check the uploaded report.")
+          PY

@@ -64,18 +64,24 @@ class PlanTests(unittest.TestCase):
             bad["targets"][0][key] = val
             with self.assertRaises(ValueError):
                 plan.check_catalog_entry(self.entry, bad)
+        with_dependency=copy.deepcopy(catalog)
+        with_dependency["targets"].append({**catalog_target,"id":"go/default"})
+        with self.assertRaises(ValueError):
+            plan.check_catalog_entry(self.entry,with_dependency)
         empty = copy.deepcopy(catalog)
         empty["targets"] = []
         with self.assertRaises(ValueError):
             plan.check_catalog_entry(self.entry, empty)
 
     def test_foundation_images_require_allowed_immutable_digest(self):
-        for image in ("ghcr.io/hhftechnology/go@sha256:"+"c"*64,
-                      "docker.io/library/golang:1.27.5@sha256:"+"d"*64):
+        for image in ("docker.io/library/golang:1.27.5@sha256:"+"d"*64,):
             entry = copy.deepcopy(self.entry)
             entry["build_args"]["GO_IMAGE"] = image
             plan.read_plan(self.file([entry]))
         for image in ("ghcr.io/hhftechnology/go:latest",
+                      "ghcr.io/hhftechnology/go@sha256:"+"c"*64,
+                      "ghcr.io/hhftechnology/unrelated@sha256:"+"c"*64,
+                      "docker.io/hhftechnology/go@sha256:"+"c"*64,
                       "docker.io/unreviewed-provider/go@sha256:"+"c"*64,
                       "ghcr.io/other/go@sha256:"+"d"*64,
                       "docker.io/library/golang@sha256:short"):
@@ -99,16 +105,16 @@ class PlanTests(unittest.TestCase):
                 plan.locate(root, "tests/missing.sh")
 
     def test_actions_are_pinned_and_no_publish_capability(self):
-        for file in (ROOT/".github/workflows").glob("*.yml"):
-            if file.name not in ("build-candidate.yml", "validate-workflows.yml"):
-                continue
+        files = sorted((ROOT/".github/workflows").glob("*.y*ml"))
+        self.assertTrue({"build-candidate.yml", "validate-workflows.yml", "poll.yml", "promote.yml", "rescan.yml", "native-pilot.yml"}.issubset({file.name for file in files}))
+        for file in files:
             content = file.read_text(encoding="utf-8")
             for ref in re.findall(r"uses:\s*(\S+)", content):
                 self.assertRegex(ref, r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[a-f0-9]{40}$")
             for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
                               r"\bpackages:\s*write", r"\bid-token:\s*write",
                               r"docker\s+(push|login)", r"\bgit\s+push", r"\bnpm\s", r"\bnpx\s",
-                              r"pull_request_target"):
+                              r"pull_request_target", r"(?m)^\s+[a-z-]+:\s*write\s*(?:#.*)?$"):
                 self.assertNotRegex(content, forbidden)
 
 if __name__ == "__main__":

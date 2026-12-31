@@ -312,8 +312,26 @@ def dependency_context(layout, target, recipe_sha, index_digest, platform):
     need(labels.get("org.opencontainers.image.revision")==recipe_sha
          and labels.get("org.opencontainers.image.source")=="https://github.com/hhftechnology/hhf-image-"+target.split("/")[0],
          "dependency recipe identity differs")
-    for layer in manifest["layers"]:
-        checked_blob(layer)
+    # The config digest alone does not prove actual layer bytes. Recompute
+    # every uncompressed diffID whenever verifying an OCI dependency or old
+    # mock alias; merely rehashing a changed compressed blob must not pass.
+    rootfs=config.get("rootfs",{})
+    diffids=rootfs.get("diff_ids")
+    layers=manifest["layers"]
+    need(rootfs.get("type")=="layers" and isinstance(layers,list) and
+         isinstance(diffids,list) and 0<len(layers)==len(diffids)<=128,
+         "dependency layer config mismatch")
+    for layer, expected_diffid in zip(layers,diffids):
+        need(isinstance(expected_diffid,str) and re.fullmatch(DIGEST,expected_diffid),
+             "invalid dependency layer diffID")
+        raw_path=checked_blob(layer)
+        media=layer.get("mediaType")
+        need(media in {OCI+"layer.v1.tar+gzip", OCI+"layer.v1.tar"},
+             "unsupported dependency layer media type")
+        opener=gzip.open if media.endswith("+gzip") else open
+        with opener(raw_path,"rb") as stream:
+            actual,_=bounded_hash(stream,MAX_LAYER)
+        need(actual==expected_diffid,"dependency layer bytes differ from tested config")
     return "oci-layout://"+layout.resolve().as_posix()+"@"+found[0]["digest"]
 
 def main():
