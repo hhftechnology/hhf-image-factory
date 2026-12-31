@@ -29,3 +29,21 @@ Each attempt writes a distinct local receipt. Reconcile by rerunning the identic
 ## Scope and proof
 
 The local tests simulate authentic service metadata/ZIP streams, valid existing synthetic evidence and fresh scanner responses; they exercise the same verification and mock state machine, not the live GitHub transport, actual native hosted jobs, real registry or real signatures. The hosted workflow uses real GitHub REST and pinned scanners once a target is enabled. A production publication, IAM grant, secret, GitHub protected environment change, or keyless signing requires owner approval at that point. All workflow permissions remain read-only. Test the actual on-platform artifact metadata and storage redirect shape before calling hosted verification operationally proven; on disagreement fail closed. No runtime 11notes dependencies or new language packages were added.
+
+### Independent archive binding and mock alias ownership
+
+The independent verifier reconstructs canonical OCI descriptors from the
+checksum-bound original Docker archives and compares the resulting receipt
+and index against the provided layout. Matching rehashed compressed blobs
+alone is insufficient: every layer is also checked against the tested
+config's uncompressed rootfs diffID during OCI dependency/readback checks.
+Temporary canonical conversion may require additional disk; insufficient
+space is a HOLD, never a bypass.
+
+Local mock immutable readback includes tag kind. A prior alias must contain
+a nonempty exact index platform set and belong to the same target. Failed
+CAS after observing changed state is ambiguous, so the mock leaves that
+actor's state and reports manual reconciliation; only confirmed writes from
+the locked attempt can be compensated. Production requires a real atomic
+CAS/ownership or generation receipt, signature verification and an
+independent registry readback. Digest equality alone is not write ownership.

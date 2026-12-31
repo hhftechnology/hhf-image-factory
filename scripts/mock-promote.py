@@ -50,65 +50,74 @@ def reconcile(backends, release, layout, entry, apply):
     summary={"schema":1,"publishable":False,"request":release,"status":"planned",
              "immutable_verified":[],"alias_updates":[],"rollback":[]}
     performed=[]
+    uncertain=False
     try:
         hold(tuple(x.name for x in backends)==tuple(release["registries"]),"registry identity differs")
         # Auth/namespace proof and both collision checks happen before writes.
         for backend in backends:
             backend.preflight()
-            found=backend.read(tag)
+            found=backend.read(tag,"immutable")
             hold(found is None or found==digest,f"immutable tag collision: {backend.name}")
             if found==digest:
-                backend.verify(tag,digest,entry)
+                backend.verify(tag,digest,entry,"immutable")
             for alias, previous in release["aliases"].items():
-                current=backend.read(alias)
+                current=backend.read(alias,"alias")
                 hold(current==previous or current==digest,f"alias drift: {backend.name}/{alias}")
                 if current is not None:
-                    backend.verify(alias,current,entry if current==digest else None)
+                    backend.verify(alias,current,entry if current==digest else None,"alias",release["target"])
         if not apply:
             return summary
         for backend in backends:
-            existing=backend.read(tag)
+            existing=backend.read(tag,"immutable")
             if existing is None:
                 backend.immutable_create(tag,digest,layout,entry)
             else:
                 hold(existing==digest,f"immutable tag collision: {backend.name}")
-            backend.verify(tag,digest,entry)
+            backend.verify(tag,digest,entry,"immutable")
             summary["immutable_verified"].append(backend.name)
         # Re-read both after primary and mirror, independent of acknowledgments.
         for backend in backends:
-            backend.verify(tag,digest,entry)
+            backend.verify(tag,digest,entry,"immutable")
         # Alias CAS is strictly after both complete. Mid-stage failure is not atomic across registries.
         for alias, previous in release["aliases"].items():
             for backend in backends:
-                current=backend.read(alias)
+                current=backend.read(alias,"alias")
                 if current==digest:
-                    backend.verify(alias,digest,entry)
+                    backend.verify(alias,digest,entry,"alias",release["target"])
                     continue
                 hold(current==previous,f"alias drift: {backend.name}/{alias}")
-                # If CAS fails after applying, record it before read-back/exception handling.
+                # Record ownership only after a successful CAS. A failed CAS with
+                # changed state is ambiguous; do not compensate another actor.
+                try:
+                    backend.alias_cas(alias,previous,digest)
+                except (Hold, ValueError, OSError):
+                    try:
+                        uncertain = backend.read(alias,"alias") != previous
+                    except (Hold, ValueError, OSError):
+                        uncertain = True
+                    raise
                 performed.append((backend,alias,previous))
-                backend.alias_cas(alias,previous,digest)
-                backend.verify(alias,digest,entry)
+                backend.verify(alias,digest,entry,"alias",release["target"])
                 summary["alias_updates"].append({"registry":backend.name,"alias":alias,"from":previous,"to":digest})
         for backend in backends:
             for alias in release["aliases"]:
-                backend.verify(alias,digest,entry)
+                backend.verify(alias,digest,entry,"alias",release["target"])
         summary["status"]="verified-mock"
     except (Hold, ValueError, OSError) as error:
-        summary["status"]="hold"
+        summary["status"]="hold-partial-alias-manual-reconcile" if uncertain else "hold"
         summary["error"]=str(error)
         # Compensate only a write from this attempt, conditional on unchanged desired digest.
         for backend,alias,previous in reversed(performed):
             try:
-                current=backend.read(alias)
+                current=backend.read(alias,"alias")
                 if current==digest:
                     backend.alias_cas(alias,digest,previous)
                 elif current!=previous:
                     raise Hold("alias changed concurrently")
                 if previous is not None:
-                    backend.verify(alias,previous,None)
+                    backend.verify(alias,previous,None,"alias",release["target"])
                 else:
-                    hold(backend.read(alias) is None,"alias rollback did not remove newly created mock alias")
+                    hold(backend.read(alias,"alias") is None,"alias rollback did not remove newly created mock alias")
                 summary["rollback"].append({"registry":backend.name,"alias":alias,"restored":previous})
             except (Hold, ValueError, OSError) as rollback_error:
                 summary["status"]="hold-partial-alias-manual-reconcile"
@@ -139,30 +148,51 @@ class DiskRegistry:
             handle.write(promotion.json_bytes(state)+b"\n")
         temp.replace(self.state_path)
 
-    def read(self,tag):
+    def read(self,tag,expected_kind=None):
         # Missing tag is unambiguous only because the local mock state is authenticated by its marker/lock.
         value=self.state()["tags"].get(tag)
         hold(value is None or (isinstance(value,dict) and value.get("kind") in {"immutable","alias"}
              and re.fullmatch(promotion.DIGEST,value.get("digest",""))),f"ambiguous tag response: {self.name}")
+        hold(value is None or expected_kind is None or value["kind"] == expected_kind,
+             f"tag kind differs: {self.name}/{tag}")
         return None if value is None else value["digest"]
 
     def object_path(self,digest):
         hold(re.fullmatch(promotion.DIGEST,digest),"invalid object digest")
         return self.root/"objects"/digest[7:]
 
-    def verify(self,tag,digest,entry):
-        hold(self.read(tag)==digest,f"registry readback digest differs: {self.name}/{tag}")
-        self.verify_object(digest,entry)
+    def verify(self,tag,digest,entry,kind=None,prior_target=None):
+        hold(self.read(tag,kind)==digest,f"registry readback digest differs: {self.name}/{tag}")
+        self.verify_object(digest,entry,prior_target)
 
-    def verify_object(self,digest,entry):
+    def verify_object(self,digest,entry,prior_target=None):
         path=self.object_path(digest)
         receipt=promotion.read_json(path/"promotion-receipt.json")
         hold("sha256:"+promotion.file_hash(path/"index.json")==digest
              and receipt.get("index_sha256")==digest and receipt.get("publishable") is False,
              f"registry index readback differs: {self.name}")
+        target = receipt.get("target")
+        recipe = receipt.get("recipe_commit")
+        rows = receipt.get("platforms")
+        hold(receipt.get("schema")==1 and isinstance(target,str)
+             and re.fullmatch(plan.SLUG + "/" + plan.SLUG,target)
+             and isinstance(recipe,str) and re.fullmatch(plan.SHA,recipe)
+             and isinstance(rows,list) and 0<len(rows)<=len(plan.RUNNERS),
+             "registry receipt lacks exact target, recipe or platform identity")
+        platforms = [r["platform"] for r in rows]
+        hold(len(set(platforms))==len(platforms) and all(p in plan.RUNNERS for p in platforms),
+             "registry receipt has invalid or duplicate platform")
+        index=promotion.read_json(path/"index.json")
+        index_platforms=[]
+        for descriptor in index["manifests"]:
+            p=descriptor["platform"]
+            index_platforms.append(p["os"]+"/"+p["architecture"]+("/"+p["variant"] if "variant" in p else ""))
+        hold(sorted(index_platforms)==sorted(platforms),"registry index/receipt platform set differs")
+        if prior_target is not None:
+            hold(target==prior_target,"prior alias belongs to another target")
         if entry is not None:
-            hold(receipt.get("target")==entry["id"] and receipt.get("recipe_commit")==entry["sha"]
-                 and sorted(r["platform"] for r in receipt["platforms"])==sorted(entry["platforms"]),
+            hold(target==entry["id"] and recipe==entry["sha"]
+                 and sorted(platforms)==sorted(entry["platforms"]),
                  "registry platform or identity differs")
         # Verify exact manifests, configs and layer bytes even when reusing an older verified alias.
         for row in receipt["platforms"]:
@@ -200,7 +230,7 @@ class DiskRegistry:
         # State changes only after complete object copy/readback; immutable tags never replaced.
         state["tags"][tag]={"kind":"immutable","digest":digest}
         self.save(state)
-        self.verify(tag,digest,entry)
+        self.verify(tag,digest,entry,"immutable")
 
     def alias_cas(self,alias,expected,value):
         state=self.state()

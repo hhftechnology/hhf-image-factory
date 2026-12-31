@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,6 +59,13 @@ def validate_bundle(bundle, entry, now):
         need(len(r) == 1 and r[0]["tested_config"] == candidate["image_id"]
              and r[0]["evidence_sha256"] == checks, "OCI receipt differs from exact tested evidence")
     need(sorted(x["platform"] for x in oci["platforms"]) == expected, "OCI platform set differs")
+    # Do not trust mutually rehashed layout/receipt files as proof of what was
+    # tested. Derive the canonical OCI index and every manifest directly from
+    # the original checksum-bound archives, independently of the supplied layout.
+    with tempfile.TemporaryDirectory(prefix="hhf-oci-verify-", dir=bundle.parent) as scratch:
+        rebuilt = promotion.assemble(entry, bundle/"evidence", Path(scratch)/"canonical", now)
+        need(rebuilt == oci and rebuilt["index_sha256"] == receipt["index_sha256"],
+             "OCI layout differs from canonical assembly of tested archives")
     return receipt
 
 def command(binary, arguments, output, env):

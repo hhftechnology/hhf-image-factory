@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import gzip
 import importlib.util
 import io
 import json
@@ -237,6 +238,75 @@ class HostedTests(unittest.TestCase):
         self.assertEqual(hosted.storage_url("https://a.blob.core.windows.net/path?signature=opaque"),
                          "https://a.blob.core.windows.net/path?signature=opaque")
 
+
+    def test_rehashed_oci_layer_cannot_pass_independent_archive_binding(self):
+        self.fetch()
+        bundle = self.root / "hosted"
+        layout = bundle / "oci"
+        blobs = layout / "blobs/sha256"
+        index = promotion.read_json(layout / "index.json")
+        old_descriptor = index["manifests"][0]
+        manifest = promotion.read_json(blobs / old_descriptor["digest"][7:])
+        old_layer = (blobs / manifest["layers"][0]["digest"][7:]).read_bytes()
+        # Same uncompressed content/diffID, but a different exact compressed
+        # blob and thus different canonical OCI descriptors.
+        changed_bytes = gzip.compress(gzip.decompress(old_layer), mtime=123)
+        self.assertNotEqual(changed_bytes,old_layer)
+        changed_hash = hashlib.sha256(changed_bytes).hexdigest()
+        (blobs / changed_hash).write_bytes(changed_bytes)
+        manifest["layers"][0]["digest"] = "sha256:" + changed_hash
+        manifest["layers"][0]["size"] = len(changed_bytes)
+        manifest_bytes = promotion.json_bytes(manifest)
+        manifest_hash = hashlib.sha256(manifest_bytes).hexdigest()
+        (blobs / manifest_hash).write_bytes(manifest_bytes)
+        old_descriptor["digest"] = "sha256:" + manifest_hash
+        old_descriptor["size"] = len(manifest_bytes)
+        index_bytes = promotion.json_bytes(index)
+        (layout / "index.json").write_bytes(index_bytes)
+        index_digest = "sha256:" + hashlib.sha256(index_bytes).hexdigest()
+        oci = promotion.read_json(layout / "promotion-receipt.json")
+        oci["index_sha256"] = index_digest
+        oci["platforms"][0]["manifest"] = old_descriptor["digest"]
+        (layout / "promotion-receipt.json").write_bytes(promotion.json_bytes(oci))
+        hosted_receipt = promotion.read_json(bundle / "hosted-receipt.json")
+        hosted_receipt["index_sha256"] = index_digest
+        (bundle / "hosted-receipt.json").write_bytes(promotion.json_bytes(hosted_receipt))
+        # Tested archive, config, scanner reports and evidence checksums remain unchanged.
+        with self.assertRaises(ValueError):
+            rescan.validate_bundle(bundle, self.entry, self.api.now)
+
+    def test_mock_existing_alias_cannot_satisfy_immutable_tag(self):
+        receipt = self.fetch()
+        bundle = self.root / "hosted"
+        release = mock.request(self.entry, receipt, "1.0.0-hhf.1", {})
+        root = self.root / "mock-alias-kind"
+        mock.initialize(root, release)
+        self.assertEqual(mock.run_mock(root,release,bundle/"oci",self.entry,True)["status"],"verified-mock")
+        state_path = root/"ghcr.io/state.json"
+        state = promotion.read_json(state_path)
+        state["tags"][release["tag"]]["kind"] = "alias"
+        state_path.write_bytes(promotion.json_bytes(state))
+        report = mock.run_mock(root,release,bundle/"oci",self.entry,True)
+        self.assertEqual(report["status"],"hold")
+
+    def test_mock_prior_alias_receipt_cannot_hide_empty_platforms(self):
+        receipt = self.fetch()
+        bundle = self.root / "hosted"
+        release = mock.request(self.entry, receipt, "1.0.0-hhf.1", {"stable":None})
+        root = self.root / "mock-prior"
+        mock.initialize(root,release)
+        self.assertEqual(mock.run_mock(root,release,bundle/"oci",self.entry,True)["status"],"verified-mock")
+        # Mark as older digest in the next release's request; verify prior object directly.
+        backend = mock.DiskRegistry(root/"ghcr.io",release["registries"][0])
+        prior_path = backend.object_path(receipt["index_sha256"])/"promotion-receipt.json"
+        prior = promotion.read_json(prior_path)
+        with self.assertRaises(ValueError):
+            backend.verify_object(receipt["index_sha256"],None,"unrelated/default")
+        prior["platforms"] = []
+        prior_path.write_bytes(promotion.json_bytes(prior))
+        with self.assertRaises(ValueError):
+            backend.verify_object(receipt["index_sha256"],None)
+
 class MemoryRegistry:
     def __init__(self,name,events,digest):
         self.name=name; self.events=events; self.digest=digest
@@ -244,8 +314,8 @@ class MemoryRegistry:
         self.fail=None
     def preflight(self):
         if self.fail=="auth": raise mock.Hold("ambiguous 404 or denied authentication")
-    def read(self,tag): return self.tags.get(tag)
-    def verify(self,tag,digest,entry):
+    def read(self,tag,expected_kind=None): return self.tags.get(tag)
+    def verify(self,tag,digest,entry,kind=None,prior_target=None):
         if self.fail=="readback" and tag!="stable": raise mock.Hold("digest rewrite")
         mock.hold(self.tags.get(tag)==digest,"wrong digest")
     def immutable_create(self,tag,digest,layout,entry):
@@ -301,3 +371,17 @@ class RegistryFaultTests(unittest.TestCase):
         result=self.apply()
         self.assertEqual(result["status"],"hold-partial-alias-manual-reconcile")
         self.assertEqual(self.primary.tags["stable"],self.digest)
+
+    def test_failed_cas_cannot_rollback_concurrent_actor(self):
+        original = self.mirror.alias_cas
+        def competing(alias, expected, value):
+            if value == self.digest:
+                # Another actor installed the same desired digest but our CAS failed.
+                self.mirror.tags[alias] = value
+                raise mock.Hold("CAS lost to another actor")
+            return original(alias,expected,value)
+        self.mirror.alias_cas = competing
+        result = self.apply()
+        self.assertEqual(result["status"],"hold-partial-alias-manual-reconcile")
+        self.assertEqual(self.primary.tags["stable"],self.previous)
+        self.assertEqual(self.mirror.tags["stable"],self.digest)
