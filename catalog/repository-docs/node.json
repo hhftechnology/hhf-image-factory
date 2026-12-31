@@ -26,19 +26,25 @@
       ]
     }
   ],
-  "license": "Recipe MIT; upstream Node.js combined license, pnpm MIT, musl/C++ runtime licenses and dependency notices require exact closure; see PROVENANCE.md.",
+  "license": "Recipe MIT; exact signed Node.js combined LICENSE and pnpm LICENSE are retained. Complete musl/GCC runtime exception and corresponding-source obligations, pnpm bundled dependency notices and other license obligations before publication; see PROVENANCE.md.",
   "evidence": [
     {
-      "label": "Hosted native AMD64 smoke",
-      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693/job/163859197721",
+      "label": "Native AMD64 Node PR smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-node/actions/runs/52928379074/job/163864903822",
       "status": "pass",
-      "scope": "Exact recipe facb7cc29b26438b612e36e88fe8f121db715ac9, 31 December 2026. Node and pnpm exact versions, UID/GID, crypto, missing-app refusal, main.js and package.json frozen lockfile startup passed."
+      "scope": "Exact PR head 65c7a86b867354f006620eb3d9893880111697cf, 31 December 2026. Native host/daemon/runner proof, exact local Distroless and Go foundations, Node/pnpm versions, signed-release LICENSE checksum, UID/GID, crypto, missing-app refusal and main.js and frozen-lockfile package startup passed; non-publishable. Owner merge 43928efd4bb7d748c86a55c378a3aff6ea545b1e has identical Git tree 4cff2d4c5a8e706c375f46b1778f6225ff64a342."
     },
     {
-      "label": "Hosted native ARM64 build",
-      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693/job/163859197337",
+      "label": "Native ARM64 Node PR smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-node/actions/runs/52928379074/job/163864904185",
+      "status": "pass",
+      "scope": "Exact PR head 65c7a86b867354f006620eb3d9893880111697cf, 31 December 2026. Native AArch64 host/daemon/runner and exact tested foundations; signed-release LICENSE checksum passed with absent upstream image LICENSE; all rootless startup smoke passed. Owner merge 43928efd4bb7d748c86a55c378a3aff6ea545b1e has identical Git tree 4cff2d4c5a8e706c375f46b1778f6225ff64a342. Non-publishable; merged-commit central retest pending."
+    },
+    {
+      "label": "Publication readiness",
+      "url": "https://github.com/hhftechnology/hhf-image-node/blob/43928efd4bb7d748c86a55c378a3aff6ea545b1e/PROVENANCE.md",
       "status": "hold",
-      "scope": "Exact recipe facb7cc29b26438b612e36e88fe8f121db715ac9, 31 December 2026. Failed arch.dockerfile:7: pinned official ARM64 image has no /usr/local/LICENSE; rootless runtime not reached."
+      "scope": "Native PR smoke is functional evidence, not release clearance. Fresh independent scans, complete musl/GCC corresponding-source and license obligations, pnpm bundled dependency notices, authenticated registry collision/immutability checks, signing and protected promotion are pending."
     }
   ],
   "runtime": {
@@ -84,5 +90,5 @@
   "compose": null,
   "compose_reason": "Application runtime needs a supplied program; no standalone default service.",
   "dockerignore_extra": [],
-  "recipe_commit": "facb7cc29b26438b612e36e88fe8f121db715ac9"
+  "recipe_commit": "43928efd4bb7d748c86a55c378a3aff6ea545b1e"
 }
