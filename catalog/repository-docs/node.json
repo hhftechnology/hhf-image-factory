@@ -38,13 +38,25 @@
       "label": "Native ARM64 Node PR smoke",
       "url": "https://github.com/hhftechnology/hhf-image-node/actions/runs/52928379074/job/163864904185",
       "status": "pass",
-      "scope": "Exact PR head 65c7a86b867354f006620eb3d9893880111697cf, 31 December 2026. Native AArch64 host/daemon/runner and exact tested foundations; signed-release LICENSE checksum passed with absent upstream image LICENSE; all rootless startup smoke passed. Owner merge 43928efd4bb7d748c86a55c378a3aff6ea545b1e has identical Git tree 4cff2d4c5a8e706c375f46b1778f6225ff64a342. Non-publishable; merged-commit central retest pending."
+      "scope": "Exact PR head 65c7a86b867354f006620eb3d9893880111697cf, 31 December 2026. Native AArch64 host/daemon/runner and exact tested foundations; signed-release LICENSE checksum passed with absent upstream image LICENSE; all rootless startup smoke passed. Owner merge 43928efd4bb7d748c86a55c378a3aff6ea545b1e has identical Git tree 4cff2d4c5a8e706c375f46b1778f6225ff64a342. Non-publishable; exact merged-commit central retest recorded separately."
+    },
+    {
+      "label": "Hosted native AMD64 exact merged recipe smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52938047980/job/163897026458",
+      "status": "pass",
+      "scope": "Exact owner-merged recipe 43928efd4bb7d748c86a55c378a3aff6ea545b1e on merged central head 973689a11822f05ec9457bfc6f112ca02a2d4543, 31 December 2026. Native dependency contexts, signed-release LICENSE checksum, Node/pnpm versions, rootless identity, crypto and real application startup passed. Pilot receipt SHA256 08099c0069d3aa85ded4c9d94f6a5f743e6262fd6d97ba7746a8ec7cabf578cf; smoke/log evidence only, no registry archive, scanner or release."
+    },
+    {
+      "label": "Hosted native ARM64 exact merged recipe smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52938047980/job/163897026107",
+      "status": "pass",
+      "scope": "Exact owner-merged recipe 43928efd4bb7d748c86a55c378a3aff6ea545b1e on merged central head 973689a11822f05ec9457bfc6f112ca02a2d4543, 31 December 2026. Native dependency contexts, signed-release LICENSE checksum, Node/pnpm versions, rootless identity, crypto and real application startup passed. Pilot receipt SHA256 aa8d1d86338ed056ef752ba67cc3d513b1803b9746841d1fdeab18e6146698e9; smoke/log evidence only, no registry archive, scanner or release."
     },
     {
       "label": "Publication readiness",
       "url": "https://github.com/hhftechnology/hhf-image-node/blob/43928efd4bb7d748c86a55c378a3aff6ea545b1e/PROVENANCE.md",
       "status": "hold",
-      "scope": "Native PR smoke is functional evidence, not release clearance. Fresh independent scans, complete musl/GCC corresponding-source and license obligations, pnpm bundled dependency notices, authenticated registry collision/immutability checks, signing and protected promotion are pending."
+      "scope": "Native PR and merged-commit central smokes are functional evidence only; no scanner or SBOM in those runs. Fresh independent scans, complete musl/GCC corresponding-source and license obligations, pnpm bundled dependency notices, authenticated registry collision/immutability checks, signing and protected promotion are pending."
     }
   ],
   "runtime": {
@@ -90,5 +102,12 @@
   "compose": null,
   "compose_reason": "Application runtime needs a supplied program; no standalone default service.",
   "dockerignore_extra": [],
-  "recipe_commit": "43928efd4bb7d748c86a55c378a3aff6ea545b1e"
+  "recipe_commit": "43928efd4bb7d748c86a55c378a3aff6ea545b1e",
+  "attributes_profile": "preserve-baseline-bytes",
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/node-v24.24.0-LICENSE",
+      "sha256": "sha256:0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
+    }
+  ]
 }

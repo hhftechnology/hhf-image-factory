@@ -105,6 +105,61 @@ class TestScaffold(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "attributes profile"):
                 sc.generate(meta, catalog)
 
+    def test_exact_protected_license_paths_and_byte_verification(self):
+        meta, catalog = fixture()
+        raw = b"Signed release license\r\nExact bytes\n"
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        name = "LICENSES/node-v24.24.0-LICENSE"
+        meta["attributes_profile"] = "preserve-baseline-bytes"
+        meta["preserve_license_paths"] = [{"path": name, "sha256": digest}]
+        files = sc.generate(meta, catalog)
+        self.assertTrue(files[".gitattributes"].endswith("docs/baseline/** -text\n" + name + " -text\n"))
+        self.assertIn(digest, files["README.md"])
+        self.assertIn(name, files["README.md"])
+        license_path = self.root / name
+        license_path.parent.mkdir()
+        license_path.write_bytes(raw)
+        self.assertEqual(sc.verify_protected_licenses(meta, self.root), {name: digest})
+        sc.output(files, self.root, False)
+        sc.output(files, self.root, True)
+        self.assertEqual(license_path.read_bytes(), raw)
+        license_path.write_bytes(raw.replace(b"\r\n", b"\n"))
+        with self.assertRaisesRegex(ValueError, "byte hash differs"):
+            sc.verify_protected_licenses(meta, self.root)
+        license_path.unlink()
+        with self.assertRaisesRegex(ValueError, "missing or unsafe"):
+            sc.verify_protected_licenses(meta, self.root)
+        outside = self.root / "not-a-license"
+        outside.write_bytes(raw)
+        license_path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "missing or unsafe"):
+            sc.verify_protected_licenses(meta, self.root)
+
+    def test_protected_license_paths_reject_arbitrary_attributes(self):
+        meta, catalog = fixture()
+        digest = "sha256:" + "a" * 64
+        invalid_names = ["LICENSES/../LICENSE", "LICENSES/sub/LICENSE", "LICENSES/*.txt",
+                         "LICENSES/file with space", "LICENSES/file\n* -text", "LICENSES/file\\license",
+                         "LICENSES/file.", "LICENSES/CON.txt", "licenses/exact.txt", "LICENSES/a..b"]
+        for name in invalid_names:
+            bad = copy.deepcopy(meta)
+            bad["preserve_license_paths"] = [{"path": name, "sha256": digest}]
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
+        for entries in (
+            [{"path": "LICENSES/Notice", "sha256": "latest"}],
+            [{"path": "LICENSES/Notice", "sha256": digest, "directive": "text"}],
+            [{"path": "LICENSES/Notice", "sha256": digest}, {"path": "LICENSES/Notice", "sha256": digest}],
+            [{"path": "LICENSES/Notice", "sha256": digest}, {"path": "LICENSES/notice", "sha256": digest}],
+        ):
+            bad = copy.deepcopy(meta)
+            bad["preserve_license_paths"] = entries
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
+        no_profile = sc.generate(meta, catalog)
+        meta["preserve_license_paths"] = []
+        self.assertEqual(no_profile, sc.generate(meta, catalog))
+
     def test_base_and_dependent_service(self):
         meta, catalog = fixture()
         meta["kind"] = "base"
