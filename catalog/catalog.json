@@ -523,6 +523,7 @@
     },
     {
       "slug": "mariadb",
+      "distribution_name": "relational-db",
       "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
@@ -686,11 +687,13 @@
     },
     {
       "slug": "openbao",
+      "distribution_name": "secrets-service",
       "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
     {
       "slug": "opentelemetry-collector",
+      "distribution_name": "telemetry-collector",
       "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },
@@ -1092,6 +1095,7 @@
     },
     {
       "slug": "traefik",
+      "distribution_name": "edge-proxy",
       "license_signal": "Official upstream source and license review pending",
       "state": "pending"
     },

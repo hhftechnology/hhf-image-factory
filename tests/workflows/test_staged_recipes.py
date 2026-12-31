@@ -25,7 +25,7 @@ class StagedRecipeTests(unittest.TestCase):
             self.assertEqual(image["state"], row["release_state"])
             self.assertEqual(matches[0]["state"], row["release_state"])
             self.assertIs(row["publication_approved"], False)
-            self.assertEqual(row["recipe_repository"], "hhftechnology/hhf-image-"+row["slug"])
+            self.assertEqual(row["recipe_repository"], "hhftechnology/hhf-image-"+image.get("distribution_name",row["slug"]))
             self.assertTrue(set(row["platforms_tested"]).issubset(set(row["platforms_defined"])))
             if row["platforms_tested"]:
                 self.assertRegex(row["tested_image_config"], DIGEST)
