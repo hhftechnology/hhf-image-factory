@@ -8,5 +8,6 @@
   "managed": [],
   "changes": [],
   "central_proposals_enabled": false,
-  "central_repository_id": 0
+  "central_repository_id": 0,
+  "central_required_checks": []
 }

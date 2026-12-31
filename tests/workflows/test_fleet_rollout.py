@@ -1,5 +1,7 @@
 import copy
 import importlib.util
+import io
+import subprocess
 import json
 import tempfile
 import unittest
@@ -72,7 +74,7 @@ class FleetTests(unittest.TestCase):
                        "targets": [self.row]}
         self.managed = {"target": TARGET, "repository": REPO, "repository_id": 123, "base_sha": BASE, "render": []}
         self.manifest = {"schema": 1, "apply_enabled": False, "auto_on_merge": False, "active_change": None,
-                         "bot_login": "factory[bot]", "bot_id": 42, "central_proposals_enabled": False, "central_repository_id": 0, "managed": [self.managed], "changes": [self.change]}
+                         "bot_login": "factory[bot]", "bot_id": 42, "central_proposals_enabled": False, "central_repository_id": 0, "central_required_checks": [{"context": "validate", "app_id": 10}, {"context": "Validate fleet rollout", "app_id": 10}], "managed": [self.managed], "changes": [self.change]}
         (self.root / "fleet-assets/change/readme.txt").write_bytes(NEW_DATA)
         self.write()
 
@@ -159,7 +161,7 @@ class FleetTests(unittest.TestCase):
             self.validated()
         self.change["workflow_review"] = True
         self.validated()
-        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "change"})
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "change", "central_repository_id": 999})
         with self.assertRaises(ValueError):
             self.validated()
 
@@ -218,7 +220,7 @@ class FleetTests(unittest.TestCase):
         self.row["files"][0]["path"] = "arch.dockerfile"
         with self.assertRaisesRegex(ValueError, "bind exact"):
             self.validated()
-        data = ("# " + NEW["source_commit"] + " " + NEW["source_sha256"]).encode()
+        data = ("ADD --checksum=" + NEW["source_sha256"] + " https://codeload.github.com/example/upstream/tar.gz/" + NEW["source_commit"] + " /tmp/src.tar.gz").encode()
         (self.root / "fleet-assets/change/readme.txt").write_bytes(data)
         self.row["files"][0]["after"] = fleet.digest(data)
         self.validated()
@@ -296,7 +298,7 @@ class FleetTests(unittest.TestCase):
             ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
             ("POST", prefix + "/git/refs"): {"ref": "refs/heads/" + branch, "object": {"sha": COMMIT}},
             ("POST", prefix + "/pulls"): pr})
-        receipt = fleet.create_pr(api, self.manifest, self.change, row)
+        receipt = fleet.create_pr(api, self.manifest, self.change, row, lambda: None)
         self.assertEqual(receipt["head_sha"], COMMIT)
         self.assertFalse(receipt["publishable"])
         posts = [(p, d) for m, p, d in api.calls if m == "POST"]
@@ -309,11 +311,11 @@ class FleetTests(unittest.TestCase):
             ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
             ("GET", prefix + "/pulls?state=open&base=main&head=hhftechnology:" + branch + "&per_page=100"): [pr]})
         api.calls.clear()
-        self.assertEqual(fleet.create_pr(api, self.manifest, self.change, row), receipt)
+        self.assertEqual(fleet.create_pr(api, self.manifest, self.change, row, lambda: None), receipt)
         self.assertTrue(all(m == "GET" for m, _, _ in api.calls))
         pr["user"] = {"login": "hhftechnology", "id": 42}
         with self.assertRaises(ValueError):
-            fleet.create_pr(api, self.manifest, self.change, row)
+            fleet.create_pr(api, self.manifest, self.change, row, lambda: None)
 
     def test_tree_unexpected_side_effects_rejected_before_commit(self):
         api = self.api()
@@ -395,7 +397,7 @@ class FleetTests(unittest.TestCase):
             ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
             ("POST", prefix + "/git/refs"): {"ref": "refs/heads/" + branch, "object": {"sha": COMMIT}},
             ("POST", prefix + "/pulls"): pr})
-        receipt = fleet.create_pr(api, self.manifest, change, row, central=True)
+        receipt = fleet.create_pr(api, self.manifest, change, row, lambda: None, central=True)
         self.assertEqual(receipt["number"], 20)
         self.assertTrue(all(path.startswith(prefix) for method, path, _ in api.calls if method == "POST"))
         self.assertFalse(receipt["publishable"])
@@ -405,32 +407,47 @@ class FleetTests(unittest.TestCase):
             fleet.central_row(self.root, api, BASE, candidate)
         self.assertFalse(any(method == "POST" for method, _, _ in api.calls))
         with self.assertRaises(ValueError):
-            fleet.create_pr(api, self.manifest, change, row, central=False)
+            fleet.create_pr(api, self.manifest, change, row, lambda: None, central=False)
 
     def test_central_pending_inventory_duplicate_and_mutation_hold(self):
         update = self.source_update()
-        change, candidate, _ = fleet.proposal_manifest(self.root, self.manifest, [copy.deepcopy(update)])
-        source_blob = fleet.blob_sha(candidate)
+        candidate = fleet.proposal_manifest(self.root, self.manifest, [copy.deepcopy(update)])
+        api = self.central_api()
+        change, row = fleet.central_row(self.root, api, BASE, candidate)
         prefix = "/repos/" + fleet.FACTORY
+        branch = "factory/upstream-" + fleet.semantic_id(change, row)
         pr = {"state": "open", "draft": False, "user": {"login": "factory[bot]", "id": 42},
-              "head": {"repo": {"full_name": fleet.FACTORY}, "ref": "factory/upstream-" + "a"*32, "sha": COMMIT},
+              "head": {"repo": {"full_name": fleet.FACTORY}, "ref": branch, "sha": COMMIT},
               "base": {"repo": {"full_name": fleet.FACTORY}, "ref": "main"}}
-        api = API({("GET", prefix + "/pulls?state=open&base=main&per_page=100&page=1"): [pr],
-                   ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}},
-                   ("GET", prefix + "/git/trees/" + NEW_TREE + "?recursive=1"): {"sha": NEW_TREE, "truncated": False,
-                                      "tree": tree("catalog/fleet-rollout.json", source_blob)},
-                   ("GET", prefix + "/git/blobs/" + source_blob): {"sha": source_blob, "size": len(candidate),
-                      "encoding": "base64", "content": fleet.base64.b64encode(candidate).decode()}})
+        new_entries = [{"path": f["path"], "sha": f["blob"], "mode": "100644", "type": "blob"} for f in row["replacements"]]
+        api.routes.update({("GET", prefix + "/pulls?state=open&base=main&per_page=100&page=1"): [pr],
+                   ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
+                   ("GET", prefix + "/git/trees/" + NEW_TREE + "?recursive=1"): {"sha": NEW_TREE, "truncated": False, "tree": new_entries}})
+        for file in row["replacements"]:
+            api.routes[("GET", prefix + "/git/blobs/" + file["blob"])] = {"sha": file["blob"], "size": len(file["data"]),
+                  "encoding": "base64", "content": fleet.base64.b64encode(file["data"]).decode()}
         exact = copy.deepcopy(update)
-        fleet.quarantine_pending_central(api, self.manifest, [exact])
+        fleet.quarantine_pending_central(api, self.manifest, [exact], BASE)
         self.assertEqual(exact["status"], "no-op")
         mutated = copy.deepcopy(update)
         mutated["change"]["targets"][0]["upstream"]["to"]["source_commit"] = "9"*40
-        fleet.quarantine_pending_central(api, self.manifest, [mutated])
+        fleet.quarantine_pending_central(api, self.manifest, [mutated], BASE)
         self.assertEqual(mutated["status"], "hold")
+        stale = copy.deepcopy(update)
+        fleet.quarantine_pending_central(api, self.manifest, [stale], COMMIT)
+        self.assertEqual(stale["status"], "hold")
+        api.routes[("GET", prefix + "/git/trees/" + NEW_TREE + "?recursive=1")]["tree"].append(
+            {"path": "unexpected", "sha": OLD_BLOB, "mode": "100644", "type": "blob"})
+        with self.assertRaisesRegex(ValueError, "unexpected changes"):
+            fleet.quarantine_pending_central(api, self.manifest, [copy.deepcopy(update)], BASE)
+        api.routes[("GET", prefix + "/git/trees/" + NEW_TREE + "?recursive=1")]["tree"].pop()
+        pr["head"]["ref"] = "factory/upstream-" + "a"*32
+        with self.assertRaisesRegex(ValueError, "not deterministic"):
+            fleet.quarantine_pending_central(api, self.manifest, [copy.deepcopy(update)], BASE)
+        pr["head"]["ref"] = branch
         pr["user"]["login"] = "hhftechnology"
         with self.assertRaisesRegex(ValueError, "unverified author"):
-            fleet.quarantine_pending_central(api, self.manifest, [copy.deepcopy(update)])
+            fleet.quarantine_pending_central(api, self.manifest, [copy.deepcopy(update)], BASE)
 
     def test_scheduled_writer_disabled_and_untrusted_context(self):
         with self.assertRaisesRegex(ValueError, "disabled"):
@@ -441,6 +458,151 @@ class FleetTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not trusted"):
                 fleet.trusted_proposal_env(self.manifest)
 
+    def test_asset_symlink_root_parent_final_and_tracked_drift(self):
+        asset = self.root / "fleet-assets/change/readme.txt"
+        self.assertEqual(fleet.read_asset(self.root, "change/readme.txt"), NEW_DATA)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True, env=fleet.child_env())
+        subprocess.run(["git", "-C", str(self.root), "add", "fleet-assets/change/readme.txt"], check=True, env=fleet.child_env())
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                        "commit", "-qm", "fixture"], check=True, env=fleet.child_env())
+        self.assertEqual(fleet.read_asset(self.root, "change/readme.txt", True), NEW_DATA)
+        asset.write_bytes(b"edited")
+        with self.assertRaisesRegex(ValueError, "tracked"):
+            fleet.read_asset(self.root, "change/readme.txt", True)
+        asset.write_bytes(NEW_DATA)
+        untracked = asset.parent / "untracked.txt"
+        untracked.write_bytes(NEW_DATA)
+        with self.assertRaisesRegex(ValueError, "tracked"):
+            fleet.read_asset(self.root, "change/untracked.txt", True)
+        asset.unlink()
+        asset.symlink_to(untracked)
+        with self.assertRaisesRegex(ValueError, "nonsymlink"):
+            fleet.read_asset(self.root, "change/readme.txt")
+        asset.unlink()
+        asset.write_bytes(NEW_DATA)
+        parent = asset.parent
+        temp_parent = parent.parent / "actual"
+        parent.rename(temp_parent)
+        parent.symlink_to(temp_parent, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "nonsymlink"):
+            fleet.read_asset(self.root, "change/readme.txt")
+        parent.unlink()
+        temp_parent.rename(parent)
+        assets = parent.parent
+        real = self.root / "actual-assets"
+        assets.rename(real)
+        assets.symlink_to(real, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "nonsymlink"):
+            fleet.read_asset(self.root, "change/readme.txt")
+
+    def test_generated_plan_exactly_rerenders_pinned_executable_dockerfile(self):
+        def docker(lock):
+            return ("FROM scratch\nADD --checksum=" + lock["source_sha256"] +
+                    " https://codeload.github.com/example/upstream/tar.gz/" + lock["source_commit"] +
+                    " /tmp/source.tgz\nENV APP_VERSION=" + lock["version"] + "\n").encode()
+        previous, replacement = docker(OLD), docker(NEW)
+        with self.assertRaisesRegex(ValueError, "executable"):
+            fleet.exact_codeload_pin(b"# " + previous.splitlines()[1], SOURCE, OLD)
+        fleet.exact_codeload_pin(previous, SOURCE, OLD)
+        fleet.exact_codeload_pin(replacement, SOURCE, NEW)
+        f = self.row["files"][0]
+        f.update({"path": "arch.dockerfile", "before": fleet.digest(previous), "after": fleet.digest(replacement)})
+        self.row["upstream"] = {"from": OLD.copy(), "to": NEW.copy()}
+        self.change["kind"] = "source"
+        self.change["id"] = fleet.version_change_id(self.change["targets"])
+        self.managed["render"] = [{"path": "arch.dockerfile", "before": fleet.digest(previous), "version_count": 1,
+                                    "commit_count": 1, "digest_count": 1}]
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(replacement)
+        self.validated()
+        blob = fleet.blob_sha(previous)
+        prefix = "/repos/" + REPO
+        api = self.api(previous, extra={("GET", prefix + "/git/trees/" + TREE + "?recursive=1"):
+                                   {"sha": TREE, "truncated": False, "tree": tree("arch.dockerfile", blob)}})
+        observed = [{"target": TARGET, "source": SOURCE, "status": "proposal", "eligible_for_review": True,
+                     "current": OLD, "proposed": NEW}]
+        rows = fleet.preflight(self.root, api, self.change, {TARGET: self.managed}, observed)
+        self.assertFalse(rows[0].get("hold", False))
+        edited = replacement + b"RUN echo manual\n"
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(edited)
+        f["after"] = fleet.digest(edited)
+        self.change["id"] = fleet.version_change_id(self.change["targets"])
+        self.validated()
+        self.assertTrue(fleet.preflight(self.root, api, self.change, {TARGET: self.managed}, observed)[0]["hold"])
+
+    def test_prior_unretired_source_plan_blocks_next_version(self):
+        old = self.source_update()
+        _, data, _ = fleet.proposal_manifest(self.root, self.manifest, [copy.deepcopy(old)])
+        manifest = fleet.decode(data)
+        changed = self.source_update()
+        changed["change"]["targets"][0]["upstream"]["to"]["version"] = "1.2.5"
+        self.assertIsNone(fleet.proposal_manifest(self.root, manifest, [changed]))
+        self.assertEqual(changed["status"], "hold")
+
+    def test_manual_source_adaptation_cannot_run_on_push(self):
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "source-manual",
+                              "central_repository_id": 999})
+        change = {**self.change, "id": "source-manual", "kind": "source"}
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": fleet.FACTORY, "GITHUB_REF": "refs/heads/main",
+               "GITHUB_ACTOR": "hhftechnology", "GITHUB_TRIGGERING_ACTOR": "hhftechnology",
+               "GITHUB_REF_PROTECTED": "true", "GITHUB_EVENT_NAME": "push"}
+        with patch.dict(fleet.os.environ, env, clear=True):
+            with self.assertRaisesRegex(ValueError, "not authorized"):
+                fleet.trusted_env(self.manifest, change)
+
+    def test_go_child_process_does_not_inherit_any_tokens(self):
+        m, _, _, catalog, approved = self.validated()
+        report = {"schema": 1, "dry_run": True, "publishable": False, "results": [
+                  {"target": TARGET, "repository": SOURCE, "status": "no-op", "current": OLD}]}
+        with patch.dict(fleet.os.environ, {"GITHUB_TOKEN": "synthetic", "FLEET_APP_TOKEN": "synthetic",
+                         "FLEET_CENTRAL_APP_TOKEN": "synthetic", "FLEET_CENTRAL_PROOF_TOKEN": "synthetic",
+                         "DOCKERHUB_TOKEN": "synthetic", "PATH": "/bin"}, clear=True), patch.object(
+                         fleet.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=json.dumps(report).encode())) as run:
+            fleet.observed(self.root, catalog, approved, API({}))
+            env = run.call_args.kwargs["env"]
+        self.assertEqual(env, {"PATH": "/bin", "GOTOOLCHAIN": "local"})
+
+    def test_conflicting_reserved_recipe_source_pr_holds_without_posts(self):
+        api = self.api()
+        row = self.preflight(api)[0]
+        prefix = "/repos/" + REPO
+        api.routes[("GET", prefix + "/pulls?state=open&base=main&per_page=100&page=1")] = [{
+            "state": "open", "head": {"ref": "factory/rollout-" + "9"*32, "repo": {"full_name": REPO}},
+            "base": {"ref": "main", "repo": {"full_name": REPO}}}]
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            fleet.create_pr(api, self.manifest, {**self.change, "kind": "source"}, row, lambda: None)
+        self.assertTrue(all(m == "GET" for m, _, _ in api.calls))
+
+    def test_central_authority_rechecked_before_every_git_mutation(self):
+        api = self.api()
+        row = self.preflight(api)[0]
+        prefix = "/repos/" + REPO
+        api.routes[("POST", prefix + "/git/blobs")] = {"sha": NEW_BLOB}
+        calls = []
+        def guard():
+            calls.append(True)
+            if len(calls) == 3:
+                raise fleet.CentralAuthorityHold("central drift")
+        with self.assertRaises(fleet.CentralAuthorityHold):
+            fleet.create_pr(api, self.manifest, self.change, row, guard)
+        self.assertEqual([path for method, path, _ in api.calls if method == "POST"], [prefix + "/git/blobs"])
+
+    def test_central_global_drift_stops_remaining_targets(self):
+        second = {**self.managed, "target": "second/default", "repository": "hhftechnology/hhf-image-second", "repository_id": 124}
+        managed = {TARGET: self.managed, "second/default": second}
+        change = {**self.change, "scope": "selected", "targets": [self.row, {**self.row, "target": "second/default"}]}
+        rows = [{"target": r["target"], "repository": r["repository"], "base_sha": BASE} for r in managed.values()]
+        with patch.object(fleet, "validate", return_value=(self.manifest, managed, {"change": change}, {}, {})), patch.object(
+                fleet, "trusted_env", return_value=BASE), patch.object(fleet, "mutation_guard", return_value=lambda: None), patch.object(
+                fleet, "GitHub", return_value=API({})), patch.object(fleet, "installation_repos", return_value={r["repository"]: r["repository_id"] for r in managed.values()}), patch.object(
+                fleet, "preflight", return_value=rows), patch.object(fleet, "create_pr", side_effect=fleet.CentralAuthorityHold("drift")) as create, patch.dict(
+                fleet.os.environ, {"FLEET_APP_TOKEN": "synthetic"}, clear=True), patch.object(fleet.sys, "argv", [
+                "fleet", "apply", "--change", "change", "--repositories", REPO + "," + second["repository"]]), patch.object(fleet.sys, "stdout", new_callable=io.StringIO) as output:
+            with self.assertRaises(ValueError):
+                fleet.main()
+            self.assertEqual(create.call_count, 1)
+            report = json.loads(output.getvalue())
+            self.assertEqual([r["reason"] for r in report["targets"]], ["central-authority-drift", "central-authority-drift"])
+
     def test_central_installation_scope_never_includes_recipes(self):
         self.manifest["central_repository_id"] = 999
         path = "/installation/repositories?per_page=100&page=1"
@@ -450,6 +612,42 @@ class FleetTests(unittest.TestCase):
         api.routes[("GET", path)]["total_count"] = 2
         with self.assertRaisesRegex(ValueError, "not factory-only"):
             fleet.central_installation(api, self.manifest)
+
+    def test_strict_central_proof_refuses_weak_settings_or_wrong_scope(self):
+        self.manifest["central_repository_id"] = 999
+        prefix = "/repos/" + fleet.FACTORY
+        path = "/installation/repositories?per_page=100&page=1"
+        strict = copy.deepcopy(BRANCH_PROTECTION)
+        strict["required_status_checks"]["checks"] = self.manifest["central_required_checks"]
+        routes = {("GET", path): {"total_count": 1, "repositories": [{"full_name": fleet.FACTORY, "id": 999}]},
+                  ("GET", prefix): {"id": 999, "full_name": fleet.FACTORY, "owner": {"login": "hhftechnology"},
+                    "default_branch": "main", "private": False, "fork": False, "archived": False, "disabled": False},
+                  ("GET", prefix + "/branches/main"): {"name": "main", "protected": True, "commit": {"sha": BASE}},
+                  ("GET", prefix + "/branches/main/protection"): strict}
+        fleet.central_proof(self.manifest, BASE, API(routes))
+        for key, value in (
+            ("enforce_admins", {"enabled": False}),
+            ("required_status_checks", {"strict": False, "contexts": ["native"]}),
+            ("required_pull_request_reviews", {"required_approving_review_count": 1, "dismiss_stale_reviews": False}),
+            ("required_pull_request_reviews", {"required_approving_review_count": 1, "dismiss_stale_reviews": True,
+                                               "bypass_pull_request_allowances": {"apps": [{"slug": "factory"}]}})):
+            changed = copy.deepcopy(routes)
+            changed[("GET", prefix + "/branches/main/protection")][key] = value
+            with self.assertRaisesRegex(ValueError, "strict branch protection"):
+                fleet.central_proof(self.manifest, BASE, API(changed))
+        changed = copy.deepcopy(routes)
+        changed[("GET", prefix + "/branches/main/protection")]["required_status_checks"]["checks"][0]["app_id"] = -1
+        with self.assertRaisesRegex(ValueError, "pin trusted App"):
+            fleet.central_proof(self.manifest, BASE, API(changed))
+        changed = copy.deepcopy(routes)
+        changed[("GET", prefix + "/branches/main/protection")]["required_status_checks"]["checks"].pop()
+        with self.assertRaisesRegex(ValueError, "differs from exact"):
+            fleet.central_proof(self.manifest, BASE, API(changed))
+        changed = copy.deepcopy(routes)
+        changed[("GET", path)]["total_count"] = 2
+        changed[("GET", path)]["repositories"].append({"full_name": REPO, "id": 123})
+        with self.assertRaisesRegex(ValueError, "not factory-only"):
+            fleet.central_proof(self.manifest, BASE, API(changed))
 
     def test_trusted_scheduled_writer_rejects_actor_or_stale_main(self):
         self.manifest.update({"central_proposals_enabled": True, "central_repository_id": 999})

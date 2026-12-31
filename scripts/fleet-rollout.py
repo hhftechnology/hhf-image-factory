@@ -80,6 +80,49 @@ def locked(obj):
     return obj
 
 
+def child_env():
+    """Deliberately do not inherit GitHub/App/registry credentials into child processes."""
+    allowed = ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR",
+               "GOPATH", "GOROOT", "GOCACHE", "GOMODCACHE", "LANG", "LC_ALL")
+    result = {k: os.environ[k] for k in allowed if k in os.environ}
+    result["GOTOOLCHAIN"] = "local"
+    return result
+
+
+def read_asset(root, name, require_tracked=False):
+    need(root.is_dir() and not root.is_symlink() and root.resolve() == root.absolute(), "asset root is not canonical")
+    need(exact(name, r"[a-z0-9][a-z0-9-]{0,80}/[a-z0-9][a-z0-9.-]{0,120}"), "invalid asset path")
+    asset_root = root / "fleet-assets"
+    asset = asset_root / name
+    need(asset_root.is_dir() and not asset_root.is_symlink() and asset.parent.is_dir() and
+         not asset.parent.is_symlink() and asset.is_file() and not asset.is_symlink() and
+         asset.resolve() == asset.absolute(), "asset path must be regular and nonsymlink")
+    with asset.open("rb") as stream:
+        data = stream.read(MAX_FILE + 1)
+    need(0 < len(data) <= MAX_FILE and b"\0" not in data, "invalid asset bytes")
+    data.decode("utf-8", "strict")
+    if require_tracked:
+        path = "fleet-assets/" + name
+        tree = subprocess.check_output(["git", "ls-tree", "HEAD", "--", path], cwd=root, env=child_env(), timeout=10)
+        expected = ("100644 blob " + blob_sha(data) + "\t" + path + "\n").encode()
+        need(tree == expected, "asset is not exact tracked regular blob at reviewed HEAD")
+        tracked = subprocess.check_output(["git", "cat-file", "blob", blob_sha(data)], cwd=root, env=child_env(), timeout=10)
+        need(tracked == data, "asset working bytes differ from tracked blob")
+    return data
+
+
+def version_change_id(targets):
+    key = [{"target": item["target"], "upstream": item["upstream"], "files": item["files"]}
+           for item in sorted(targets, key=lambda item: item["target"])]
+    return "upstream-" + hashlib.sha256(json.dumps(key, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:32]
+
+
+def exact_codeload_pin(data, repository, lock):
+    url = "https://codeload.github.com/" + repository.removeprefix("https://github.com/") + "/tar.gz/" + lock["source_commit"]
+    pattern = rb"(?m)^[ \t]*ADD[ \t]+--checksum=" + re.escape(lock["source_sha256"].encode()) + rb"[ \t]+" + re.escape(url.encode()) + rb"[ \t]+[A-Za-z0-9_./-]+[ \t]*$"
+    need(len(re.findall(pattern, data)) == 1, "automatic renderer requires exact executable checksum-pinned upstream ADD")
+
+
 def catalog_targets(doc):
     need(doc.get("schema") == 1 and isinstance(doc.get("images"), list), "invalid authoritative catalog")
     result, names = {}, set()
@@ -95,20 +138,32 @@ def catalog_targets(doc):
     return result
 
 
-def validate(root):
+def validate(root, require_tracked=False):
     catalog = catalog_targets(load(root / "catalog/catalog.json"))
     policy = load(root / "catalog/poll-policy.json")
     need(policy.get("schema") == 1 and isinstance(policy.get("entries"), list) and len(policy["entries"]) <= 5, "invalid source poll policy")
     approved = {e["target"]: e for e in policy["entries"]}
     need(len(approved) == len(policy["entries"]), "duplicate source poll target")
     manifest = load(root / "catalog/fleet-rollout.json")
-    fields(manifest, "schema apply_enabled auto_on_merge active_change central_proposals_enabled central_repository_id bot_login bot_id managed changes")
+    fields(manifest, "schema apply_enabled auto_on_merge active_change central_proposals_enabled central_repository_id central_required_checks bot_login bot_id managed changes")
     need(type(manifest["schema"]) is int and manifest["schema"] == 1 and type(manifest["apply_enabled"]) is bool and type(manifest["auto_on_merge"]) is bool, "invalid fleet schema")
     need(not manifest["auto_on_merge"] or manifest["apply_enabled"], "automatic rollout requires write activation")
     need(type(manifest["central_proposals_enabled"]) is bool and type(manifest["central_repository_id"]) is int
          and manifest["central_repository_id"] >= 0, "invalid central proposal policy")
-    need(not manifest["central_proposals_enabled"] or manifest["central_repository_id"] > 0,
-         "central proposal writer requires verified factory repository identity")
+    need(not (manifest["central_proposals_enabled"] or manifest["apply_enabled"]) or manifest["central_repository_id"] > 0,
+         "enabled writer requires verified factory repository identity")
+    checks = manifest["central_required_checks"]
+    need(isinstance(checks, list) and len(checks) <= 20, "invalid central required check policy")
+    check_names = set()
+    for check in checks:
+        fields(check, "context app_id")
+        need(exact(check["context"], r"[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}") and
+             type(check["app_id"]) is int and check["app_id"] > 0 and check["context"] not in check_names,
+             "invalid or duplicate trusted central check")
+        check_names.add(check["context"])
+    need(not (manifest["central_proposals_enabled"] or manifest["apply_enabled"]) or
+         {"validate", "Validate fleet rollout"} <= check_names, "enabled writer requires pinned central full and fleet checks")
+
     need(exact(manifest["bot_login"], r"[a-z0-9-]{1,80}\[bot\]"), "invalid bot login")
     need(type(manifest["bot_id"]) is int and manifest["bot_id"] >= 0, "invalid bot identity")
     need(not (manifest["apply_enabled"] or manifest["central_proposals_enabled"]) or manifest["bot_id"] > 0, "enabled writer requires exact bot identity")
@@ -141,7 +196,7 @@ def validate(root):
         managed[tid] = row
         repos.add(row["repository"])
     need(isinstance(manifest["changes"], list) and len(manifest["changes"]) <= 30, "invalid rollout list")
-    changes = {}
+    changes, source_targets = {}, set()
     for change in manifest["changes"]:
         fields(change, "id kind scope workflow_review targets")
         cid = change["id"]
@@ -160,6 +215,8 @@ def validate(root):
             seen.add(tid)
             image, target, _ = catalog[tid]
             if kind == "source":
+                need(tid not in source_targets, "unretired competing source plan for target")
+                source_targets.add(tid)
                 need(tid in approved and approved[tid]["repository"] == image.get("source") and
                      approved[tid]["adapter"] == "github-release-semver", "source update lacks approved stable feed")
                 fields(row["upstream"], "from to")
@@ -182,23 +239,21 @@ def validate(root):
                 need(f["before"] is None or exact(f["before"], DIGEST), "invalid preimage")
                 need(exact(f["after"], DIGEST), "invalid replacement digest")
                 need(exact(f["asset"], r"[a-z0-9][a-z0-9-]{0,80}/[a-z0-9][a-z0-9.-]{0,120}"), "invalid asset path")
-                asset_root = (root / "fleet-assets").resolve()
-                asset = (asset_root / f["asset"]).resolve(strict=True)
-                need(asset.is_relative_to(asset_root) and asset.is_file(), "replacement escapes asset directory")
-                with asset.open("rb") as stream:
-                    data = stream.read(MAX_FILE + 1)
-                need(0 < len(data) <= MAX_FILE and b"\0" not in data and digest(data) == f["after"], "replacement bytes mismatch")
-                data.decode("utf-8", "strict")
+                data = read_asset(root, f["asset"], require_tracked)
+                need(digest(data) == f["after"], "replacement bytes mismatch")
                 if kind == "source":
                     need(f["before"] is not None, "source rollout cannot introduce new file")
                     if path in {"Dockerfile", "arch.dockerfile"}:
-                        need(row["upstream"]["to"]["source_commit"].encode() in data and
-                             row["upstream"]["to"]["source_sha256"].split(":")[1].encode() in data,
+                        executable = b"\\n".join(line for line in data.splitlines() if not line.lstrip().startswith(b"#"))
+                        need(row["upstream"]["to"]["source_commit"].encode() in executable and
+                             row["upstream"]["to"]["source_sha256"].split(":")[1].encode() in executable,
                              "Dockerfile must bind exact source commit and archive digest")
             if kind == "source":
                 need(bool(paths & {"Dockerfile", "arch.dockerfile"}), "source rollout requires reviewed exact Dockerfile")
         need(scope != "single" or len(seen) == 1, "single rollout must name exactly one target")
         need(scope != "fleet" or seen == set(managed), "fleet rollout must explicitly enumerate every enrolled target")
+        if cid.startswith("upstream-"):
+            need(kind == "source" and cid == version_change_id(rows), "reserved generated source plan identity mismatch")
         changes[cid] = change
     need(manifest["active_change"] is None or manifest["active_change"] in changes, "unknown active change")
     need(not manifest["auto_on_merge"] or (manifest["active_change"] in changes and changes[manifest["active_change"]]["kind"] != "workflow"), "automatic workflow rollout forbidden")
@@ -282,7 +337,7 @@ def observed(root, catalog, approved, api, raw=None):
     if raw is None:
         proc = subprocess.run(["go", "run", ".", "poll", "--catalog", "catalog/catalog.json",
                                "--policy", "catalog/poll-policy.json"], cwd=root, check=True,
-                              stdout=subprocess.PIPE, timeout=180)
+                              stdout=subprocess.PIPE, timeout=180, env=child_env())
         raw = decode(proc.stdout)
     need(raw.get("schema") == 1 and raw.get("dry_run") is True and raw.get("publishable") is False and
          isinstance(raw.get("results"), list) and len(raw["results"]) <= 5, "invalid upstream poll report")
@@ -332,6 +387,8 @@ def protected(api, repo, base, require_settings=False):
              p.get("allow_force_pushes", {}).get("enabled") is False and
              p.get("allow_deletions", {}).get("enabled") is False,
              "strict branch protection cannot be established")
+        return p
+    return None
 
 
 def repo_tree(api, repo, commit):
@@ -386,6 +443,24 @@ def render_lock(data, old, new, rule):
     return rendered
 
 
+def open_rollout_refs(api, repo):
+    """Bounded inventory of reserved open factory recipe PRs; no branch adoption."""
+    result = []
+    for page in range(1, 6):
+        rows = api.request(f"/repos/{repo}/pulls?state=open&base=main&per_page=100&page={page}")
+        need(isinstance(rows, list) and len(rows) <= 100, "invalid recipe PR inventory")
+        for pr in rows:
+            branch = pr["head"]["ref"]
+            if branch.startswith("factory/rollout-"):
+                need(exact(branch, r"factory/rollout-[a-f0-9]{32}") and pr["head"]["repo"]["full_name"] == repo and
+                     pr["base"]["repo"]["full_name"] == repo and pr["base"]["ref"] == "main" and
+                     pr["state"] == "open", "reserved recipe PR identity not verified")
+                result.append(branch)
+        if len(rows) < 100:
+            return result
+    raise ValueError("recipe PR inventory pagination limit")
+
+
 def generate_updates(api, managed, observed_rows):
     """Produce a review bundle for a central PR; never write a recipe or enroll a repo."""
     result = []
@@ -404,6 +479,7 @@ def generate_updates(api, managed, observed_rows):
                  and meta["default_branch"] == "main" and meta["private"] is False and meta["fork"] is False and
                  meta["archived"] is False and meta["disabled"] is False, "recipe identity/collision hold")
             protected(api, repo, target["base_sha"])
+            need(not open_rollout_refs(api, repo), "prior reserved recipe rollout remains open")
             _, entries = repo_tree(api, repo, target["base_sha"])
             short = hashlib.sha256((tid + obs["proposed"]["version"]).encode()).hexdigest()[:24]
             cid = "source-" + short
@@ -413,6 +489,8 @@ def generate_updates(api, managed, observed_rows):
                 data = blob_data(api, repo, entries[path])
                 rendered = render_lock(data, obs["current"], obs["proposed"], rule)
                 if path in {"Dockerfile", "arch.dockerfile"}:
+                    exact_codeload_pin(data, obs["source"], obs["current"])
+                    exact_codeload_pin(rendered, obs["source"], obs["proposed"])
                     need(obs["proposed"]["source_commit"].encode() in rendered and
                          obs["proposed"]["source_sha256"].split(":")[1].encode() in rendered and
                          obs["proposed"]["version"].encode() in rendered, "rendered Dockerfile lacks source lock")
@@ -442,6 +520,18 @@ def preflight_target(root, api, change, managed, signed_observations, row, apply
         need(any(o["target"] == row["target"] and o["status"] == "proposal" and o["eligible_for_review"] is True
                  and o["proposed"] == row["upstream"]["to"] and o["current"] == row["upstream"]["from"]
                  for o in signed_observations), "approved source change does not match freshly signed release observation")
+    if change["kind"] == "source" and change["id"].startswith("upstream-"):
+        rules = {rule["path"]: rule for rule in target["render"]}
+        need(set(rules) == {f["path"] for f in row["files"]}, "generated source plan renderer coverage changed")
+        obs = next(o for o in signed_observations if o["target"] == row["target"] and o["eligible_for_review"] is True)
+        for f in row["files"]:
+            original = blob_data(api, repo, entries[f["path"]])
+            rendered = render_lock(original, row["upstream"]["from"], row["upstream"]["to"], rules[f["path"]])
+            if f["path"] in {"Dockerfile", "arch.dockerfile"}:
+                exact_codeload_pin(original, obs["source"], row["upstream"]["from"])
+                exact_codeload_pin(rendered, obs["source"], row["upstream"]["to"])
+            need(digest(original) == f["before"] and digest(rendered) == f["after"] and
+                 read_asset(root, f["asset"], root == ROOT) == rendered, "generated source bytes differ from exact renderer")
     replacements = []
     for f in row["files"]:
         path = f["path"]
@@ -453,7 +543,7 @@ def preflight_target(root, api, change, managed, signed_observations, row, apply
         if actual == f["after"]:
             continue
         need(actual == f["before"], "destination preimage drift or collision")
-        data = (root / "fleet-assets" / f["asset"]).read_bytes()
+        data = read_asset(root, f["asset"], root == ROOT)
         need(digest(data) == f["after"], "replacement changed after validation")
         replacements.append({"path": path, "digest": f["after"], "data": data, "blob": blob_sha(data)})
     return {"target": row["target"], "repository": repo, "base_sha": base, "tree": tree,
@@ -500,7 +590,13 @@ def verify_delta(api, row, new_tree):
     need(before == after, "resulting tree includes unexpected changes")
 
 
-def create_pr(api, manifest, change, row, central=False):
+class CentralAuthorityHold(RuntimeError):
+    """Global stop when central protection or current authority drifts."""
+
+
+def create_pr(api, manifest, change, row, authority, central=False):
+    need(callable(authority), "central mutation guard required")
+    authority()
     if not row["replacements"]:
         return {"repository": row["repository"], "status": "no-op", "publishable": False}
     repo, base = row["repository"], row["base_sha"]
@@ -508,6 +604,8 @@ def create_pr(api, manifest, change, row, central=False):
     prefix = f"/repos/{repo}"
     need((repo == FACTORY) == central, "central and managed rollout paths cannot be interchanged")
     branch = ("factory/upstream-" if central else "factory/rollout-") + semantic_id(change, row)
+    if not central and change["kind"] == "source":
+        need(all(ref == branch for ref in open_rollout_refs(api, repo)), "conflicting reserved source rollout PR still open")
     ref = api.request(prefix + "/git/ref/heads/" + branch, missing=True)
     if ref is not None:
         need(ref["ref"] == "refs/heads/" + branch and ref["object"]["type"] == "commit" and
@@ -522,21 +620,26 @@ def create_pr(api, manifest, change, row, central=False):
         return verify_pr(prs[0], manifest, repo, branch, commit, base)
     changes = []
     for f in row["replacements"]:
+        authority()
         blob = api.request(prefix + "/git/blobs", "POST", {"content": base64.b64encode(f["data"]).decode(), "encoding": "base64"})
         need(blob["sha"] == f["blob"], "created blob hash mismatch")
         changes.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob["sha"]})
+    authority()
     tree = api.request(prefix + "/git/trees", "POST", {"base_tree": row["tree"], "tree": changes})["sha"]
     need(exact(tree, SHA), "created tree hash invalid")
     verify_delta(api, row, tree)
+    authority()
     commit = api.request(prefix + "/git/commits", "POST", {"message": ("chore: central upstream proposal " if central else "chore: factory rollout ") + change["id"],
                                                           "tree": tree, "parents": [base]})["sha"]
     need(exact(commit, SHA), "created commit invalid")
     created = api.request(prefix + "/git/commits/" + commit)
     need(created["sha"] == commit and created["tree"]["sha"] == tree and [p["sha"] for p in created["parents"]] == [base], "created commit identity mismatch")
     protected(api, repo, base, True)
+    authority()
     ref = api.request(prefix + "/git/refs", "POST", {"ref": "refs/heads/" + branch, "sha": commit})
     need(ref["ref"] == "refs/heads/" + branch and ref["object"]["sha"] == commit, "created branch mismatch")
     protected(api, repo, base, True)
+    authority()
     pr = api.request(prefix + "/pulls", "POST", {"title": ("Review upstream lock proposal: " if central else "Factory rollout: ") + change["id"],
                                                  "head": branch, "base": "main", "draft": False,
                                                  "body": ("Generated from fresh signed source observations and exact reviewed renderers; review the central manifest and bytes before merging. No image publication or merge is authorized." if central else "Central reviewed immutable rollout. Review and run exact candidate tests. No image publication or merge is authorized by this PR.")})
@@ -568,7 +671,7 @@ def merged_plan(api, sha, manifest):
     old_data = base64.b64decode("".join(old_blob["content"].split()), validate=True)
     need(len(old_data) == old_blob["size"] and blob_sha(old_data) == old_blob["sha"], "prior activation blob mismatch")
     prior = decode(old_data)
-    need(all(prior.get(key) == manifest[key] for key in ("schema", "apply_enabled", "auto_on_merge", "central_proposals_enabled", "central_repository_id", "bot_login", "bot_id", "managed"))
+    need(all(prior.get(key) == manifest[key] for key in ("schema", "apply_enabled", "auto_on_merge", "central_proposals_enabled", "central_repository_id", "central_required_checks", "bot_login", "bot_id", "managed"))
          and prior.get("apply_enabled") is True and prior.get("auto_on_merge") is True,
          "automatic rollout cannot change activation, App identity or fleet enrollment in same merge")
 
@@ -595,11 +698,12 @@ def trusted_env(manifest, change):
     workflow = change["kind"] == "workflow"
     event = os.environ.get("GITHUB_EVENT_NAME")
     need(event == "workflow_dispatch" or (event == "push" and manifest["auto_on_merge"] and
-         manifest["active_change"] == change["id"] and not workflow), "automatic rollout not authorized")
+         manifest["active_change"] == change["id"] and not workflow and
+         (change["kind"] != "source" or change["id"].startswith("upstream-"))), "automatic rollout not authorized")
     need(os.environ.get("ROLLOUT_WORKFLOW_APPROVED", "false") == ("true" if workflow else "false"),
          "wrong protected environment operation")
     sha = os.environ.get("GITHUB_SHA")
-    need(exact(sha, SHA) and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() == sha,
+    need(exact(sha, SHA) and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, env=child_env(), timeout=10).strip() == sha,
          "local central commit differs from workflow SHA")
     central_api = GitHub(os.environ.get("GITHUB_TOKEN"))
     protected(central_api, FACTORY, sha)
@@ -608,7 +712,57 @@ def trusted_env(manifest, change):
         merged_plan(central_api, sha, manifest)
     return sha
 
-def quarantine_pending_central(api, manifest, updates):
+def verified_pending_plan(api, pr):
+    head = pr["head"]["sha"]
+    obj = api.request(f"/repos/{FACTORY}/git/commits/{head}")
+    need(obj["sha"] == head and len(obj["parents"]) == 1 and exact(obj["parents"][0]["sha"], SHA),
+         "pending central PR parent not exact single commit")
+    parent = obj["parents"][0]["sha"]
+    old_tree, before = repo_tree(api, FACTORY, parent)
+    new_tree, after = repo_tree(api, FACTORY, head)
+    path = "catalog/fleet-rollout.json"
+    prior_data = blob_data(api, FACTORY, before[path])
+    new_data = blob_data(api, FACTORY, after[path])
+    prior, proposed = decode(prior_data), decode(new_data)
+    active = [c for c in proposed["changes"] if c["id"] == proposed["active_change"]]
+    need(len(active) == 1, "pending central change not unique")
+    change = active[0]
+    fields(change, "id kind scope workflow_review targets")
+    targets = change["targets"]
+    need(change["kind"] == "source" and change["workflow_review"] is False and isinstance(targets, list) and
+         0 < len(targets) <= 5 and change["scope"] == ("single" if len(targets) == 1 else "selected") and
+         change["id"] == version_change_id(targets), "pending central source plan not deterministic")
+    expected_manifest = {**prior, "active_change": change["id"], "changes": [*prior["changes"], change]}
+    need(proposed == expected_manifest and new_data == json.dumps(expected_manifest, indent=2, ensure_ascii=False).encode() + b"\n",
+         "pending central PR changed shared manifest or noncanonical bytes")
+    replacements = [{"path": path, "digest": digest(new_data), "data": new_data, "blob": blob_sha(new_data)}]
+    assets, tids = set(), set()
+    for row in targets:
+        fields(row, "target upstream files")
+        need(row["target"] not in tids and exact(row["target"], SLUG + "/" + SLUG), "duplicate or invalid pending target")
+        tids.add(row["target"])
+        fields(row["upstream"], "from to")
+        old, new = locked(row["upstream"]["from"]), locked(row["upstream"]["to"])
+        need(stable(new["version"]) > stable(old["version"]) and new["source_commit"] != old["source_commit"] and
+             new["source_sha256"] != old["source_sha256"], "pending source lock not monotonic")
+        for file in row["files"]:
+            fields(file, "path before after asset")
+            name = file["asset"]
+            need(exact(name, r"[a-z0-9-]+/[a-z0-9.-]+"), "pending central asset path invalid")
+            dest = "fleet-assets/" + name
+            need(dest not in assets and dest not in before and dest in after, "pending central asset collision")
+            assets.add(dest)
+            data = blob_data(api, FACTORY, after[dest])
+            need(digest(data) == file["after"], "pending central asset digest mismatch")
+            replacements.append({"path": dest, "digest": digest(data), "data": data, "blob": blob_sha(data)})
+    row = {"target": "central/factory", "repository": FACTORY, "base_sha": parent, "tree": old_tree,
+           "entries": before, "replacements": [replacements[0], *sorted(replacements[1:], key=lambda f: f["path"])]}
+    need(pr["head"]["ref"] == "factory/upstream-" + semantic_id(change, row), "pending central branch not deterministic")
+    verify_delta(api, row, new_tree)
+    return parent, targets
+
+
+def quarantine_pending_central(api, manifest, updates, current_sha):
     """Suppress duplicate/conflicting updates while a central App-authored PR is open."""
     if not any(item["status"] == "review" for item in updates):
         return
@@ -625,20 +779,12 @@ def quarantine_pending_central(api, manifest, updates):
                  pr["user"]["id"] == manifest["bot_id"] and pr["head"]["repo"]["full_name"] == FACTORY and
                  pr["base"]["repo"]["full_name"] == FACTORY and pr["base"]["ref"] == "main" and
                  exact(pr["head"]["sha"], SHA), "reserved central proposal branch has unverified author or identity")
-            _, entries = repo_tree(api, FACTORY, pr["head"]["sha"])
-            proposed = decode(blob_data(api, FACTORY, entries["catalog/fleet-rollout.json"]))
-            active = [c for c in proposed["changes"] if c["id"] == proposed["active_change"]]
-            need(len(active) == 1 and exact(active[0]["id"], r"upstream-[a-f0-9]{32}") and active[0]["kind"] == "source",
-                 "existing reserved central PR lacks exact source plan")
-            for r in active[0]["targets"]:
-                fields(r, "target upstream files")
-                fields(r["upstream"], "from to")
-                locked(r["upstream"]["from"])
-                locked(r["upstream"]["to"])
+            parent, targets = verified_pending_plan(api, pr)
+            for r in targets:
                 if r["target"] in pending:
                     conflicted.add(r["target"])
                 else:
-                    pending[r["target"]] = r
+                    pending[r["target"]] = (parent, r)
         if len(rows) < 100:
             break
     else:
@@ -646,7 +792,7 @@ def quarantine_pending_central(api, manifest, updates):
     for item in updates:
         if item["status"] == "review" and item["target"] in pending:
             target = item["change"]["targets"][0]
-            item["status"] = "no-op" if item["target"] not in conflicted and pending[item["target"]] == target else "hold"
+            item["status"] = "no-op" if item["target"] not in conflicted and pending[item["target"]] == (current_sha, target) else "hold"
             item["reason"] = "exact proposal already open" if item["status"] == "no-op" else "earlier or changed source proposal still open"
 
 
@@ -673,6 +819,10 @@ def proposal_manifest(root, manifest, updates):
             item["status"] = "no-op"
             item["reason"] = "exact update already recorded in central manifest"
             continue
+        if already.get(item["target"]):
+            item["status"] = "hold"
+            item["reason"] = "prior source plan must be retired and exact recipe base repinned"
+            continue
         expected_assets = {"fleet-assets/" + f["asset"]: f["after"] for f in target["files"]}
         need(len(expected_assets) == len(item["assets"]), "generated proposal asset coverage mismatch")
         local_assets = {}
@@ -697,8 +847,7 @@ def proposal_manifest(root, manifest, updates):
         assets.update(local_assets)
     if not targets:
         return None
-    key = [{"target": item["target"], "upstream": item["upstream"], "files": item["files"]} for item in targets]
-    cid = "upstream-" + hashlib.sha256(json.dumps(key, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:32]
+    cid = version_change_id(targets)
     change = {"id": cid, "kind": "source", "scope": "single" if len(targets) == 1 else "selected",
               "workflow_review": False, "targets": targets}
     existing = [item for item in manifest["changes"] if item["id"] == cid]
@@ -722,7 +871,7 @@ def proposal_manifest(root, manifest, updates):
             need(path not in assets, "generated asset collides with existing manifest record")
             dest = scratch / path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes((root / path).read_bytes())
+            dest.write_bytes(read_asset(root, path.removeprefix("fleet-assets/"), root == ROOT))
         for path, data in assets.items():
             dest = scratch / path
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -754,6 +903,52 @@ def central_installation(api, manifest):
     need(installation_repos(api) == {FACTORY: manifest["central_repository_id"]}, "central token is not factory-only")
 
 
+def central_proof(manifest, sha, api):
+    """The separate central-only read/admin token proves strict central settings before writes."""
+    central_installation(api, manifest)
+    info = api.request("/repos/" + FACTORY)
+    need(info["id"] == manifest["central_repository_id"] and info["full_name"] == FACTORY and
+         info["owner"]["login"] == OWNER and info["default_branch"] == "main" and info["private"] is False and
+         info["fork"] is False and info["archived"] is False and info["disabled"] is False,
+         "central proof repository identity mismatch")
+    settings = protected(api, FACTORY, sha, True)
+    rows = settings["required_status_checks"].get("checks")
+    need(isinstance(rows, list) and all(exact(r.get("context"), r"[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}")
+         and type(r.get("app_id")) is int and r["app_id"] > 0 for r in rows), "central required checks must pin trusted App IDs")
+    observed_checks = {(r["context"], r["app_id"]) for r in rows}
+    expected = {(r["context"], r["app_id"]) for r in manifest["central_required_checks"]}
+    need(len(rows) == len(observed_checks) and observed_checks == expected and
+         {"validate", "Validate fleet rollout"} <= {r["context"] for r in rows},
+         "central required check policy differs from exact checked settings")
+
+
+def verify_central_proof(manifest, sha):
+    token = os.environ.get("FLEET_CENTRAL_PROOF_TOKEN")
+    need(bool(token), "missing factory-only read/admin proof token")
+    central_proof(manifest, sha, GitHub(token))
+
+
+def mutation_guard(manifest, sha):
+    token = os.environ.get("FLEET_CENTRAL_PROOF_TOKEN")
+    need(bool(token), "missing factory-only read/admin proof token")
+    proof = GitHub(token)
+    environment = GitHub(os.environ.get("GITHUB_TOKEN"))
+    manifest_path = ROOT / "catalog/fleet-rollout.json"
+    original = manifest_path.read_bytes()
+    def guard():
+        try:
+            need(manifest_path.read_bytes() == original and decode(original) == manifest and
+                 subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+                                         env=child_env(), timeout=10).strip() == sha,
+                 "central reviewed checkout or activation drifted")
+            central_proof(manifest, sha, proof)
+            protected_environment(environment)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            raise CentralAuthorityHold("central authority changed or could not be reverified; stop all writes") from exc
+    guard()
+    return guard
+
+
 def trusted_proposal_env(manifest):
     need(manifest["central_proposals_enabled"] is True and manifest["central_repository_id"] > 0
          and manifest["bot_id"] > 0, "central proposal writer disabled")
@@ -762,7 +957,7 @@ def trusted_proposal_env(manifest):
               "GITHUB_REF_PROTECTED": "true"}
     need(all(os.environ.get(k) == v for k, v in checks.items()), "not trusted owner-scheduled protected central main")
     sha = os.environ.get("GITHUB_SHA")
-    need(exact(sha, SHA) and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() == sha,
+    need(exact(sha, SHA) and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, env=child_env(), timeout=10).strip() == sha,
          "local central proposal commit differs from workflow SHA")
     api = GitHub(os.environ.get("GITHUB_TOKEN"))
     info = api.request("/repos/" + FACTORY)
@@ -786,11 +981,11 @@ def approved_subset(change, managed, names):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("validate", "discover", "plan", "select", "authorize", "apply", "proposal-authorize", "proposal-apply"))
+    parser.add_argument("command", choices=("validate", "discover", "plan", "select", "authorize", "verify-central", "apply", "proposal-authorize", "proposal-verify-central", "proposal-apply"))
     parser.add_argument("--change")
     parser.add_argument("--repositories", help="Exact ready repository subset from trusted preview")
     args = parser.parse_args()
-    manifest, managed, changes, catalog, approved = validate(ROOT)
+    manifest, managed, changes, catalog, approved = validate(ROOT, require_tracked=True)
     if args.command == "validate":
         print(json.dumps({"managed": len(managed), "changes": len(changes), "apply_enabled": manifest["apply_enabled"]}))
         return
@@ -799,7 +994,7 @@ def main():
         observations = observed(ROOT, catalog, approved, api)
         updates = generate_updates(api, managed, observations)
         if manifest["central_proposals_enabled"]:
-            quarantine_pending_central(api, manifest, updates)
+            quarantine_pending_central(api, manifest, updates, subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, env=child_env(), timeout=10).strip())
         candidate = proposal_manifest(ROOT, manifest, updates)
         print(json.dumps({"schema": 1, "dry_run": True, "publishable": False,
                           "central_proposals_enabled": manifest["central_proposals_enabled"],
@@ -810,8 +1005,14 @@ def main():
         trusted_proposal_env(manifest)
         print("Central-only source proposal authorized; no recipe or registry scope")
         return
+    if args.command == "proposal-verify-central":
+        sha = trusted_proposal_env(manifest)
+        verify_central_proof(manifest, sha)
+        print("Strict central main protection independently verified")
+        return
     if args.command == "proposal-apply":
         sha = trusted_proposal_env(manifest)
+        authority = mutation_guard(manifest, sha)
         # Never consume a previous run's mutable artifact. Re-observe exact signed locks and renderer bytes.
         observer = GitHub()
         observations = observed(ROOT, catalog, approved, observer)
@@ -823,11 +1024,11 @@ def main():
             api = GitHub(token)
             central_installation(api, manifest)
             protected(api, FACTORY, sha, True)
-            quarantine_pending_central(api, manifest, updates)
+            quarantine_pending_central(api, manifest, updates, sha)
             candidate = proposal_manifest(ROOT, manifest, updates)
             if candidate is not None:
                 change, row = central_row(ROOT, api, sha, candidate)
-                result["central_pr"] = create_pr(api, manifest, change, row, central=True)
+                result["central_pr"] = create_pr(api, manifest, change, row, authority, central=True)
         result["targets"] = [{"target": u["target"], "status": u["status"]} for u in updates]
         print(json.dumps(result, sort_keys=True))
         return
@@ -842,7 +1043,7 @@ def main():
     selected = args.change or manifest["active_change"]
     need(selected in changes, "unknown central rollout id")
     change = changes[selected]
-    if args.command in {"authorize", "apply"}:
+    if args.command in {"authorize", "verify-central", "apply"}:
         change, repositories = approved_subset(change, managed, args.repositories)
     if args.command == "authorize":
         trusted_env(manifest, change)
@@ -851,10 +1052,16 @@ def main():
         print("full_repositories=" + ",".join(sorted(repositories)))
         print("workflow=" + ("true" if change["kind"] == "workflow" else "false"))
         return
+    if args.command == "verify-central":
+        sha = trusted_env(manifest, change)
+        verify_central_proof(manifest, sha)
+        print("Strict central main protection independently verified")
+        return
     signed = observed(ROOT, catalog, approved, GitHub()) if change["kind"] == "source" else []
     applying = args.command == "apply"
     if applying:
         central = trusted_env(manifest, change)
+        authority = mutation_guard(manifest, central)
         token = os.environ.get("FLEET_APP_TOKEN")
         need(bool(token), "missing scoped installation token")
         api = GitHub(token)
@@ -865,12 +1072,16 @@ def main():
     rows = preflight(ROOT, api, change, managed, signed, apply=applying)
     result = {"schema": 1, "change": change["id"], "kind": change["kind"], "dry_run": not applying,
               "publishable": False, "central_sha": central, "targets": []}
+    global_stop = False
     for row in rows:
-        if row.get("hold"):
-            record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "publishable": False}
+        if row.get("hold") or global_stop:
+            record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "reason": "central-authority-drift" if global_stop else "target-preflight-hold", "publishable": False}
         elif applying:
             try:
-                record = create_pr(api, manifest, change, row)
+                record = create_pr(api, manifest, change, row, authority)
+            except CentralAuthorityHold:
+                global_stop = True
+                record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "reason": "central-authority-drift", "publishable": False}
             except (OSError, ValueError, KeyError, TypeError):
                 record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "publishable": False}
         else:
@@ -891,7 +1102,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, CentralAuthorityHold) as exc:
         # Do not echo third-party payloads, secrets, or request URLs.
         print("Fleet rollout refused: " + (str(exc) if type(exc) is ValueError else type(exc).__name__), file=sys.stderr)
         sys.exit(1)

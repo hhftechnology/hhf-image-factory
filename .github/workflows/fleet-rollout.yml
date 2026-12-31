@@ -36,6 +36,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
+    name: Validate fleet rollout
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -186,6 +187,20 @@ jobs:
           cache: false
       - name: Recheck protected main and explicit activation before issuing token
         run: python3 scripts/fleet-rollout.py authorize --change "$CHANGE" --repositories "$APPROVED_REPOSITORIES"
+      - name: Mint central-only read and administration proof token
+        id: central-proof
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: hhf-image-factory
+          permission-contents: read
+          permission-administration: read
+      - name: Independently verify strict central protection before any target write token
+        env:
+          FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
+        run: python3 scripts/fleet-rollout.py verify-central --change "$CHANGE" --repositories "$APPROVED_REPOSITORIES"
       - name: Mint exact selected recipe token without workflow write permission
         if: needs.authorize.outputs.workflow == 'false'
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
@@ -214,6 +229,7 @@ jobs:
       - name: Create only exact compare-and-swap review PRs, never merge or publish
         env:
           FLEET_APP_TOKEN: ${{ steps.recipe-app.outputs.token || steps.workflow-app.outputs.token }}
+          FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
         run: python3 scripts/fleet-rollout.py apply --change "$CHANGE" --repositories "$APPROVED_REPOSITORIES" > "$RUNNER_TEMP/fleet-receipt.json"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
@@ -241,6 +257,20 @@ jobs:
           cache: false
       - name: Recheck exact protected central authorization before issuing token
         run: python3 scripts/fleet-rollout.py proposal-authorize
+      - name: Mint central-only read and administration proof token
+        id: central-proof
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: hhf-image-factory
+          permission-contents: read
+          permission-administration: read
+      - name: Independently verify strict central protection before central write token
+        env:
+          FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
+        run: python3 scripts/fleet-rollout.py proposal-verify-central
       - name: Mint central-only proposal token (no recipe or registry scope)
         id: central-app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
@@ -255,6 +285,7 @@ jobs:
       - name: Re-observe exact upstream locks and open only a central review PR
         env:
           FLEET_CENTRAL_APP_TOKEN: ${{ steps.central-app.outputs.token }}
+          FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
         run: python3 scripts/fleet-rollout.py proposal-apply > "$RUNNER_TEMP/central-proposal-receipt.json"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
