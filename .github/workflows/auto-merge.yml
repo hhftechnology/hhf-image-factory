@@ -64,6 +64,7 @@ jobs:
           owner: hhftechnology
           repositories: ${{ matrix.repository_name }}
           permission-administration: read
+          permission-actions: read
           permission-checks: read
           permission-statuses: read
           permission-contents: write

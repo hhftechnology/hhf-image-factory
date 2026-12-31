@@ -23,6 +23,8 @@ SENSITIVE = re.compile(r"(?:^|[/_.-])(?:auth(?:entication|orization)?|credential
 SENSITIVE_DIFF = re.compile(r"\b(?:auth(?:entication|orization)?|credential[s]?|secret[s]?|token[s]?|iam|permission[s]?|publisher|publish|promotion|security[-_ ]policy|private[-_ ]key|privileged|cap_add|id-token|pull_request_target|write-all|force-push)\b", re.I)
 SOURCE_ROOTS = {"Dockerfile", "arch.dockerfile", "README.md", "compose.yml", ".gitignore", ".gitattributes", ".dockerignore"}
 SOURCE_PREFIXES = ("build/", "rootfs/", "tests/", "docs/")
+NATIVE_LABEL = {"native-amd64": "ubuntu-24.04", "native-arm64": "ubuntu-24.04-arm"}
+WORKFLOW_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml\Z")
 MAX_JSON = 4 * 1024 * 1024
 MAX_ITEMS = 100
 MAX_INTENTS = 100
@@ -130,10 +132,20 @@ def validate_policy(policy, catalog):
         check_names = set()
         roles = set()
         for check in checks:
-            fields(check, {"name", "app_id", "role"}, "invalid check entry")
+            need(type(check) is dict, "invalid check entry")
+            native = check.get("role") in NATIVE_LABEL
+            fields(check, {"name", "app_id", "role"} | ({"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps"} if native else set()), "invalid check entry")
             need(isinstance(check["name"], str) and 1 <= len(check["name"]) <= 120
                  and check["name"] not in check_names and positive(check["app_id"])
                  and check["role"] in {"ci", "review", "security", "native-amd64", "native-arm64"}, "invalid trusted check identity")
+            if native:
+                steps = check["runtime_steps"]
+                need(positive(check["workflow_id"]) and isinstance(check["workflow_path"], str)
+                     and WORKFLOW_PATH.fullmatch(check["workflow_path"]) and sha(check["workflow_blob_sha"]) and type(steps) is list
+                     and 1 <= len(steps) <= 10 and len(set(steps)) == len(steps)
+                     and all(isinstance(x, str) and 1 <= len(x) <= 160 for x in steps),
+                     "native check lacks pinned workflow identity and reviewed runtime proof steps")
+                need(check["role"] not in roles, "ambiguous native evidence role")
             if check["role"] in {"review", "security"}:
                 need(check["app_id"] != row["factory_app_id"], "review or security check cannot be factory self-attestation")
             check_names.add(check["name"])
@@ -142,7 +154,6 @@ def validate_policy(policy, catalog):
         if "source" in lanes:
             need({"native-amd64", "native-arm64"} <= roles, "source lane requires exact native checks on both architectures")
     return {row["repository"]: row for row in policy["repositories"]}
-
 
 def validate_intents(document, managed):
     fields(document, {"schema", "intents"}, "invalid intent ledger schema")
@@ -161,8 +172,13 @@ def validate_intents(document, managed):
         runs = item["checked_runs"]
         need(type(runs) is list and 1 <= len(runs) <= 25, "invalid exact check evidence")
         pairs = set()
+        by_pair = {(c["name"], c["app_id"]): c for c in managed[repo]["checks"]}
         for run in runs:
-            fields(run, {"name", "app_id", "run_id"}, "invalid check-run receipt")
+            need(type(run) is dict and isinstance(run.get("name"), str) and positive(run.get("app_id")), "invalid check-run receipt")
+            native = by_pair.get((run["name"], run["app_id"]), {}).get("role") in NATIVE_LABEL
+            fields(run, {"name", "app_id", "run_id"} | ({"job_id", "workflow_run_id"} if native else set()), "invalid check-run receipt")
+            if native:
+                need(positive(run["job_id"]) and positive(run["workflow_run_id"]), "missing exact native runtime job receipt")
             need(isinstance(run["name"], str) and 1 <= len(run["name"]) <= 120 and positive(run["app_id"])
                  and positive(run["run_id"]), "invalid exact check ID")
             pair = (run["name"], run["app_id"])
@@ -276,6 +292,8 @@ def validate_pr(pr, repo, row, intent):
              and (part.get("repo") or {}).get("full_name") == repo, "fork or repository identity mismatch")
     need(base.get("ref") == "main" and isinstance(head.get("ref"), str) and head["ref"].startswith("factory/")
          and head.get("sha") == intent["head_sha"] and base.get("sha") == intent["base_sha"], "stale head/base or untrusted branch")
+
+
 def checks_pass(api, repo, head, required, intent, now):
     runs = api.get(f"/repos/{repo}/commits/{head}/check-runs?filter=latest&per_page=100")
     data = runs.get("check_runs", [])
@@ -299,6 +317,62 @@ def checks_pass(api, repo, head, required, intent, now):
     states = combined.get("statuses", [])
     need(type(states) is list and combined.get("sha") == head and combined.get("total_count") == len(states)
          and all(s.get("state") == "success" for s in states), "legacy status failed, neutral or incomplete")
+
+
+def native_jobs_pass(api, repo, row, intent, head_ref, now):
+    """Verify actual GitHub-hosted workflow/run/job identity, not check names alone."""
+    checks = {(c["name"], c["app_id"]): c for c in row["checks"] if c["role"] in NATIVE_LABEL}
+    receipts = {(x["name"], x["app_id"]): x for x in intent["checked_runs"]}
+    shared_workflows = {}
+    roles = set()
+    for pair, check in checks.items():
+        if pair not in receipts:
+            need(intent["lane"] != "source", "required native runtime receipt missing")
+            continue
+        receipt = receipts[pair]
+        run_id, job_id = receipt.get("workflow_run_id"), receipt.get("job_id")
+        need(positive(run_id) and positive(job_id), "missing exact native job identity")
+        run = api.get(f"/repos/{repo}/actions/runs/{run_id}")
+        job = api.get(f"/repos/{repo}/actions/jobs/{job_id}")
+        head, base = intent["head_sha"], intent["base_sha"]
+        for ref in (base, head):
+            workflow = api.get(f"/repos/{repo}/contents/{check['workflow_path']}?ref={ref}")
+            need(workflow.get("type") == "file" and workflow.get("path") == check["workflow_path"]
+                 and workflow.get("sha") == check["workflow_blob_sha"], "trusted workflow blob changed since enrollment")
+        associations = run.get("pull_requests")
+        need(run.get("id") == run_id and run.get("workflow_id") == check["workflow_id"]
+             and run.get("path") == check["workflow_path"] and run.get("event") == "pull_request"
+             and run.get("head_branch") == head_ref and run.get("head_sha") == head
+             and run.get("status") == "completed" and run.get("conclusion") == "success"
+             and positive(run.get("run_attempt")) and (run.get("repository") or {}).get("id") == row["repository_id"]
+             and (run.get("head_repository") or {}).get("id") == row["repository_id"]
+             and type(associations) is list and len(associations) == 1,
+             "native workflow run identity, event, source repository or result differs")
+        assoc = associations[0]
+        need(assoc.get("number") == intent["number"] and (assoc.get("head") or {}).get("sha") == head
+             and (assoc.get("base") or {}).get("sha") == base, "native workflow run not bound to exact reviewed PR/base")
+        need(job.get("id") == job_id and job.get("run_id") == run_id and job.get("run_attempt") == run["run_attempt"]
+             and job.get("head_sha") == head and job.get("name") == check["name"]
+             and job.get("check_run_url") == f"https://api.github.com/repos/{repo}/check-runs/{receipt['run_id']}"
+             and job.get("status") == "completed" and job.get("conclusion") == "success"
+             and job.get("labels") == [NATIVE_LABEL[check["role"]]]
+             and job.get("runner_group_name") == "GitHub Actions"
+             and isinstance(job.get("runner_name"), str) and re.fullmatch(r"GitHub Actions [0-9]+", job["runner_name"]),
+             "native job identity, latest run attempt, GitHub-hosted architecture or conclusion differs")
+        completed = stamp(job.get("completed_at"))
+        need(now - MAX_AGE <= completed <= min(now, stamp(intent["reviewed_at"])) + dt.timedelta(minutes=5),
+             "native job evidence stale or postdates reviewed intent")
+        steps = job.get("steps")
+        need(type(steps) is list and 1 <= len(steps) <= MAX_ITEMS, "native runtime step evidence incomplete")
+        for name in check["runtime_steps"]:
+            matches = [step for step in steps if step.get("name") == name]
+            need(len(matches) == 1 and matches[0].get("status") == "completed"
+                 and matches[0].get("conclusion") == "success", "trusted native runtime proof step absent, skipped or failed")
+        previous = shared_workflows.setdefault(check["workflow_id"], (run_id, run["run_attempt"]))
+        need(previous == (run_id, run["run_attempt"]), "mixed or partial rerun native evidence")
+        roles.add(check["role"])
+    if intent["lane"] == "source":
+        need(set(NATIVE_LABEL) == roles, "both native architecture runtime jobs must pass")
 
 
 def approvals(api, repo, number, head, row, count, intent, now):
@@ -399,13 +473,17 @@ def evaluate(api, row, intent, publication, render, now=None):
     diff_matches(api, repo, intent, render)
     publication_denied(publication, row["slug"])
     checks_pass(api, repo, head, required, intent, now)
+    native_jobs_pass(api, repo, row, intent, pr["head"]["ref"], now)
     approvals(api, repo, number, head, row, count, intent, now)
     # Final fresh PR/base check immediately before compare-and-swap. GitHub
     # branch protection enforces strict up-to-date status and reviews on merge.
-    validate_pr(api.get(f"/repos/{repo}/pulls/{number}"), repo, row, intent)
+    fresh_pr = api.get(f"/repos/{repo}/pulls/{number}")
+    validate_pr(fresh_pr, repo, row, intent)
+    need(fresh_pr["head"]["ref"] == pr["head"]["ref"], "factory branch moved during evaluation")
     newest_main, newest_required, newest_count = protected(api, repo, row, checks)
     need((newest_main, newest_required, newest_count) == (main, required, count), "base or protection moved during evaluation")
     checks_pass(api, repo, head, required, intent, now)
+    native_jobs_pass(api, repo, row, intent, pr["head"]["ref"], now)
     approvals(api, repo, number, head, row, count, intent, now)
     return {"repository": repo, "number": number, "head_sha": head, "base_sha": main,
             "lane": intent["lane"], "vulnerability_hold": intent["vulnerability_hold"], "publication_denied": True}

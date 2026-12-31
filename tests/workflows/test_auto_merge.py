@@ -24,8 +24,8 @@ def fixture(lane="source"):
               {"name": "Independent review", "app_id": 20, "role": "review"},
               {"name": "Security policy", "app_id": 30, "role": "security"}]
     if lane == "source":
-        checks += [{"name": "Native AMD64 runtime", "app_id": 10, "role": "native-amd64"},
-                   {"name": "Native ARM64 runtime", "app_id": 10, "role": "native-arm64"}]
+        checks += [{"name": "Native AMD64 runtime", "app_id": 10, "role": "native-amd64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "runtime_steps": ["Verify native host","Build and smoke runtime"]},
+                   {"name": "Native ARM64 runtime", "app_id": 10, "role": "native-arm64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "runtime_steps": ["Verify native host","Build and smoke runtime"]}]
     row = {"slug": "demo", "repository": REPO, "repository_id": 100,
            "factory_app_id": 99, "factory_bot_login": "factory[bot]", "factory_bot_id": 101,
            "reviewer_ids": [102], "lanes": [lane], "checks": checks}
@@ -36,6 +36,9 @@ def fixture(lane="source"):
               "checked_runs": [{"name": c["name"], "app_id": c["app_id"], "run_id": 200+i}
                                for i, c in enumerate(checks)],
               "vulnerability_hold": lane == "source", "publication_denied": True}
+    for i, check in enumerate(checks):
+        if check["role"] in M.NATIVE_LABEL:
+            intent["checked_runs"][i].update({"job_id":400+i,"workflow_run_id":500})
     return row, intent
 
 
@@ -80,6 +83,27 @@ class Fake:
             f"/repos/{REPO}/contents/README.md?ref={HEAD}": {"type": "file", "path": "README.md", "encoding": "base64",
                 "sha": BLOB, "content": base64.b64encode(READ).decode()}
         }
+
+        for i, check in enumerate(row["checks"]):
+            if check["role"] not in M.NATIVE_LABEL:
+                continue
+            for ref in (BASE,HEAD):
+                self.data[f"/repos/{REPO}/contents/.github/workflows/native-acceptance.yml?ref={ref}"]={
+                    "type":"file","path":".github/workflows/native-acceptance.yml","sha":BLOB}
+            self.data[f"/repos/{REPO}/actions/runs/500"] = {
+                "id":500,"workflow_id":501,"path":".github/workflows/native-acceptance.yml",
+                "event":"pull_request","head_branch":"factory/rollout-reviewed","head_sha":HEAD,
+                "status":"completed","conclusion":"success","run_attempt":2,
+                "repository":{"id":100},"head_repository":{"id":100},
+                "pull_requests":[{"number":7,"base":{"sha":BASE},"head":{"sha":HEAD}}]}
+            self.data[f"/repos/{REPO}/actions/jobs/{400+i}"] = {
+                "id":400+i,"run_id":500,"run_attempt":2,"head_sha":HEAD,"name":check["name"],
+                "check_run_url":f"https://api.github.com/repos/{REPO}/check-runs/{200+i}",
+                "status":"completed","conclusion":"success","labels":[M.NATIVE_LABEL[check["role"]]],
+                "runner_group_name":"GitHub Actions","runner_name":"GitHub Actions 100001",
+                "completed_at":"2026-12-31T10:30:00Z",
+                "steps":[{"name":"Verify native host","status":"completed","conclusion":"success"},
+                         {"name":"Build and smoke runtime","status":"completed","conclusion":"success"}]}
 
     def get(self, path):
         self.counts[path] = self.counts.get(path, 0) + 1
@@ -290,6 +314,58 @@ class AutoMergeTests(unittest.TestCase):
         with self.assertRaises(M.MergeUncertain):
             self.run_gate(True)
         self.assertEqual(self.api.mutations,[(REPO,7,HEAD)])
+
+
+    def test_native_run_and_actual_hosted_runner_step_proof(self):
+        run_path=f"/repos/{REPO}/actions/runs/500"
+        job_path=f"/repos/{REPO}/actions/jobs/403"
+        for path,key,value in [
+            (run_path,"workflow_id",999),(run_path,"path",".github/workflows/spoof.yml"),
+            (run_path,"event","pull_request_target"),(run_path,"head_sha",BASE),
+            (run_path,"head_branch","factory/other"),(run_path,"conclusion","cancelled"),
+            (run_path,"run_attempt",3),(run_path,"pull_requests",[]),
+            (job_path,"labels",["ubuntu-24.04-arm"]),(job_path,"runner_group_name","self-hosted"),
+            (job_path,"runner_name","spoofed runner"),(job_path,"check_run_url","https://api.github.com/repos/other/c/check-runs/203"),
+            (job_path,"run_attempt",1),(job_path,"head_sha",BASE),(job_path,"name","Fake native proof"),
+            (job_path,"conclusion","skipped"),
+            (job_path,"steps",[{"name":"Verify native host","status":"completed","conclusion":"success"},
+                               {"name":"Build and smoke runtime","status":"completed","conclusion":"skipped"}]),
+            (job_path,"steps",[{"name":"Verify native host","status":"completed","conclusion":"success"}])]:
+            with self.subTest(path=path,key=key,value=value):
+                self.setUp(); self.api.data[path][key]=value; self.hold()
+        self.setUp(); self.api.data[run_path]["pull_requests"][0]["base"]["sha"]=MERGED; self.hold()
+        self.setUp(); self.api.data[f"/repos/{REPO}/contents/.github/workflows/native-acceptance.yml?ref={BASE}"]["sha"]=MERGED; self.hold()
+
+    def test_partial_native_rerun_and_fresh_job_evidence(self):
+        self.api.data[f"/repos/{REPO}/actions/jobs/404"]["completed_at"]="2026-12-01T12:00:00Z"; self.hold()
+        self.setUp()
+        new_run=copy.deepcopy(self.api.data[f"/repos/{REPO}/actions/runs/500"])
+        new_run["id"]=501
+        self.api.data[f"/repos/{REPO}/actions/runs/501"]=new_run
+        self.intent["checked_runs"][-1]["workflow_run_id"]=501
+        self.api.data[f"/repos/{REPO}/actions/jobs/404"]["run_id"]=501
+        self.hold()
+
+
+    def test_paginated_or_redirected_api_evidence_fails_closed(self):
+        client = object.__new__(M.GitHub)
+        client.token = "synthetic-unit-test-token-value"
+        class Response:
+            headers = {"Link": '<https://api.github.com/example?page=2>; rel="next"'}
+            def __enter__(self):
+                return self
+            def __exit__(self,*args):
+                return False
+            def read(self,*args):
+                raise AssertionError("paginated response body must not be trusted")
+        class Opener:
+            def open(self,*args,**kwargs):
+                return Response()
+        client.opener=Opener()
+        with self.assertRaisesRegex(M.Hold,"paginated"):
+            client.get("/example")
+        with self.assertRaisesRegex(M.Hold,"redirect"):
+            M.NoRedirect().redirect_request(None,None,302,"redirect",{},"https://example.invalid")
 
 
 if __name__ == "__main__":

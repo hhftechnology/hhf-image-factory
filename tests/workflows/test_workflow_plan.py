@@ -125,7 +125,7 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("repositories: ${{ matrix.repository_name }}", protected)
                 self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
                 self.assertEqual(set(re.findall(r"(?m)^\s*permission-([a-z-]+):\s*(read|write)\s*$", protected)),
-                                 {("administration","read"),("checks","read"),("statuses","read"),
+                                 {("administration","read"),("actions","read"),("checks","read"),("statuses","read"),
                                   ("contents","write"),("pull-requests","write")})
                 self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|DOCKERHUB_TOKEN|docker\s+(push|login)|\bgit\s+push|permission-workflows")
                 self.assertIn('scripts/auto-merge.py apply --repository "$REPOSITORY" --execute', protected)
