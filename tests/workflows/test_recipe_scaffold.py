@@ -107,8 +107,12 @@ class TestScaffold(unittest.TestCase):
         self.assertEqual((reviewed / "occupied").read_text(), "keep me")
         (reviewed / "occupied").unlink()
         reviewed.rmdir()
+        # Setup itself must ignore replacement refs, not only later validation.
+        git("replace", pin, newer)
         self.assertEqual(run(setup), (0, []))
+        self.assertEqual((reviewed / "Dockerfile").read_text(),"FROM scratch\n")
         self.assertEqual(run(), (0, ["build", "smoke"]))
+        git("replace", "-d", pin)
         # A second setup fails without destroying the existing reviewed tree.
         self.assertNotEqual(run(setup)[0], 0)
         self.assertEqual(run(), (0, ["build", "smoke"]))
@@ -130,6 +134,37 @@ class TestScaffold(unittest.TestCase):
                 git("update-index", "--" + flag, "Dockerfile", cwd=reviewed)
                 refused()
                 git("update-index", "--no-" + flag, "Dockerfile", cwd=reviewed)
+        # A replacement object can make HEAD and porcelain both look clean
+        # while the checkout contains the newer unreviewed Dockerfile.
+        git("replace", pin, newer, cwd=reviewed)
+        git("read-tree", "--reset", "-u", "HEAD", cwd=reviewed)
+        self.assertEqual(git("rev-parse", "HEAD", cwd=reviewed), pin)
+        self.assertEqual(git("status", "--porcelain", cwd=reviewed), "")
+        self.assertIn("# newer", (reviewed / "Dockerfile").read_text())
+        refused()
+        git("replace", "-d", pin, cwd=reviewed)
+        git("read-tree", "--reset", "-u", "HEAD", cwd=reviewed)
+        self.assertEqual(run(), (0, ["build", "smoke"]))
+        # Recipe-controlled core.filemode=false masks a changed tracked mode.
+        git("config", "core.filemode", "false", cwd=reviewed)
+        original = (reviewed / "tests/smoke.sh").stat().st_mode
+        (reviewed / "tests/smoke.sh").chmod(0o755)
+        self.assertEqual(git("status", "--porcelain", cwd=reviewed), "")
+        refused()
+        (reviewed / "tests/smoke.sh").chmod(original)
+        git("config", "core.filemode", "true", cwd=reviewed)
+        # An externally configured fsmonitor hook must not execute during
+        # validation or hide changes. Use only a disposable synthetic hook.
+        monitor = tools / "monitor"
+        marker = self.root / "monitor-called"
+        monitor.write_text('#!/bin/sh\ntouch "' + str(marker) + '"\nexit 1\n')
+        monitor.chmod(0o755)
+        git("config", "core.fsmonitor", str(monitor), cwd=reviewed)
+        (reviewed / "Dockerfile").write_text("dirty")
+        refused()
+        self.assertFalse(marker.exists())
+        git("config", "--unset", "core.fsmonitor", cwd=reviewed)
+        git("restore", "Dockerfile", cwd=reviewed)
         self.assertEqual(run(FAIL_BUILD="1"), (1, ["build"]))
         self.assertNotEqual(run(DIRTY_BUILD="1")[0], 0)
         self.assertEqual(probe.read_text().splitlines(), ["build"])
@@ -148,7 +183,7 @@ class TestScaffold(unittest.TestCase):
         self.assertIn("Target platforms (not support claims)", readme)
         self.assertIn(meta["recipe_commit"], readme)
         self.assertNotIn("docker pull", readme)
-        self.assertIn("git worktree add --detach ../hhf-image-sample-reviewed " + meta["recipe_commit"], readme)
+        self.assertIn("git -c core.fsmonitor=false worktree add --detach ../hhf-image-sample-reviewed " + meta["recipe_commit"], readme)
         self.assertIn("cd ../hhf-image-sample-reviewed", readme)
         self.assertIn("# Run from this documentation checkout, not the detached worktree.", readme)
         self.assertIn("docker compose up -d --no-build", readme)
