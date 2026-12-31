@@ -1,5 +1,5 @@
-name: Rehearse verified candidate promotion (no publication)
-run-name: rehearse ${{ inputs.target }} @ ${{ inputs.recipe_sha }}
+name: Rehearse or publish verified candidate
+run-name: promotion ${{ inputs.target }} @ ${{ inputs.recipe_sha }}
 on:
   workflow_dispatch:
     inputs:
@@ -12,21 +12,27 @@ on:
         required: true
         type: string
       candidate_run_id:
-        description: Successful full candidate run on this central commit
+        description: Successful full candidate run on reviewed central commit
         required: true
         type: string
       tag:
-        description: Immutable version-hhf.N tag for mock test
+        description: Immutable version-hhf.N tag
         required: true
         type: string
+      publish:
+        description: Request live mode (separate committed policy is required)
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: rehearsal-${{ inputs.target }}
+  group: promotion-${{ inputs.target }}
   cancel-in-progress: false
 jobs:
   trusted-rehearsal:
+    if: inputs.publish != true
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -62,9 +68,11 @@ jobs:
           chmod 0755 "$RUNNER_TEMP/scanners/syft" "$RUNNER_TEMP/scanners/grype"
       - name: Independently rescan all tested platform archives (no candidate execution)
         run: python3 scripts/independent-rescan.py --target "$TARGET" --sha "$RECIPE_SHA" --bundle "$RUNNER_TEMP/verified-candidate" --syft "$RUNNER_TEMP/scanners/syft" --grype "$RUNNER_TEMP/scanners/grype" --output "$RUNNER_TEMP/rescan"
-      - name: Rehearse primary then mirror and stable alias against local mock state
+      - name: Verify digest-only mirror and immutable version transfer contract
+        run: python3 -m unittest discover -s tests/workflows -p test_live_promotion.py -v
+      - name: Rehearse legacy synthetic dual-tag consistency (not live registry proof)
         run: |
-          echo '{"stable":null}' > "$RUNNER_TEMP/mock-aliases.json"
+          echo '{}' > "$RUNNER_TEMP/mock-aliases.json"
           python3 scripts/mock-promote.py --target "$TARGET" --sha "$RECIPE_SHA" --tag "$TAG" --bundle "$RUNNER_TEMP/verified-candidate" --rescan "$RUNNER_TEMP/rescan" --mock-root "$RUNNER_TEMP/mock-registries" --aliases "$RUNNER_TEMP/mock-aliases.json" --initialize --apply
           python3 scripts/mock-promote.py --target "$TARGET" --sha "$RECIPE_SHA" --tag "$TAG" --bundle "$RUNNER_TEMP/verified-candidate" --rescan "$RUNNER_TEMP/rescan" --mock-root "$RUNNER_TEMP/mock-registries" --aliases "$RUNNER_TEMP/mock-aliases.json" --apply
       - name: Upload non-publishable rehearsal receipts and independent scan evidence
@@ -78,3 +86,125 @@ jobs:
             ${{ runner.temp }}/mock-registries/receipts/
           if-no-files-found: error
           retention-days: 30
+
+  authorize-publication:
+    if: inputs.publish == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      authorized: ${{ steps.approval.outputs.authorized }}
+      recipe_repository: ${{ steps.approval.outputs.recipe_repository }}
+      subject_name: ${{ steps.approval.outputs.subject_name }}
+      subject_digest: ${{ steps.approval.outputs.subject_digest }}
+    env:
+      TARGET: ${{ inputs.target }}
+      RECIPE_SHA: ${{ inputs.recipe_sha }}
+      RUN_ID: ${{ inputs.candidate_run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Refuse outside owner central main
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REPOSITORY" = hhftechnology/hhf-image-factory
+          test "$GITHUB_ACTOR" = hhftechnology && test "$GITHUB_TRIGGERING_ACTOR" = hhftechnology
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Refuse by default; validate exact committed owner-reviewed release
+        id: approval
+        run: python3 scripts/live-promotion.py authorize --target "$TARGET" --sha "$RECIPE_SHA" --run-id "$RUN_ID" --tag "$TAG" >> "$GITHUB_OUTPUT"
+  publish-verified-release:
+    if: needs.authorize-publication.outputs.authorized == 'true' && github.ref == 'refs/heads/main' && github.repository == 'hhftechnology/hhf-image-factory' && github.actor == 'hhftechnology'
+    needs: authorize-publication
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: production-promotion
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: write
+      id-token: write
+    env:
+      TARGET: ${{ inputs.target }}
+      RECIPE_SHA: ${{ inputs.recipe_sha }}
+      RUN_ID: ${{ inputs.candidate_run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Revalidate exact committed approval before credential use
+        run: python3 scripts/live-promotion.py authorize --target "$TARGET" --sha "$RECIPE_SHA" --run-id "$RUN_ID" --tag "$TAG"
+      - name: Install checksum-pinned scanners and attestation verifier
+        run: |
+          mkdir "$RUNNER_TEMP/scanners" "$RUNNER_TEMP/verified-tools"
+          curl -fLsS --retry 2 --proto '=https' --max-time 300 https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/syft.tgz"
+          curl -fLsS --retry 2 --proto '=https' --max-time 300 https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/grype.tgz"
+          curl -fLsS --retry 2 --proto '=https' --max-time 300 https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/gh.tgz"
+          echo "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8  $RUNNER_TEMP/syft.tgz" | sha256sum -c -
+          echo "eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe  $RUNNER_TEMP/grype.tgz" | sha256sum -c -
+          echo "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e  $RUNNER_TEMP/gh.tgz" | sha256sum -c -
+          tar -xOzf "$RUNNER_TEMP/syft.tgz" syft > "$RUNNER_TEMP/scanners/syft"
+          tar -xOzf "$RUNNER_TEMP/grype.tgz" grype > "$RUNNER_TEMP/scanners/grype"
+          tar -xOzf "$RUNNER_TEMP/gh.tgz" gh_2.108.0_linux_amd64/bin/gh > "$RUNNER_TEMP/verified-tools/gh"
+          chmod 0755 "$RUNNER_TEMP/scanners/syft" "$RUNNER_TEMP/scanners/grype" "$RUNNER_TEMP/verified-tools/gh"
+          echo "$RUNNER_TEMP/verified-tools" >> "$GITHUB_PATH"
+      - name: Authenticate prior candidate and independently rescan exact archives
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/live-promotion.py prepare --target "$TARGET" --sha "$RECIPE_SHA" --run-id "$RUN_ID" --tag "$TAG" --work "$RUNNER_TEMP/publish" --syft "$RUNNER_TEMP/scanners/syft" --grype "$RUNNER_TEMP/scanners/grype"
+      - name: Obtain one-recipe installation token (must be preauthorized)
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        id: app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: ${{ needs.authorize-publication.outputs.recipe_repository }}
+          permission-contents: write
+          permission-administration: read
+      - name: Verify exact package owners, immutable settings and collision absence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECIPE_APP_TOKEN: ${{ steps.app.outputs.token }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        run: python3 scripts/live-promotion.py preflight --target "$TARGET" --sha "$RECIPE_SHA" --run-id "$RUN_ID" --tag "$TAG" --work "$RUNNER_TEMP/publish"
+      - name: Sign exact promotion evidence (not a build-provenance claim)
+        id: attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ needs.authorize-publication.outputs.subject_name }}
+          subject-digest: ${{ needs.authorize-publication.outputs.subject_digest }}
+          predicate-type: https://hhf.technology/attestations/container-promotion/v1
+          predicate-path: ${{ runner.temp }}/publish/predicate.json
+          push-to-registry: false
+      - name: Verify signature, publish exact OCI graph and finalize immutable release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECIPE_APP_TOKEN: ${{ steps.app.outputs.token }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          ATTESTATION: ${{ steps.attestation.outputs.bundle-path }}
+        run: python3 scripts/live-promotion.py apply --target "$TARGET" --sha "$RECIPE_SHA" --run-id "$RUN_ID" --tag "$TAG" --work "$RUNNER_TEMP/publish" --attestation "$ATTESTATION"
+      - name: Preserve final verified release receipt (no candidate image archive)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: released-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/publish/released-receipt.json
+            ${{ runner.temp }}/publish/ledger-entry.json
+            ${{ runner.temp }}/publish/assets/
+          if-no-files-found: error
+          retention-days: 90

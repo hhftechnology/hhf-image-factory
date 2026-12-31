@@ -104,18 +104,38 @@ class PlanTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 plan.locate(root, "tests/missing.sh")
 
-    def test_actions_are_pinned_and_no_publish_capability(self):
+    def test_actions_are_pinned_and_no_untrusted_publish_capability(self):
         files = sorted((ROOT/".github/workflows").glob("*.y*ml"))
         self.assertTrue({"build-candidate.yml", "validate-workflows.yml", "poll.yml", "promote.yml", "rescan.yml", "native-pilot.yml"}.issubset({file.name for file in files}))
         for file in files:
             content = file.read_text(encoding="utf-8")
             for ref in re.findall(r"uses:\s*(\S+)", content):
                 self.assertRegex(ref, r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[a-f0-9]{40}$")
+            public = content
+            if file.name == "promote.yml":
+                public, protected = content.split("\n  publish-verified-release:",1)
+                self.assertIn("workflow_dispatch:", public)
+                self.assertNotIn("pull_request:", content)
+                self.assertNotIn("schedule:", content)
+                self.assertIn("needs.authorize-publication.outputs.authorized == 'true'", protected)
+                self.assertIn("github.ref == 'refs/heads/main'", protected)
+                self.assertIn("github.actor == 'hhftechnology'", protected)
+                self.assertIn("environment: production-promotion", protected)
+                self.assertIn("scripts/live-promotion.py authorize", public)
+                self.assertIn("scripts/live-promotion.py authorize", protected)
+                self.assertIn("default: false\n        type: boolean", public)
+                self.assertEqual(set(re.findall(r"(?m)^      ([a-z-]+):\s*write\s*$", protected)),
+                                 {"packages","attestations","id-token"})
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)),
+                                 {"DOCKERHUB_TOKEN","FACTORY_APP_PRIVATE_KEY"})
+                self.assertNotRegex(protected, r"\bwrite-all\b|docker\s+(push|login)|\bgit\s+push")
+                self.assertIn("permission-administration: read", protected)
             for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
                               r"\bpackages:\s*write", r"\bid-token:\s*write",
                               r"docker\s+(push|login)", r"\bgit\s+push", r"\bnpm\s", r"\bnpx\s",
                               r"pull_request_target", r"(?m)^\s+[a-z-]+:\s*write\s*(?:#.*)?$"):
-                self.assertNotRegex(content, forbidden)
+                self.assertNotRegex(public, forbidden)
+
 
 if __name__ == "__main__":
     unittest.main()
