@@ -31,6 +31,7 @@ def request(entry, receipt, tag, aliases):
     hold(re.fullmatch(re.escape(version)+r"-hhf\.[1-9][0-9]{0,8}",tag) is not None,
          "immutable tag is not the approved version with HHF revision")
     slug=entry["id"].split("/")[0]
+    hold(entry["repository"] == "hhftechnology/hhf-image-" + slug, "distribution aliases are source-only")
     permitted={"stable",version.split(".")[0],".".join(version.split(".")[:2])}
     hold(set(aliases)<=permitted and tag not in aliases,"unapproved alias")
     for value in aliases.values():

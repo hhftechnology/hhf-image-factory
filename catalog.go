@@ -21,13 +21,38 @@ type Catalog struct {
 	Images []Image `json:"images"`
 }
 type Image struct {
-	Slug          string   `json:"slug"`
-	Source        string   `json:"source,omitempty"`
-	LicenseSignal string   `json:"license_signal"`
-	State         string   `json:"state"`
-	Reason        string   `json:"reason,omitempty"`
-	Targets       []Target `json:"targets,omitempty"`
+	Slug             string           `json:"slug"`
+	DistributionName DistributionName `json:"distribution_name,omitempty"`
+	Source           string           `json:"source,omitempty"`
+	LicenseSignal    string           `json:"license_signal"`
+	State            string           `json:"state"`
+	Reason           string           `json:"reason,omitempty"`
+	Targets          []Target         `json:"targets,omitempty"`
 }
+
+// DistributionName is an explicit reviewed source-only alias. An omitted
+// field differs from a null or empty explicitly supplied name.
+type DistributionName string
+
+func (n *DistributionName) UnmarshalJSON(raw []byte) error {
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return fmt.Errorf("decode distribution name: %w", err)
+	}
+	if !validSlug(s) || strings.HasPrefix(s, "hhf-image-") {
+		return errors.New("invalid distribution name")
+	}
+	*n = DistributionName(s)
+	return nil
+}
+
+func (i Image) distributionName() string {
+	if i.DistributionName != "" {
+		return string(i.DistributionName)
+	}
+	return i.Slug
+}
+
 type Collision struct {
 	Repo      *bool `json:"repo"`
 	GHCR      *bool `json:"ghcr"`
@@ -222,6 +247,17 @@ func Validate(c Catalog) (*Graph, error) {
 			return nil, fmt.Errorf("invalid or duplicate image slug %q", image.Slug)
 		}
 		slugs[image.Slug] = true
+	}
+	destinations := map[string]bool{}
+	for _, image := range c.Images {
+		name := image.distributionName()
+		if !validSlug(name) || destinations[name] || (image.DistributionName != "" && (slugs[name] || slugs["hhf-image-"+name] || strings.HasPrefix(name, "hhf-image-"))) {
+			return nil, fmt.Errorf("%s: invalid or colliding distribution name %q", image.Slug, name)
+		}
+		destinations[name] = true
+		if image.DistributionName != "" && image.State == "ready" {
+			return nil, fmt.Errorf("%s: distribution aliases are source-only; release identity gate unavailable", image.Slug)
+		}
 		if (image.Source == "" && image.State == "ready") || (image.Source != "" && !validSource(image.Source)) {
 			return nil, fmt.Errorf("%s: invalid canonical source URL", image.Slug)
 		}
@@ -252,10 +288,13 @@ func Validate(c Catalog) (*Graph, error) {
 			if !uniqueStrings(target.Platforms, validPlatform) || !uniqueStrings(target.Licenses, licensePattern.MatchString) {
 				return nil, fmt.Errorf("%s: invalid or duplicate platform or license identifier", id)
 			}
-			if target.SourceCommit != "" && !commitPattern.MatchString(target.SourceCommit) || target.RecipeCommit != "" && !commitPattern.MatchString(target.RecipeCommit) || target.SourceSHA256 != "" && !digestPattern.MatchString(target.SourceSHA256) || target.Version != "" && !validVersion(target.Version) || target.RecipeRepository != "" && target.RecipeRepository != "hhftechnology/hhf-image-"+image.Slug {
+			if target.SourceCommit != "" && !commitPattern.MatchString(target.SourceCommit) || target.RecipeCommit != "" && !commitPattern.MatchString(target.RecipeCommit) || target.SourceSHA256 != "" && !digestPattern.MatchString(target.SourceSHA256) || target.Version != "" && !validVersion(target.Version) || target.RecipeRepository != "" && target.RecipeRepository != "hhftechnology/hhf-image-"+name {
 				return nil, fmt.Errorf("%s: invalid immutable pin, version or recipe repository", id)
 			}
 			if target.State == "ready" {
+				if image.DistributionName != "" {
+					return nil, fmt.Errorf("%s: distribution aliases are source-only", id)
+				}
 				ready++
 				if image.State != "ready" || !target.LicenseReview || len(target.Licenses) == 0 || len(target.Platforms) == 0 || target.SourceCommit == "" || target.SourceSHA256 == "" || target.RecipeCommit == "" || target.Version == "" || target.RecipeRepository == "" {
 					return nil, fmt.Errorf("%s: ready target requires approved image, reviewed license, immutable pins, version and platforms", id)

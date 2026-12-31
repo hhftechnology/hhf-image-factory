@@ -71,7 +71,36 @@ def target_id(value):
         return False
     return all(len(part) <= 63 for part in value.split("/"))
 
+def distribution_names(catalog):
+    need(isinstance(catalog, dict) and catalog.get("schema") == 1 and
+         isinstance(catalog.get("images"), list) and 0 < len(catalog["images"]) <= 5000,
+         "invalid authoritative catalog")
+    names = {}
+    slugs = set()
+    for image in catalog["images"]:
+        need(isinstance(image, dict) and match(image.get("slug"), SLUG, 63)
+             and image["slug"] not in slugs, "invalid or duplicate canonical slug")
+        slugs.add(image["slug"])
+    used = set()
+    for image in catalog["images"]:
+        slug = image["slug"]
+        name = image.get("distribution_name", slug)
+        need(match(name, SLUG, 63) and name not in used and
+             ("distribution_name" not in image or (name not in slugs and "hhf-image-" + name not in slugs and not name.startswith("hhf-image-"))),
+             "invalid or colliding distribution name")
+        if "distribution_name" in image:
+            need(image.get("state") != "ready" and all(t.get("state") != "ready" for t in image.get("targets", [])),
+                 "distribution aliases are source-only; release identity gate unavailable")
+        for t in image.get("targets", []):
+            need(not t.get("recipe_repository") or t["recipe_repository"] == "hhftechnology/hhf-image-" + name,
+                 "catalog recipe repository mismatch")
+        used.add(name)
+        names[slug] = name
+    return names
+
+
 def graph(catalog):
+    distribution_names(catalog)
     need(isinstance(catalog, dict) and catalog.get("schema") == 1 and
          isinstance(catalog.get("images"), list) and len(catalog["images"]) <= 5000,
          "invalid authoritative catalog")
@@ -124,6 +153,7 @@ def validate_record(record, nodes):
     slug = item.split("/")[0]
     expected_repo = "hhftechnology/hhf-image-" + slug
     image, target, _ = nodes[item]
+    need("distribution_name" not in image, "distribution aliases are source-only; release identity gate unavailable")
     need(record["repository"] == expected_repo == target.get("recipe_repository"),
          "release recipe repository does not identify catalog target")
     need(image.get("state") == "ready" and target.get("state") == "ready",

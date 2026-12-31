@@ -2,6 +2,7 @@
 """Read-only namespace admission plan. Never creates repositories or publishes images."""
 import argparse
 import datetime as dt
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -9,6 +10,9 @@ from pathlib import Path
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 OWNER = "hhftechnology"
 MAX_BYTES = 8 * 1024 * 1024
+_spec = importlib.util.spec_from_file_location("released_rescan", Path(__file__).with_name("released-rescan.py"))
+_rescan = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_rescan)
 
 def need(condition, message):
     if not condition:
@@ -33,6 +37,7 @@ def slug(value):
 
 def plan(catalog, evidence, requested, now):
     need(catalog.get("schema") == 1 and type(catalog.get("images")) is list, "invalid catalog")
+    names = _rescan.distribution_names(catalog)
     known = {}
     for image in catalog["images"]:
         name = slug(image.get("slug"))
@@ -48,7 +53,9 @@ def plan(catalog, evidence, requested, now):
     for row in evidence["records"]:
         name = slug(row.get("slug"))
         need(name in known and name not in records, "unexpected or duplicate namespace row")
-        need(row.get("github_repo") == f"hhf-image-{name}", "unexpected recipe repository")
+        need(row.get("github_repo") == f"hhf-image-{names[name]}", "unexpected recipe repository")
+        if names[name] != name:
+            need(row.get("distribution_name") == names[name], "namespace evidence does not identify reviewed distribution alias")
         need(type(row.get("github_repo_exists")) is bool, "unverified GitHub existence")
         need(row.get("ghcr_name_status") in {"unknown", "exists", "free"}, "invalid GHCR state")
         need(row.get("docker_hub_private_name_status") in {"unknown", "exists", "free"}, "invalid Docker Hub private state")
@@ -87,8 +94,8 @@ def plan(catalog, evidence, requested, now):
             reasons.append("docker_hub_public_inventory_incomplete")
         results.append({
             "slug": name,
-            "repository": f"{OWNER}/hhf-image-{name}",
-            "registries": [f"ghcr.io/{OWNER}/{name}", f"docker.io/{OWNER}/{name}"],
+            "repository": f"{OWNER}/hhf-image-{names[name]}",
+            "registries": [f"ghcr.io/{OWNER}/{names[name]}", f"docker.io/{OWNER}/{names[name]}"],
             "namespace_review": "hold" if reasons else "clear_snapshot_only",
             "reasons": reasons,
             "authorized_to_create": False,
