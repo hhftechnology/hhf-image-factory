@@ -2,6 +2,7 @@ import base64
 import copy
 import datetime as dt
 import importlib.util
+import hashlib
 import unittest
 from pathlib import Path
 
@@ -19,20 +20,24 @@ CATALOG = {"images": [{"slug": "demo", "targets": [{"recipe_repository": REPO}]}
 READ = b"# reviewed generated README\n"
 
 
+def blob_id(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
 def fixture(lane="source"):
     checks = [{"name": "CI", "app_id": 10, "role": "ci"},
               {"name": "Independent review", "app_id": 20, "role": "review"},
               {"name": "Security policy", "app_id": 30, "role": "security"}]
     if lane == "source":
-        checks += [{"name": "Native AMD64 runtime", "app_id": 10, "role": "native-amd64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "runtime_steps": ["Verify native host","Build and smoke runtime"]},
-                   {"name": "Native ARM64 runtime", "app_id": 10, "role": "native-arm64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "runtime_steps": ["Verify native host","Build and smoke runtime"]}]
+        checks += [{"name": "Native AMD64 runtime", "app_id": 10, "role": "native-amd64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "proof_files": {".github/workflows/native-acceptance.yml": BLOB,"build/native-proof.sh":BLOB}, "runtime_steps": ["Verify native host","Build and smoke runtime"]},
+                   {"name": "Native ARM64 runtime", "app_id": 10, "role": "native-arm64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "proof_files": {".github/workflows/native-acceptance.yml": BLOB,"build/native-proof.sh":BLOB}, "runtime_steps": ["Verify native host","Build and smoke runtime"]}]
     row = {"slug": "demo", "repository": REPO, "repository_id": 100,
            "factory_app_id": 99, "factory_bot_login": "factory[bot]", "factory_bot_id": 101,
            "reviewer_ids": [102], "lanes": [lane], "checks": checks}
     path = "Dockerfile" if lane == "source" else "README.md"
     intent = {"repository": REPO, "number": 7, "base_sha": BASE, "head_sha": HEAD,
               "lane": lane, "reviewed_at": "2026-12-31T11:00:00Z",
-              "files": [{"path": path, "status": "modified", "blob_sha": BLOB}],
+              "files": [{"path": path, "status": "modified", "blob_sha": blob_id(b"ARG V=2\n" if lane == "source" else READ)}],
               "checked_runs": [{"name": c["name"], "app_id": c["app_id"], "run_id": 200+i}
                                for i, c in enumerate(checks)],
               "vulnerability_hold": lane == "source", "publication_denied": True}
@@ -72,7 +77,7 @@ class Fake:
                     "bypass_pull_request_allowances": {"users": [], "teams": [], "apps": []}}},
             f"/repos/{REPO}/compare/{BASE}...{HEAD}": {"status": "ahead", "behind_by": 0, "ahead_by": 1},
             f"/repos/{REPO}/pulls/7/files?per_page=100": [{"filename": intent["files"][0]["path"],
-                "status": "modified", "sha": BLOB, "patch": "@@ -1 +1 @@\n-ARG V=1\n+ARG V=2"}],
+                "status": "modified", "sha": intent["files"][0]["blob_sha"], "patch": "@@ -1 +1 @@\n-ARG V=1\n+ARG V=2", "additions":1,"deletions":1,"changes":2}],
             f"/repos/{REPO}/commits/{HEAD}/check-runs?filter=latest&per_page=100": {
                 "total_count": len(checks), "check_runs": [{"id": 200+i, "name": c["context"],
                  "app": {"id": c["app_id"]}, "head_sha": HEAD, "status": "completed", "conclusion": "success", "completed_at": "2026-12-31T10:30:00Z"}
@@ -83,6 +88,14 @@ class Fake:
             f"/repos/{REPO}/contents/README.md?ref={HEAD}": {"type": "file", "path": "README.md", "encoding": "base64",
                 "sha": BLOB, "content": base64.b64encode(READ).decode()}
         }
+
+        self.blob_pair(b"ARG V=1\n", b"ARG V=2\n" if intent["lane"] == "source" else READ, intent)
+
+        for ref in ("e"*40,"f"*40):
+            if intent["lane"] == "source":
+                self.data[f"/repos/{REPO}/git/trees/{ref}?recursive=1"]["tree"].extend(
+                    [{"path":".github/workflows/native-acceptance.yml","mode":"100644","type":"blob","sha":BLOB},
+                     {"path":"build/native-proof.sh","mode":"100755","type":"blob","sha":BLOB}])
 
         for i, check in enumerate(row["checks"]):
             if check["role"] not in M.NATIVE_LABEL:
@@ -104,6 +117,20 @@ class Fake:
                 "completed_at":"2026-12-31T10:30:00Z",
                 "steps":[{"name":"Verify native host","status":"completed","conclusion":"success"},
                          {"name":"Build and smoke runtime","status":"completed","conclusion":"success"}]}
+
+    def blob_pair(self, old, new, intent):
+        path = intent["files"][0]["path"]
+        for ref, tree, raw in ((BASE, "e"*40, old), (HEAD, "f"*40, new)):
+            blob = blob_id(raw)
+            self.data[f"/repos/{REPO}/git/commits/{ref}"] = {"sha":ref,"tree":{"sha":tree}}
+            prior = self.data.get(f"/repos/{REPO}/git/trees/{tree}?recursive=1",{}).get("tree",[])
+            preserved = [e for e in prior if e["path"] in (".github/workflows/native-acceptance.yml","build/native-proof.sh")]
+            self.data[f"/repos/{REPO}/git/trees/{tree}?recursive=1"] = {"sha":tree,"truncated":False,
+                "tree":[{"path":path,"mode":"100644","type":"blob","sha":blob}]+preserved}
+            self.data[f"/repos/{REPO}/git/blobs/{blob}"] = {"sha":blob,"size":len(raw),"encoding":"base64",
+                "content":base64.b64encode(raw).decode()}
+        intent["files"][0]["blob_sha"] = blob_id(new)
+        self.files()[0].update({"filename":path,"sha":blob_id(new)})
 
     def get(self, path):
         self.counts[path] = self.counts.get(path, 0) + 1
@@ -263,10 +290,52 @@ class AutoMergeTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.setUp(); self.api.files()[0][key]=value; self.hold()
 
+    def test_patch_tree_and_noop_harness_refusals(self):
+        for path in ("tests/smoke.sh", "tests/native.sh"):
+            with self.subTest(path=path):
+                self.setUp();self.intent["files"][0]["path"]=path
+                self.api.blob_pair(b"curl localhost\n",b"true\n",self.intent)
+                self.api.files()[0]["patch"]="@@ -1 +1 @@\n-curl localhost\n+true"
+                self.hold()
+        for new, patch, plus, minus in [
+            (b"ARG V=2\nTOKEN=denied\n","@@ -1 +1 @@\n-ARG V=1\n+ARG V=2",1,1),
+            (b"++TOKEN=denied\n","@@ -1 +1 @@\n-ARG V=1\n+++TOKEN=denied",1,1),
+            (b"ARG V=2\n","@@ -1 +2 @@\n-ARG V=1\n+ARG V=2",1,1),
+            (b"ARG V=2\n","@@ -1 +1 @@\n-ARG V=1\n+ARG V=2",2,1)]:
+            with self.subTest(new=new,patch=patch):
+                self.setUp();self.api.blob_pair(b"ARG V=1\n",new,self.intent)
+                self.api.files()[0].update(patch=patch,additions=plus,deletions=minus,changes=plus+minus)
+                self.hold()
+        self.setUp(); self.api.blob_pair(b"--TOKEN=denied\n",b"ARG V=2\n",self.intent)
+        self.api.files()[0]["patch"]="@@ -1 +1 @@\n---TOKEN=denied\n+ARG V=2"
+        self.hold()
+        key=f"/repos/{REPO}/git/trees/{'f'*40}?recursive=1"
+        for mode,kind in (("100755","blob"),("120000","blob"),("160000","commit")):
+            with self.subTest(mode=mode):
+                self.setUp();self.api.data[key]["tree"][0].update(mode=mode,type=kind);self.hold()
+        self.setUp();self.api.data[key]["truncated"]=True;self.hold()
+        self.setUp()
+        proof_path="build/native-proof.sh"
+        proof_new=blob_id(b"true\n")
+        self.api.data[key]["tree"][2]["sha"]=proof_new
+        self.intent["files"].append({"path":proof_path,"status":"modified","blob_sha":proof_new})
+        self.api.pr["changed_files"]=2
+        self.api.files().append({"filename":proof_path,"status":"modified","sha":proof_new,
+            "patch":"@@ -1 +1 @@\n-curl localhost\n+true","additions":1,"deletions":1,"changes":2})
+        with self.assertRaisesRegex(M.Hold,"proof dependency changed"):
+            self.run_gate(True)
+        self.assertEqual(self.api.mutations,[])
+        self.setUp();self.api.data[key]["tree"].append({"path":"tests/hidden.sh","mode":"100644","type":"blob","sha":BLOB});self.hold()
+        self.setUp(); self.api.data[f"/repos/{REPO}/git/blobs/{self.intent['files'][0]['blob_sha']}"]["size"]=999;self.hold()
+
+    def test_complete_added_and_no_newline_patch(self):
+        M.inspect_patch(b"",b"version",{"patch":"@@ -0,0 +1 @@\n+version\n\\ No newline at end of file",
+            "additions":1,"deletions":0,"changes":1})
+
     def test_docs_reproducible_exact_readme(self):
         self.row,self.intent=fixture("docs"); self.api=Fake(self.row,self.intent)
         self.assertEqual(self.run_gate()["lane"],"docs")
-        self.api.data[f"/repos/{REPO}/contents/README.md?ref={HEAD}"]["content"]=base64.b64encode(b"unreviewed").decode()
+        self.api.blob_pair(b"old", b"unreviewed", self.intent)
         self.hold()
 
     def test_vulnerability_hold_never_authorizes_publication(self):
@@ -298,6 +367,29 @@ class AutoMergeTests(unittest.TestCase):
         self.api.data["/installation/repositories?per_page=100"]["total_count"]=2
         with self.assertRaises(M.Hold):
             M.verify_scope(self.api,self.row)
+        self.assertEqual(self.api.mutations,[])
+
+    def test_central_read_scope_and_strict_protection(self):
+        r = {"id":M.FACTORY_ID,"full_name":M.FACTORY,"default_branch":"main","archived":False,"disabled":False}
+        self.api.data["/installation/repositories?per_page=100"]={"total_count":1,"repositories":[r]}
+        self.api.data[f"/repos/{M.FACTORY}"]=r
+        self.api.data[f"/repos/{M.FACTORY}/branches/main"]={"protected":True,"commit":{"sha":BASE}}
+        self.api.data[f"/repos/{M.FACTORY}/rulesets?includes_parents=true&per_page=100"]=[]
+        prot=copy.deepcopy(self.api.protection())
+        prot["required_status_checks"]["checks"]=[{"context":"validate","app_id":15368}]
+        prot["required_status_checks"]["contexts"]=["validate"]
+        self.api.data[f"/repos/{M.FACTORY}/branches/main/protection"]=prot
+        M.verify_central(self.api, BASE)
+        for target,key,val in [(prot,"enforce_admins",{"enabled":False}),
+                               (prot["required_status_checks"],"strict",False),
+                               (prot["required_pull_request_reviews"],"bypass_pull_request_allowances",{"apps":[99]}),
+                               (self.api.data[f"/repos/{M.FACTORY}/branches/main"],"commit",{"sha":HEAD}),
+                               (self.api.data["/installation/repositories?per_page=100"],"total_count",2)]:
+            with self.subTest(key=key):
+                old=target[key];target[key]=val
+                with self.assertRaises(M.Hold):
+                    M.verify_central(self.api,BASE)
+                target[key]=old
         self.assertEqual(self.api.mutations,[])
 
     def test_check_and_review_freshness_and_changed_file_count(self):

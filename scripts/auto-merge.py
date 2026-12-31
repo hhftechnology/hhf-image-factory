@@ -4,6 +4,7 @@ import argparse
 import base64
 import datetime as dt
 import importlib.util
+import hashlib
 import json
 import os
 import re
@@ -16,17 +17,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "hhftechnology"
 FACTORY = OWNER + "/hhf-image-factory"
+FACTORY_ID = 1518475798
+FACTORY_REQUIRED_CHECKS = [{"name": "validate", "app_id": 15368}]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 PATH = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
 SENSITIVE = re.compile(r"(?:^|[/_.-])(?:auth(?:entication|orization)?|credential[s]?|secret[s]?|token[s]?|iam|permission[s]?|publisher|publish|promotion|security|policy|key[s]?|signing|workflows?)(?:$|[/_.-])", re.I)
 SENSITIVE_DIFF = re.compile(r"\b(?:auth(?:entication|orization)?|credential[s]?|secret[s]?|token[s]?|iam|permission[s]?|publisher|publish|promotion|security[-_ ]policy|private[-_ ]key|privileged|cap_add|id-token|pull_request_target|write-all|force-push)\b", re.I)
 SOURCE_ROOTS = {"Dockerfile", "arch.dockerfile", "README.md", "compose.yml", ".gitignore", ".gitattributes", ".dockerignore"}
-SOURCE_PREFIXES = ("build/", "rootfs/", "tests/", "docs/")
+SOURCE_PREFIXES = ("build/", "rootfs/", "docs/")
 NATIVE_LABEL = {"native-amd64": "ubuntu-24.04", "native-arm64": "ubuntu-24.04-arm"}
 WORKFLOW_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml\Z")
 MAX_JSON = 4 * 1024 * 1024
 MAX_ITEMS = 100
+MAX_BLOB = 128 * 1024
+MAX_LINES = 4000
+MAX_TREE = 10000
 MAX_INTENTS = 100
 MAX_AGE = dt.timedelta(days=2)
 
@@ -134,7 +140,7 @@ def validate_policy(policy, catalog):
         for check in checks:
             need(type(check) is dict, "invalid check entry")
             native = check.get("role") in NATIVE_LABEL
-            fields(check, {"name", "app_id", "role"} | ({"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps"} if native else set()), "invalid check entry")
+            fields(check, {"name", "app_id", "role"} | ({"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps", "proof_files"} if native else set()), "invalid check entry")
             need(isinstance(check["name"], str) and 1 <= len(check["name"]) <= 120
                  and check["name"] not in check_names and positive(check["app_id"])
                  and check["role"] in {"ci", "review", "security", "native-amd64", "native-arm64"}, "invalid trusted check identity")
@@ -145,6 +151,12 @@ def validate_policy(policy, catalog):
                      and 1 <= len(steps) <= 10 and len(set(steps)) == len(steps)
                      and all(isinstance(x, str) and 1 <= len(x) <= 160 for x in steps),
                      "native check lacks pinned workflow identity and reviewed runtime proof steps")
+                proof = check["proof_files"]
+                need(type(proof) is dict and 1 <= len(proof) <= MAX_ITEMS and
+                     all(isinstance(p, str) and PATH.fullmatch(p) and len(p) <= 200
+                         and not any(x in (".", "..") for x in p.split("/")) and sha(b)
+                         for p,b in proof.items()) and proof.get(check["workflow_path"]) == check["workflow_blob_sha"],
+                     "native proof dependency closure must pin the workflow and executable verifier files")
                 need(check["role"] not in roles, "ambiguous native evidence role")
             if check["role"] in {"review", "security"}:
                 need(check["app_id"] != row["factory_app_id"], "review or security check cannot be factory self-attestation")
@@ -409,6 +421,18 @@ def verify_scope(api, row):
          and repositories[0].get("full_name") == row["repository"], "App token is not scoped to exactly one managed repository")
 
 
+def verify_central(api, expected):
+    need(sha(expected), "missing exact central workflow head")
+    row = {"repository": FACTORY, "repository_id": FACTORY_ID}
+    verify_scope(api, row)
+    info = api.get(f"/repos/{FACTORY}")
+    need(info.get("id") == FACTORY_ID and info.get("full_name") == FACTORY
+         and info.get("default_branch") == "main" and info.get("archived") is False
+         and info.get("disabled") is False, "central repository identity differs")
+    current, _, _ = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
+    need(current == expected, "central reviewed policy head moved or is unprotected")
+
+
 def publication_denied(publication, slug):
     need(type(publication.get("enabled")) is bool and type(publication.get("releases")) is list, "invalid publication policy")
     if publication["enabled"]:
@@ -428,32 +452,133 @@ def generated_readme(slug):
     return module.generate(meta, load("catalog.json"))["README.md"].encode("utf-8")
 
 
-def diff_matches(api, repo, intent, render):
+def exact_tree(api, repo, commit):
+    obj = api.get(f"/repos/{repo}/git/commits/{commit}")
+    tree = obj.get("tree", {}).get("sha")
+    need(obj.get("sha") == commit and sha(tree), "exact commit tree unavailable")
+    data = api.get(f"/repos/{repo}/git/trees/{tree}?recursive=1")
+    entries = data.get("tree")
+    need(data.get("sha") == tree and data.get("truncated") is False and type(entries) is list
+         and len(entries) <= MAX_TREE, "complete bounded tree unavailable")
+    result = {}
+    paths = set()
+    for e in entries:
+        p, mode, kind, blob = e.get("path"), e.get("mode"), e.get("type"), e.get("sha")
+        need(isinstance(p, str) and p and p not in paths and sha(blob), "invalid or duplicate tree entry")
+        paths.add(p)
+        if mode == "040000" and kind == "tree":
+            continue
+        need((kind == "blob" and mode in {"100644", "100755", "120000"})
+             or (kind == "commit" and mode == "160000"), "unsupported tree entry")
+        result[p] = (mode, kind, blob)
+    return result
+
+
+def exact_blob(api, repo, blob):
+    data = api.get(f"/repos/{repo}/git/blobs/{blob}")
+    need(data.get("sha") == blob and data.get("encoding") == "base64"
+         and type(data.get("size")) is int and 0 <= data["size"] <= MAX_BLOB
+         and isinstance(data.get("content"), str), "bounded exact blob unavailable")
+    try:
+        raw = base64.b64decode(data["content"].replace("\n", ""), validate=True)
+        decoded = raw.decode("utf-8")
+    except (ValueError, UnicodeError) as exc:
+        raise Hold("binary or invalid blob refused") from exc
+    need(len(raw) == data["size"] and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == blob
+         and "\0" not in decoded, "git blob identity or text differs")
+    return raw
+
+
+def inspect_patch(old, new, file):
+    # Apply every hunk to exact Git objects. Patch is only acceptable if it
+    # reconstructs the reviewed head byte for byte, with matching line counts.
+    patch = file.get("patch")
+    need(isinstance(patch, str) and len(patch) <= 2 * MAX_BLOB, "source diff patch absent or too large")
+    before = old.decode("utf-8").splitlines(keepends=True)
+    after = new.decode("utf-8").splitlines(keepends=True)
+    need(len(before) <= MAX_LINES and len(after) <= MAX_LINES, "source diff line count exceeds bound")
+    # Reject CRLF and non-LF Unicode separators rather than ambiguously parsing.
+    need(all(not line.endswith(("\r", "\r\n", "\v", "\f", "\x85", "\u2028", "\u2029", "\x1c", "\x1d", "\x1e"))
+             for line in before + after), "unsupported text line endings")
+    lines = patch.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    pos = i = plus = minus = 0
+    output = []
+    while i < len(lines):
+        h = re.fullmatch(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?", lines[i])
+        need(h is not None, "invalid or truncated hunk header")
+        a, ac, b, bc = (int(h[1]), int(h[2] or 1), int(h[3]), int(h[4] or 1))
+        start = a - 1 if ac else a
+        out_start = b - 1 if bc else b
+        need(pos <= start <= len(before) and start + ac <= len(before), "invalid hunk bounds")
+        output.extend(before[pos:start])
+        pos = start
+        need(len(output) == out_start, "inconsistent hunk output location")
+        i += 1
+        removed = added = 0
+        while i < len(lines) and not lines[i].startswith("@@ "):
+            line = lines[i]
+            need(line and line[0] in " +-", "invalid hunk body")
+            prefix, content = line[0], line[1:] + "\n"
+            i += 1
+            if i < len(lines) and lines[i] == r"\ No newline at end of file":
+                content = content[:-1]
+                i += 1
+            if prefix in " -":
+                need(pos < len(before) and before[pos] == content, "hunk does not match exact base blob")
+                pos += 1
+                removed += 1
+            if prefix in " +":
+                output.append(content)
+                added += 1
+            if prefix != " ":
+                need(not SENSITIVE_DIFF.search(content), "source diff contains sensitive content")
+                plus += prefix == "+"
+                minus += prefix == "-"
+        need(removed == ac and added == bc, "truncated or inconsistent hunk")
+    output.extend(before[pos:])
+    need((plus or minus) and type(file.get("additions")) is int and type(file.get("deletions")) is int
+         and type(file.get("changes")) is int and plus == file["additions"] and minus == file["deletions"]
+         and plus + minus == file["changes"] and output == after, "incomplete patch or changed-line totals differ")
+
+
+def diff_matches(api, repo, intent, render, checks):
+    base = exact_tree(api, repo, intent["base_sha"])
+    head = exact_tree(api, repo, intent["head_sha"])
+    for check in checks:
+        if check["role"] not in NATIVE_LABEL:
+            continue
+        for path, blob in check["proof_files"].items():
+            entry = base.get(path)
+            need(entry is not None and entry[0] in {"100644", "100755"} and entry[1:] == ("blob", blob)
+                 and head.get(path) == entry, "reviewed native proof dependency changed")
+    changed = {p for p in base.keys() | head.keys() if base.get(p) != head.get(p)}
+    need(0 < len(changed) <= MAX_ITEMS and changed == {f["path"] for f in intent["files"]},
+         "complete exact tree diff differs from reviewed file set")
     files = api.get(f"/repos/{repo}/pulls/{intent['number']}/files?per_page=100")
-    need(type(files) is list and 0 < len(files) <= MAX_ITEMS, "changed files unavailable")
+    need(type(files) is list and len(files) == len(changed), "changed files unavailable")
     actual = []
     for file in files:
         path, status, blob = file.get("filename"), file.get("status"), file.get("sha")
         validate_path(path)
-        need(status in {"added", "modified"} and sha(blob) and not file.get("previous_filename"), "rename/delete or invalid blob refused")
+        need(path in changed and path in head and status == ("modified" if path in base else "added")
+             and not file.get("previous_filename") and head[path][2] == blob,
+             "rename/delete or invalid blob refused")
+        mode, kind, _ = head[path]
+        need(kind == "blob" and mode in {"100644", "100755"} and
+             (path not in base or base[path][:2] == (mode, kind)) and
+             (path in base or mode == "100644"), "nonregular or changed executable mode refused")
         actual.append({"path": path, "status": status, "blob_sha": blob})
+        raw = exact_blob(api, repo, blob)
         if intent["lane"] == "source":
-            patch = file.get("patch")
-            need(isinstance(patch, str) and len(patch) <= 200000, "source diff patch absent or too large")
-            changes = [line[1:] for line in patch.splitlines() if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
-            need(changes and not any(SENSITIVE_DIFF.search(line) for line in changes), "source diff contains sensitive content")
+            need(path in SOURCE_ROOTS or path.startswith(SOURCE_PREFIXES), "source path not allowed")
+            old = exact_blob(api, repo, base[path][2]) if path in base else b""
+            inspect_patch(old, raw, file)
+        else:
+            need(path == "README.md" and raw == render(), "documentation is not reproducible from reviewed central metadata")
     key = lambda x: x["path"]
     need(sorted(actual, key=key) == sorted(intent["files"], key=key), "reviewed file/blob set differs")
-    if intent["lane"] == "docs":
-        info = api.get(f"/repos/{repo}/contents/README.md?ref={intent['head_sha']}")
-        need(info.get("type") == "file" and info.get("path") == "README.md" and info.get("encoding") == "base64"
-             and info.get("sha") == intent["files"][0]["blob_sha"], "generated README blob identity differs")
-        try:
-            raw = base64.b64decode(info["content"].replace("\n", ""), validate=True)
-        except (ValueError, KeyError) as exc:
-            raise Hold("generated README unreadable") from exc
-        need(raw == render(), "documentation is not reproducible from reviewed central metadata")
-
 
 def evaluate(api, row, intent, publication, render, now=None):
     repo, number, head = row["repository"], intent["number"], intent["head_sha"]
@@ -470,7 +595,7 @@ def evaluate(api, row, intent, publication, render, now=None):
     need(main == intent["base_sha"], "protected base moved")
     compare = api.get(f"/repos/{repo}/compare/{main}...{head}")
     need(compare.get("status") == "ahead" and compare.get("behind_by") == 0 and positive(compare.get("ahead_by")), "head not based on exact current main")
-    diff_matches(api, repo, intent, render)
+    diff_matches(api, repo, intent, render, checks)
     publication_denied(publication, row["slug"])
     checks_pass(api, repo, head, required, intent, now)
     native_jobs_pass(api, repo, row, intent, pr["head"]["ref"], now)
@@ -509,6 +634,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("plan", help="Validate central policy and emit a secretless repository matrix")
+    sub.add_parser("central-guard", help="Verify central-only read token and protected current main before minting target writer")
     a = sub.add_parser("apply", help="Evaluate reviewed exact intents for one repository")
     a.add_argument("--repository", required=True)
     a.add_argument("--execute", action="store_true", help="Allow one exact-head merge only after all live gates")
@@ -521,6 +647,14 @@ def main():
         print(json.dumps({"enabled": bool(policy["enabled"] and repos), "matrix": {"include": [
             {"repository": r, "repository_name": r.split("/", 1)[1]} for r in repos]}}, separators=(",", ":")))
         return 0
+    if args.command == "central-guard":
+        need(policy["enabled"] and os.environ.get("GITHUB_REPOSITORY") == FACTORY
+             and os.environ.get("GITHUB_REF") == "refs/heads/main"
+             and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
+             and os.environ.get("FACTORY_AUTO_MERGE_ENABLED") == "true", "central guard requires enabled central main job")
+        verify_central(GitHub(os.environ.get("CENTRAL_READ_TOKEN")), os.environ.get("GITHUB_SHA"))
+        print("central protected current head verified")
+        return 0
     need(policy["enabled"] and args.repository in managed, "auto-merge disabled or repository not enrolled")
     if args.execute:
         need(os.environ.get("GITHUB_REPOSITORY") == FACTORY and os.environ.get("GITHUB_REF") == "refs/heads/main"
@@ -532,12 +666,11 @@ def main():
         need(os.environ.get("FACTORY_APP_ID") == str(row["factory_app_id"]), "configured App ID differs from reviewed policy")
     verify_scope(api, row)
     publication = load("publication-policy.json")
+    central_api = GitHub(os.environ.get("CENTRAL_READ_TOKEN")) if args.execute else None
     def central_guard():
         if args.execute:
-            current = api.get(f"/repos/{FACTORY}/branches/main")
-            need(sha(os.environ.get("GITHUB_SHA")) and current.get("protected") is True
-                 and current.get("commit", {}).get("sha") == os.environ["GITHUB_SHA"],
-                 "central reviewed policy head moved or is unprotected")
+            verify_central(central_api, os.environ.get("GITHUB_SHA"))
+    central_guard()
     held = False
     for intent in intents:
         if intent["repository"] != args.repository:

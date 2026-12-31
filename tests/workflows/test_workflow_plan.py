@@ -126,8 +126,10 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
                 self.assertEqual(set(re.findall(r"(?m)^\s*permission-([a-z-]+):\s*(read|write)\s*$", protected)),
                                  {("administration","read"),("actions","read"),("checks","read"),("statuses","read"),
-                                  ("contents","write"),("pull-requests","write")})
+                                  ("contents","write"),("contents","read"),("pull-requests","write")})
                 self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|DOCKERHUB_TOKEN|docker\s+(push|login)|\bgit\s+push|permission-workflows")
+                self.assertIn("repositories: hhf-image-factory", protected)
+                self.assertLess(protected.index("scripts/auto-merge.py central-guard"), protected.index("id: app"))
                 self.assertIn('scripts/auto-merge.py apply --repository "$REPOSITORY" --execute', protected)
 
             if file.name == "promote.yml":
