@@ -130,6 +130,38 @@ class PlanTests(unittest.TestCase):
                                  {"DOCKERHUB_TOKEN","FACTORY_APP_PRIVATE_KEY"})
                 self.assertNotRegex(protected, r"\bwrite-all\b|docker\s+(push|login)|\bgit\s+push")
                 self.assertIn("permission-administration: read", protected)
+            elif file.name == "fleet-rollout.yml":
+                public, protected = content.split("\n  propose:", 1)
+                self.assertIn("environment: production-promotion", protected)
+                self.assertIn("github.ref == 'refs/heads/main'", protected)
+                self.assertIn("github.actor == 'hhftechnology'", protected)
+                self.assertIn("github.triggering_actor == 'hhftechnology'", protected)
+                self.assertIn("needs.authorize.result == 'success'", protected)
+                self.assertIn("scripts/fleet-rollout.py authorize", public)
+                self.assertIn("scripts/fleet-rollout.py authorize", protected)
+                self.assertIn("needs.select.outputs.enabled == 'true'", public)
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
+                self.assertEqual(set(re.findall(r"(?m)^          ([a-z-]+):\s*write\s*$", protected)),
+                                 {"permission-contents", "permission-pull-requests", "permission-workflows"})
+                self.assertEqual(protected.count("permission-workflows: write"), 1)
+                self.assertIn("if: needs.authorize.outputs.workflow == 'true'", protected)
+                self.assertIn("permission-administration: read", protected)
+                managed_writer, central_writer = protected.split("\n  central-propose:", 1)
+                self.assertIn("needs.discover.outputs.proposal_enabled == 'true'", central_writer)
+                self.assertIn("github.event_name == 'schedule'", central_writer)
+                self.assertIn("environment: production-promotion", central_writer)
+                self.assertIn("repositories: hhf-image-factory", central_writer)
+                self.assertIn("scripts/fleet-rollout.py proposal-authorize", central_writer)
+                self.assertNotIn("permission-workflows: write", central_writer)
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", central_writer)), {"FACTORY_APP_PRIVATE_KEY"})
+                for writer, verifier, mint in ((managed_writer, "scripts/fleet-rollout.py verify-central", "id: recipe-app"),
+                                                (central_writer, "scripts/fleet-rollout.py proposal-verify-central", "id: central-app")):
+                    self.assertLess(writer.index("id: central-proof"), writer.index(verifier))
+                    self.assertLess(writer.index(verifier), writer.index(mint))
+                    self.assertIn("repositories: hhf-image-factory", writer)
+                    self.assertIn("permission-contents: read", writer)
+                    self.assertIn("FLEET_CENTRAL_PROOF_TOKEN", writer)
+                self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|docker\s+(push|login)|\bgit\s+push|DOCKERHUB_TOKEN")
             for forbidden in (r"\bsecrets\.", r"\bwrite-all\b", r"\bwrite\b:",
                               r"\bpackages:\s*write", r"\bid-token:\s*write",
                               r"docker\s+(push|login)", r"\bgit\s+push", r"\bnpm\s", r"\bnpx\s",

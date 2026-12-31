@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "apply_enabled": false,
+  "auto_on_merge": false,
+  "active_change": null,
+  "bot_login": "hhf-image-factory[bot]",
+  "bot_id": 0,
+  "managed": [],
+  "changes": [],
+  "central_proposals_enabled": false,
+  "central_repository_id": 0,
+  "central_required_checks": []
+}
