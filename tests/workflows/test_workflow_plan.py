@@ -109,9 +109,29 @@ class PlanTests(unittest.TestCase):
         self.assertTrue({"build-candidate.yml", "validate-workflows.yml", "poll.yml", "promote.yml", "rescan.yml", "native-pilot.yml"}.issubset({file.name for file in files}))
         for file in files:
             content = file.read_text(encoding="utf-8")
-            for ref in re.findall(r"uses:\s*(\S+)", content):
+            for ref in re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*(\S+)", content):
                 self.assertRegex(ref, r"^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_./-]+@[a-f0-9]{40}$")
             public = content
+            if file.name == "auto-merge.yml":
+                public, protected = content.split("\n  merge:", 1)
+                self.assertIn("schedule:", public)
+                self.assertIn("workflow_dispatch:", public)
+                self.assertNotIn("pull_request:", content)
+                self.assertNotIn("pull_request_target", content)
+                self.assertIn("needs.plan.outputs.enabled == 'true'", protected)
+                self.assertIn("vars.FACTORY_AUTO_MERGE_ENABLED == 'true'", protected)
+                self.assertIn("github.ref == 'refs/heads/main'", protected)
+                self.assertIn("environment: production-promotion", protected)
+                self.assertIn("repositories: ${{ matrix.repository_name }}", protected)
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
+                self.assertEqual(set(re.findall(r"(?m)^\s*permission-([a-z-]+):\s*(read|write)\s*$", protected)),
+                                 {("administration","read"),("actions","read"),("checks","read"),("statuses","read"),
+                                  ("contents","write"),("contents","read"),("pull-requests","write")})
+                self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|DOCKERHUB_TOKEN|docker\s+(push|login)|\bgit\s+push|permission-workflows")
+                self.assertIn("repositories: hhf-image-factory", protected)
+                self.assertLess(protected.index("scripts/auto-merge.py central-guard"), protected.index("id: app"))
+                self.assertIn('scripts/auto-merge.py apply --repository "$REPOSITORY" --execute', protected)
+
             if file.name == "promote.yml":
                 public, protected = content.split("\n  publish-verified-release:",1)
                 self.assertIn("workflow_dispatch:", public)
