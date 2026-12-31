@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "purpose": "Locally staged candidate evidence; no publication authorization or ready-target assertion.",
+  "date": "2026-12-31",
+  "records": [
+    {
+      "slug": "alpine",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "blocked",
+      "upstream_version": "3.25.1",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:ff7dac2be3c2a30e46d4931d32798e9e7262f78d30b8b4f225efb8fe17cd6634",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Packaging root license not verified at exact revision; no packaging source reused. Package licenses govern binaries incl. BusyBox GPLv2, musl MIT, apk-tools GPLv2.",
+      "file_sha256": {
+        "Dockerfile": "8078d9a5a03a0696628a9cb36a1c8c5ad372f5a71e06d799753a1775fc95ff9b",
+        "docs/package-provenance.json": "472ce960b7d1ddb05a22bbefdb0643bba20a40f971d9e7f46cc495a4470898be",
+        "tests/smoke.sh": "09c3dab4d9976819de78fff94df07aefecde6851580d65626fa7fd605f0bc4bf"
+      },
+      "recipe_metadata_sha256": "cfe6077d95074734d357030bd72b6c98c771f3b9e8970f4676d8d871841dab61",
+      "recipe_repository": "hhftechnology/hhf-image-alpine",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent",
+        "Remaining GHCR Alpine name collision; Docker Hub deletion verified.",
+        "Exact candidate fresh Grype high gate refused: 14 High matches, five unique CVEs, no Critical. Official fixed packages under investigation; no exception approved."
+      ],
+      "security_scan": {
+        "status": "hold-high-findings",
+        "scanner": "Grype 0.124.0",
+        "sbom": "Syft 1.58.0",
+        "image_config": "sha256:ff7dac2be3c2a30e46d4931d32798e9e7262f78d30b8b4f225efb8fe17cd6634",
+        "high_matches": 14,
+        "unique_high_cves": 5,
+        "medium_matches": 6,
+        "critical_matches": 0,
+        "db_built_utc": "2026-12-30T06:20:26Z",
+        "checked_utc": "2026-12-31T05:12:25Z",
+        "cves": [
+          "CVE-2026-157324",
+          "CVE-2026-120664",
+          "CVE-2026-124747",
+          "CVE-2026-38755",
+          "CVE-2026-38753"
+        ]
+      }
+    },
+    {
+      "slug": "debian",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "13",
+      "packaging_source": "https://github.com/debuerreotype/docker-debian-artifacts",
+      "packaging_revision": "487d9833dca11a746bb161bf9c7d7277a17c41b3",
+      "base_index": "sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+      "base_amd64_manifest": "sha256:110eb7328fd5fe79e6ffe98b9049db1d444f645f6978f5b3575aefdf998d4dea",
+      "base_arm64_manifest": "sha256:ce37a7687975666b0c8a9df65d81d466f03c8bc7296f4e1d36ecc5e4a592e0e7",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:820487a7d2085cef7335cfcf4eb24f57bc91506375b293c79277b05589f93e18",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official artifact root Apache-2.0; package-specific licenses.",
+      "file_sha256": {
+        "Dockerfile": "745ac4b595b0d0b08c932e2f9a5a73f5f63c6aa921eaaf7716ca24f235258755",
+        "docs/licenses/packaging-LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+        "docs/package-provenance.tsv": "ebb0f45cace3c2796b2becc1d1cc77ea66eb83e2e334a770277885af4af62181",
+        "tests/smoke.sh": "8305886324df0af4ecc9a207511033d49ca6bcd526488730193b1c40732f4ee4"
+      },
+      "recipe_metadata_sha256": "58fb6345ee68f90d0c1daf5ade90084cc51eab12044f769f1324f7db8527968e",
+      "recipe_repository": "hhftechnology/hhf-image-debian",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent",
+        "Debian product-name alternative branding review; no rename without owner"
+      ]
+    },
+    {
+      "slug": "ubuntu",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "blocked",
+      "upstream_version": "26.04",
+      "packaging_source": "https://git.launchpad.net/cloud-images/+oci/ubuntu-base",
+      "packaging_revision": "bab010eecf6392c905f5336285a328432c7f051d",
+      "base_index": "sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+      "base_amd64_manifest": "sha256:59ece4bf6b7ecc5850550e13c2703fd252715fa4b0108bddb402651f68274c4c",
+      "base_arm64_manifest": "sha256:342e1ed93443c2aa3cc044a6aea80973526c163f0944115564890a18de7d2ace",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:4277d75fe95d44e77befcfdec98140fab8ee502843d65f2f8b245a8a83c7ef10",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "OCI revision verified, exact packaging root license not independently located; packages individually licensed.",
+      "file_sha256": {
+        "Dockerfile": "519d313404a27f59c6c1d3ea868ea7f3899bedcec9ecf8206dca2983c72f6838",
+        "docs/package-provenance.tsv": "0d8af1200a487e81a93824f92aeceb4baf7ff536dfc5358f7c9196dba92cd3e5",
+        "tests/smoke.sh": "aefad37287f732ed5cbe1d9158a538a025d89efb29bed8f1ef302fdaf8b2c435"
+      },
+      "recipe_metadata_sha256": "5dd5b3bb1ae3a3b0770c193357d4e5f5fb0bad97f19ebe4ebcecf5383ca51234",
+      "recipe_repository": "hhftechnology/hhf-image-ubuntu",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent",
+        "Canonical modified image redistribution and trademark approval/rebuild policy"
+      ]
+    },
+    {
+      "slug": "python",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "3.15.3",
+      "packaging_source": "https://github.com/docker-library/python",
+      "packaging_revision": "f1fcb08066ab2a5cddd2de42570e6e7d737d0488",
+      "base_index": "sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a",
+      "base_amd64_manifest": "sha256:82b100fe5a2c095d1a0fa420414f8a0aff2703543f886fa20938c1b75aceeb20",
+      "base_arm64_manifest": "sha256:51cb33aca369fafe021071cb6e9d6f0ca0c5d3aa2eb26bf67cf5a21e6a6d535b",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:a9bb9a8d392c46720df784dda27b8188bd78787b415ac9d0e7a24781e81c5ef6",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official package recipe MIT; CPython exact PSF/historical license, 3c3c05ec04b647b404a16fc93ec6ab8bd2e1e2d3.",
+      "file_sha256": {
+        "Dockerfile": "657cce68187757f985fed56923b185f52679a4799f493327d29f6e75187f8772",
+        "docs/licenses/packaging-LICENSE": "0a3ffdfc4f368b76ae1140b5fbe2f2f69ee76ee00a3024e8a09ca9b2e265186f",
+        "docs/licenses/runtime-LICENSE": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231",
+        "docs/package-provenance.tsv": "042da8e7aeb693934798fe48d1b9633beb43ef640ec3a512f01aa4ac471e0d60",
+        "tests/smoke.sh": "65007639814de951bce4857cece97f427f4de5fc6419334395e6c61eae9fc8dc"
+      },
+      "recipe_metadata_sha256": "ed476019f5df83b38d138beca5b9d7497312eeb75a20d9c7da2214fda422aa85",
+      "recipe_repository": "hhftechnology/hhf-image-python",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "rust",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "1.101.0",
+      "packaging_source": "https://github.com/rust-lang/docker-rust",
+      "packaging_revision": "79d8ef656bee86cedacc426b8095dfe05b0e3696",
+      "base_index": "sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97",
+      "base_amd64_manifest": "sha256:5766cab9a1e65b8749b2b5df663ded4c67827990eb0e0a6130e8a11e8d9302bc",
+      "base_arm64_manifest": "sha256:37c50902028a22ddc28bc5ca0a69e50b32a91313525fc7f4231b5986544de4c4",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:4020dc3cd776a54b6debd6f2fec80a04607bc9b23a6e3f81c4b4627ddb6ee2bd",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official package recipe Apache/MIT; compiler dual MIT/Apache with third-party notices.",
+      "file_sha256": {
+        "Dockerfile": "cc3052d5ff474f8d844778ba765fa3b4c793feae1a408f64aacd0b7e08ccf8d0",
+        "docs/licenses/packaging-LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "docs/licenses/packaging-LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "docs/licenses/runtime-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "docs/licenses/runtime-LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+        "docs/package-provenance.tsv": "73c27dbf769d17dced706a75ba15f3b1b7b067cdcf1287045ca776f50b55e710",
+        "tests/smoke.sh": "3ac6d63067abea3c091eb67b23ad777ad13597d6a2f4a72de2d0d46541723100"
+      },
+      "recipe_metadata_sha256": "39047b187cdb7a3ebb0e841a69fbc720ffdb9935346037dae9e880cf422d9bfe",
+      "recipe_repository": "hhftechnology/hhf-image-rust",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "php",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "8.6.1",
+      "packaging_source": "https://github.com/docker-library/php",
+      "packaging_revision": "2e2631b4be576f69de4b390f3d168a06580231cc",
+      "base_index": "sha256:f8de47c5fe9444c5f58d92e16955465c31a6fe7667e0324eaf6d72ac8e54905a",
+      "base_amd64_manifest": "sha256:416f0fe8b996b0057bd3a444e30c01b017db25ead6f976e737d19c1de394d2d6",
+      "base_arm64_manifest": "sha256:747710b872fa7ec74216e7c324f1f71480f4f4d5f6365d480742bd06215b4c18",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:0fdaee2c9f1dc90b22b66ee831c86f10ed141b41cbd09959ef4f2d489ba24249",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official packaging MIT; php-src 8.6.1 root BSD-3-Clause at 0d720c4cbf659b2b50c996c7d0557752ff376815.",
+      "file_sha256": {
+        "Dockerfile": "217aa7852a780d7a6e29694f0b93959215839be4637c06cb05164b6474dad8d2",
+        "docs/licenses/packaging-LICENSE": "0a3ffdfc4f368b76ae1140b5fbe2f2f69ee76ee00a3024e8a09ca9b2e265186f",
+        "docs/licenses/runtime-LICENSE": "76000691f0de039d3080fe8226131f5c4bb29e8996c1de96b94823fad0499fbd",
+        "docs/package-provenance.json": "9f360503351aba4db1334572b8102dda8f680c1c5345771687a04d8f38aac383",
+        "hhf-security.ini": "435ed881266372fe5cf7db10d11e631af617e53d5496e34171d1ff114eb5d47a",
+        "tests/smoke.sh": "1c59fa57272607c6ac640b37c0455b34e08be0bbe0eac8bfc0010ee1502470ec"
+      },
+      "recipe_metadata_sha256": "416bf7c424d595e08c52b08a456e4fd59e257df4597d971792e4845a9ca1d25b",
+      "recipe_repository": "hhftechnology/hhf-image-php",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "php-fpm",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "8.6.1",
+      "packaging_source": "https://github.com/docker-library/php",
+      "packaging_revision": "2e2631b4be576f69de4b390f3d168a06580231cc",
+      "base_index": "sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499",
+      "base_amd64_manifest": "sha256:69e290bfc37205306a762e9f99512ac70d777009b1d522105d57f1e034b0a3b0",
+      "base_arm64_manifest": "sha256:ac9c06800607ba3feb5dff3274544ebb62aacf739cf9312c39c2c68f7780f404",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:d6684d3fde7be2f736b8e7efc3505bd4edc0a3d2261d8ec66a368ee547a68d0e",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official packaging MIT; php-src 8.6.1 root BSD-3-Clause at 0d720c4cbf659b2b50c996c7d0557752ff376815.",
+      "file_sha256": {
+        "Dockerfile": "3431cdfb3ef2bf9998824287ca933e53e00f61fd67b39b142f87703746d8152a",
+        "docs/licenses/packaging-LICENSE": "0a3ffdfc4f368b76ae1140b5fbe2f2f69ee76ee00a3024e8a09ca9b2e265186f",
+        "docs/licenses/runtime-LICENSE": "76000691f0de039d3080fe8226131f5c4bb29e8996c1de96b94823fad0499fbd",
+        "docs/package-provenance.json": "9f360503351aba4db1334572b8102dda8f680c1c5345771687a04d8f38aac383",
+        "hhf-fpm.conf": "80d396414cedce917854ef60b279ea36b1fbec7567be98f3db8d8590d7f3966c",
+        "hhf-security.ini": "435ed881266372fe5cf7db10d11e631af617e53d5496e34171d1ff114eb5d47a",
+        "tests/smoke.sh": "4f4fe3a90ed853ec5d556648eb3f14ff9eb071bbe1c042c2e84aff2213b4e6d9"
+      },
+      "recipe_metadata_sha256": "062e9d099403eb5de848df39205421b44e49750f1768467bb7c934f33b2fb310",
+      "recipe_repository": "hhftechnology/hhf-image-php-fpm",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "ash",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "1.38.0-r9",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:ffaac490a7df0cde0feb1dae57e7ec74320e2937bd2538af5877bec6c96c332f",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "BusyBox 1.38.0-r9 GPL-2.0-only, musl 1.2.6-r7 MIT; exact installed versions verified from official OCI image.",
+      "file_sha256": {
+        "Dockerfile": "15422c7bbabdf5dd05b5889842d4298e678bd6680609206786392e6691d8f2d0",
+        "docs/package-provenance.json": "659984c3785bf161f1fbf844711b7845db99ceb14c485a3b876c3bf406d0c4cb",
+        "tests/smoke.sh": "ae98917626da11eddaa7df4fbc28ca8cc644bc92184212a1b9ed6443543d17e6"
+      },
+      "recipe_metadata_sha256": "261195a6ec5e2907d7ae9ebbcb288871deb71eca91c444d925d8caeb9db76f4a",
+      "recipe_repository": "hhftechnology/hhf-image-ash",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "chown",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "1.38.0-r9",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:e9c30b960544ace375b0cfc0dcfe0fed1c02625c475344e744d0f5e44b126004",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "BusyBox 1.38.0-r9 GPL-2.0-only, musl 1.2.6-r7 MIT; exact installed versions verified from official OCI image.",
+      "file_sha256": {
+        "Dockerfile": "410e9f83bc61aab34e7f8eeb78d098490dcbd48c9f10458c934425836abfcd08",
+        "docs/package-provenance.json": "659984c3785bf161f1fbf844711b7845db99ceb14c485a3b876c3bf406d0c4cb",
+        "tests/smoke.sh": "4442977c887794501cadc5a299ff17e37f3137d658409cdcd722db09a032f4d3"
+      },
+      "recipe_metadata_sha256": "6028ed4dc954d7473b7fb3aa683e9bc156b1f5192308b509da85ecc1c349b101",
+      "recipe_repository": "hhftechnology/hhf-image-chown",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "apk",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "3.0.12-r0",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:f581f51d775e751436f98f62d33e0432615411ae203bfc67549a349033b549c9",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "apk-tools 3.0.12-r0 GPL-2.0-only, official Alpine package/component licensing applies.",
+      "file_sha256": {
+        "Dockerfile": "6a0322f8ca432d188c0c8b3c856f4162133c974cf506113b362de36e2601b714",
+        "docs/package-provenance.json": "472ce960b7d1ddb05a22bbefdb0643bba20a40f971d9e7f46cc495a4470898be",
+        "tests/smoke.sh": "1fc63669b126fa6f1bb2be6ae893a23a940c7b115f755d36c8585f2fd4fae077"
+      },
+      "recipe_metadata_sha256": "3c871951ea496a36cb0e0069ae2b4bca6771efe3126d7b971528fb9116fcd4ca",
+      "recipe_repository": "hhftechnology/hhf-image-apk",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "apk-build",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "3.0.12-r0",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:8a0ff5b48438e60d9465819647c8a9e456093990a11e28e0d0e5407af4a9efc4",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "apk-tools 3.0.12-r0 GPL-2.0-only, official Alpine package/component licensing applies.",
+      "file_sha256": {
+        "Dockerfile": "5c5f14af290e0b9c87370b47af0288175dfb3632dbac82901b69a0e57ec5e887",
+        "docs/package-provenance.json": "472ce960b7d1ddb05a22bbefdb0643bba20a40f971d9e7f46cc495a4470898be",
+        "tests/smoke.sh": "9682a415a13ff9968ac9d503d466a134071beac3b21beaf00666844eb5b86d31"
+      },
+      "recipe_metadata_sha256": "650808b9fff7b74a8a8e23d433293c45e3781f388a12ca67cc99cbc4b15b0510",
+      "recipe_repository": "hhftechnology/hhf-image-apk-build",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    },
+    {
+      "slug": "alpine-build",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-smoke-pass",
+      "release_state": "pending",
+      "upstream_version": "build-base 0.5-r4 / GCC 15.2.0-r9",
+      "packaging_source": "https://github.com/alpinelinux/docker-alpine",
+      "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
+      "base_index": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+      "base_amd64_manifest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+      "base_arm64_manifest": "sha256:b5ac4df5e99669dffdfe70f57cf3002dc86c84de66424814811c8c035428ed4a",
+      "source_archive_sha256": null,
+      "tested_image_config": "sha256:ee1d6d1f65a8a948a0bfd44d33155851dcb37aaddfc8fae6d2ec734266d6e0fc",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Official Alpine package licenses (GCC GPLv3 with runtime exception, binutils GPLv3 etc.); exact per-package corresponding source remains to be collected.",
+      "file_sha256": {
+        "apk-lock/amd64.sha256": "261115ca24e0e78a243edb90de3fb52716f50f6e1587434bcd578ab4542a0a35",
+        "apk-lock/arm64.sha256": "8f612aa9fabf8a9fd911730b11e688cc57a9d9179d6630c7feb9583b70b4964c",
+        "Dockerfile": "6e93aaaf6f53b3f2a2ef6f72bb1f82eb85c45f4280be2f38a38366faf48de0eb",
+        "docs/package-provenance.json": "4a48e8b51ec0856c0c68311de7784e522e53655dc16531c99e5bc8a71f33d664",
+        "tests/smoke.sh": "8ed11332d0b50d2aad59fd67829b522cb438cb7c51a0e073d727d16abaf5cb4a"
+      },
+      "recipe_metadata_sha256": "97a64534be2fff14b86c87837a1c29b1cd79c359023047cb14af46d6a5dd8c3f",
+      "recipe_repository": "hhftechnology/hhf-image-alpine-build",
+      "publication_approved": false,
+      "release_gates": [
+        "Native ARM64 absent",
+        "Exact digest security scan+SBOM+attestation absent",
+        "Complete source redistribution obligations and required notices/copyright unverified",
+        "Public and private registry collision/permissions final check absent",
+        "Owner publication approval absent"
+      ]
+    }
+  ]
+}

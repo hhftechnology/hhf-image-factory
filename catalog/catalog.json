@@ -13,14 +13,41 @@
     },
     {
       "slug": "alpine",
-      "license_signal": "Official upstream source and license review pending",
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
       "state": "blocked",
-      "reason": "Docker Hub old package removed, but owner-visible GHCR ghcr.io/hhftechnology/alpine still exists. No overwrite or adoption; owner-approved clearance required."
+      "reason": "GHCR Alpine name still exists; exact local candidate scanner found high-severity matches (five unique CVEs). Hold until namespace, security, redistribution and release gates pass.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "GHCR Alpine name still exists; exact local candidate scanner found high-severity matches (five unique CVEs). Hold until namespace, security, redistribution and release gates pass.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-alpine",
+          "version": "3.25.1"
+        }
+      ]
     },
     {
       "slug": "alpine-build",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-alpine-build"
+        }
+      ]
     },
     {
       "slug": "alpine-mirror",
@@ -30,18 +57,60 @@
     },
     {
       "slug": "apk",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-apk",
+          "version": "3.0.12-r0"
+        }
+      ]
     },
     {
       "slug": "apk-build",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-apk-build",
+          "version": "3.0.12-r0"
+        }
+      ]
     },
     {
       "slug": "ash",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-ash",
+          "version": "1.38.0-r9"
+        }
+      ]
     },
     {
       "slug": "beszel",
@@ -100,8 +169,22 @@
     },
     {
       "slug": "chown",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-chown",
+          "version": "1.38.0-r9"
+        }
+      ]
     },
     {
       "slug": "chrony",
@@ -125,8 +208,21 @@
     },
     {
       "slug": "debian",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-debian"
+        }
+      ]
     },
     {
       "slug": "distroless",
@@ -529,13 +625,41 @@
     },
     {
       "slug": "php",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-php",
+          "version": "8.6.1"
+        }
+      ]
     },
     {
       "slug": "php-fpm",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-php-fpm",
+          "version": "8.6.1"
+        }
+      ]
     },
     {
       "slug": "plex",
@@ -575,8 +699,22 @@
     },
     {
       "slug": "python",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-python",
+          "version": "3.15.3"
+        }
+      ]
     },
     {
       "slug": "qbittorrent",
@@ -652,8 +790,22 @@
     },
     {
       "slug": "rust",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "pending",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "pending",
+          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-rust",
+          "version": "1.101.0"
+        }
+      ]
     },
     {
       "slug": "sabnzbd",
@@ -732,8 +884,23 @@
     },
     {
       "slug": "ubuntu",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
+      "state": "blocked",
+      "reason": "Ubuntu modified-distribution name/trademark and redistribution permission review required; native smoke passed but no release.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Ubuntu modified-distribution name/trademark and redistribution permission review required; native smoke passed but no release.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-ubuntu",
+          "version": "26.04"
+        }
+      ]
     },
     {
       "slug": "unbound",
