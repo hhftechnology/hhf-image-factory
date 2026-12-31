@@ -20,7 +20,11 @@
         "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-linux-arm64-v2.2.0.tar.gz",
         "digest": "sha256:b318c3e4952685cc339587a5039a704e5f6c74fe39dd734b5623306f83ae4a36"
       }
-    ]
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/syncthing/syncthing/tar.gz/4c7658921531133bfcb7f73679bf4263555d5332",
+      "digest": "sha256:965efa0f6f59556d3df5b1f0c604a3773fc79db64410067d65bae5567939ae36"
+    }
   },
   "variants": [
     {
@@ -104,9 +108,10 @@
       }
     ],
     "notes": [
-      "UID:GID 1000:1000. First launch creates authenticated admin GUI; existing configuration with no authentication fails closed.",
+      "UID:GID 1000:1000. New config seeds GUI username admin with the operator-supplied password; no default password. Existing configuration must contain authentication.",
       "Image health check http://127.0.0.1:8384/rest/noauth/health. New config has no folders until explicitly selected; map /syncthing/share in UI or API and configure peers separately.",
-      "Official source artifact reports Go 1.27.4, no claim of independent source build. Test exercised internal TCP peers only; production public peers, UDP/QUIC and discovery not tested. Do not expose GUI publicly. Avoid embedding passwords in Compose files."
+      "Official source artifact reports Go 1.27.4, no claim of independent source build. Test exercised internal TCP peers only; production public peers, UDP/QUIC and discovery not tested. Do not expose GUI publicly. Avoid embedding passwords in Compose files.",
+      "The entrypoint seeds only a missing config and rejects missing first-run passwords. The stored authenticated config can start without the bootstrap environment; remove it after initialization. Separate no-seed Compose runtime was not tested."
     ]
   },
   "compose": {
@@ -141,7 +146,10 @@
     "tmpfs": [
       "/tmp:mode=1777"
     ],
-    "tested_evidence": "Hosted smoke tested env-based first-run password, nonroot read-only runtime, API auth, persisted identity and two explicit internal TCP peers. Compose host mapping and standalone peer discovery were not independently executed."
+    "tested_evidence": "Hosted smoke tested env-based first-run password, nonroot read-only runtime, API auth, persisted identity and two explicit internal TCP peers. Compose host mapping and standalone peer discovery were not independently executed.",
+    "seed_environment": [
+      "SYNCTHING_PASSWORD"
+    ]
   },
   "compose_reason": "Interactive private GUI preview with operator-supplied initial password (required shell variable) and persistent state; peer and discovery port publishing disabled. Use a private deployment network and choose shares explicitly. Do not store real password in committed Compose or .env files; prefer SYNCTHING_PASSWORD_FILE in a separate reviewed production configuration.",
   "dockerignore_extra": [],

@@ -20,7 +20,11 @@
         "url": "https://github.com/henrygd/beszel/releases/download/v0.22.0/beszel_linux_arm64.tar.gz",
         "digest": "sha256:89292308ab721fe4f2fcb203bc997b75b7a2a9b602e5bb5a00d99022eb28173b"
       }
-    ]
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/henrygd/beszel/tar.gz/53cedefe2a58fa75c79c97155a6103a0b5e5f172",
+      "digest": "sha256:fc355bf42f47144053e9e14ba86442fcc90b3f1343b4893ed9274b152339ef19"
+    }
   },
   "variants": [
     {

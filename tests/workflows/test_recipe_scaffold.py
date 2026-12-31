@@ -129,6 +129,49 @@ class TestScaffold(unittest.TestCase):
         self.assertIn("prebuilt local candidate", files["README.md"])
         self.assertNotIn("docker compose build", files["README.md"])
 
+    def test_distinct_reference_source_archive_and_reviewed_seed_environment(self):
+        meta, catalog = fixture()
+        digest = "sha256:" + "c" * 64
+        meta["source"]["source_archive"] = {"url": "https://codeload.github.com/example/sample/tar.gz/" + "a" * 40,
+                                             "digest": digest}
+        catalog["images"][0]["targets"][0]["source_sha256"] = digest
+        meta["source"].update(artifact="official-artifact-derived", digest="sha256:" + "d" * 64)
+        generated = sc.generate(meta, catalog)["README.md"]
+        self.assertIn("Pinned upstream artifact digest: `sha256:" + "d" * 64, generated)
+        self.assertIn("Source archive reference:", generated)
+        self.assertIn(digest, generated)
+        self.assertIn("not binary build equivalence", generated)
+        for change in ({"digest": "sha256:" + "e" * 64}, {"url": "https://github.com/example/sample/archive/main.tar.gz"}):
+            bad = copy.deepcopy(meta)
+            bad["source"]["source_archive"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
+        meta["runtime"]["environment"][0]["required"] = False
+        meta["compose"]["seed_environment"] = ["AUTH_SECRET"]
+        files = sc.generate(meta, catalog)
+        self.assertIn("${AUTH_SECRET:-}", files["compose.yml"])
+        self.assertNotIn("${AUTH_SECRET:?", files["compose.yml"])
+        self.assertIn("First-launch bootstrap inputs for this example", files["README.md"])
+        self.assertIn("rejects missing bootstrap values", files["README.md"])
+        metadata = self.root / "sample.json"
+        metadata.write_text(json.dumps(meta), encoding="utf-8")
+        env_checks = []
+        def record_config(*args, **kwargs):
+            env_checks.append(kwargs["env"].get("AUTH_SECRET"))
+            return mock.Mock(returncode=0)
+        with mock.patch.object(sc.subprocess, "run", side_effect=record_config):
+            self.assertEqual(sc.validate_directory(self.root, catalog, True)["validated"], ["sample"])
+        self.assertEqual(env_checks, ["synthetic-config-check", None])
+        bad = copy.deepcopy(meta)
+        bad["runtime"]["environment"][0]["required"] = True
+        with self.assertRaises(ValueError):
+            sc.generate(bad, catalog)
+        for seed in (["UNREVIEWED"], ["AUTH_SECRET","AUTH_SECRET"]):
+            bad = copy.deepcopy(meta)
+            bad["compose"]["seed_environment"] = seed
+            with self.assertRaises(ValueError):
+                sc.generate(bad, catalog)
+
     def test_reject_bad_metadata(self):
         changes = [
             lambda m: m.update(extra="unexpected"),

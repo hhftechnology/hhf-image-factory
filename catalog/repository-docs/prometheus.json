@@ -20,7 +20,11 @@
         "url": "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-arm64.tar.gz",
         "digest": "sha256:149efa3659ecb9b656f49ed1c3f6527e5d069730a0f7f54e072afa8f2377ae04"
       }
-    ]
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/prometheus/prometheus/tar.gz/09044a3c117f4690a75518ae0ef591a9c7181939",
+      "digest": "sha256:b6bb29827b35b44c6c14114111fc6a956ee9c712d84c40b2cfe7793d4119fb24"
+    }
   },
   "variants": [
     {

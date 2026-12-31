@@ -121,14 +121,23 @@ def validate(meta, catalog):
     plain(meta["title"], 80)
     plain(meta["description"], 600)
     need(meta["kind"] in {"service", "base", "tool"}, "invalid workload kind")
-    fields(meta["source"], {"url", "revision", "digest", "artifact", "archives"}, "invalid source fields")
-    safe_url(meta["source"]["url"])
+    source_fields = {"url", "revision", "digest", "artifact", "archives"}
     src = meta["source"]
+    need(isinstance(src, dict) and set(src) in (source_fields, source_fields | {"source_archive"}),
+         "invalid source fields")
+    safe_url(src["url"])
     need((src["revision"] is None or match(src["revision"], COMMIT))
          and (src["digest"] is None or match(src["digest"], rescan.DIGEST))
          and (src["revision"] is not None or src["digest"] is not None),
          "source identity must be exact")
     need(src["artifact"] in ARTIFACTS, "unknown source artifact kind")
+    source_archive = src.get("source_archive")
+    if "source_archive" in src:
+        fields(source_archive, {"url", "digest"}, "invalid source archive metadata")
+        need(src["revision"] is not None and src["url"].startswith("https://github.com/")
+             and safe_url(source_archive["url"]) ==
+             "https://codeload.github.com/" + src["url"].removeprefix("https://github.com/") + "/tar.gz/" + src["revision"]
+             and match(source_archive["digest"], rescan.DIGEST), "source archive must identify exact official revision")
     archive_platforms = []
     for archive in seq(src["archives"], 3):
         fields(archive, {"platform", "url", "digest"}, "invalid source archive fields")
@@ -161,6 +170,9 @@ def validate(meta, catalog):
              "recipe commit differs from catalog")
         need(not target.get("source_commit") or target["source_commit"] == src["revision"],
              "source commit differs from catalog")
+        if source_archive is not None:
+            need(target.get("source_sha256") == source_archive["digest"],
+                 "source archive digest differs from reviewed catalog")
         variants[v["name"]] = v
     need(variants and set(variants) == set(known), "all catalog variants must be represented")
     variant_platforms = {p for v in variants.values() for p in v["platforms"]}
@@ -203,8 +215,10 @@ def validate(meta, catalog):
     c = meta["compose"]
     if c is not None:
         need(meta["kind"] == "service", "compose is only for reviewed services")
-        fields(c, {"variant", "ports", "volumes", "command", "environment", "read_only",
-                   "cap_drop_all", "tmpfs", "tested_evidence"}, "invalid compose fields")
+        compose_fields = {"variant", "ports", "volumes", "command", "environment", "read_only",
+                          "cap_drop_all", "tmpfs", "tested_evidence"}
+        need(isinstance(c, dict) and set(c) in (compose_fields, compose_fields | {"seed_environment"}),
+             "invalid compose fields")
         need(c["variant"] in variants, "invalid compose variant")
         need(type(c["read_only"]) is bool and type(c["cap_drop_all"]) is bool,
              "invalid compose hardening flags")
@@ -236,6 +250,11 @@ def validate(meta, catalog):
                  and e not in {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"},
                  "compose environment not reviewed or reserved host configuration")
         unique(c["environment"])
+        seed = seq(c.get("seed_environment", []))
+        unique(seed)
+        optional_names = {e["name"] for e in rt["environment"] if e["required"] is False}
+        need(set(seed) <= set(c["environment"]) & optional_names,
+             "seed environment must be reviewed, selected, and runtime-optional")
         for e in rt["environment"]:
             if e["required"]:
                 need(e["name"] in c["environment"], "required environment omitted")
@@ -337,7 +356,8 @@ def generate_compose(meta, variants):
     if c["environment"]:
         lines.append("    environment:")
         for e in sorted(c["environment"]):
-            lines.append(f"      {e}: " + q("${" + e + ":?Set " + e + " locally before starting}"))
+            expr = ("${" + e + ":-}") if e in c.get("seed_environment", []) else ("${" + e + ":?Set " + e + " locally before starting}")
+            lines.append(f"      {e}: " + q(expr))
     if c["volumes"]:
         lines.append("volumes:")
         lines.extend(f"  {v['name']}: {{}}" for v in c["volumes"])
@@ -368,8 +388,11 @@ def generate(meta, catalog):
              f"- License and redistribution: {md(meta['license'])}",
              "- Retain all applicable copyright, license and notice files. Public recipe source does not itself authorize binary redistribution.",
              ]
+    if src.get("source_archive"):
+        archive = src["source_archive"]
+        lines.append(f"- Source archive reference: [official source archive]({archive['url']}) — `{archive['digest']}` (reference source, not binary build equivalence).")
     if src["archives"]:
-        lines.extend(["", "### Exact upstream archive inputs", ""])
+        lines.extend(["", "### Exact upstream binary release archive inputs", ""])
         for archive in sorted(src["archives"], key=lambda item: item["platform"]):
             lines.append(f"- {archive['platform']}: [official archive]({archive['url']}) — `{archive['digest']}`")
     lines.extend(["", "## Build variants", "",
@@ -422,8 +445,13 @@ def generate(meta, catalog):
         else:
             lines.extend(["", "Use the generated [Compose example](compose.yml) from this documentation checkout, with the local candidate built in the separate reviewed worktree above.",
                           "The optional build section is for local development builds, not proof of the exact reviewed candidate. No released HHF image is pulled."])
-        if meta["compose"]["environment"]:
-            lines.append("**Compose required inputs:** " + ", ".join("`" + key + "`" for key in sorted(meta["compose"]["environment"])) + ".")
+        seed = set(meta["compose"].get("seed_environment", []))
+        required = set(meta["compose"]["environment"]) - seed
+        if required:
+            lines.append("**Compose required inputs for every invocation:** " + ", ".join("`" + key + "`" for key in sorted(required)) + ".")
+        if seed:
+            lines.append("**First-launch bootstrap inputs for this example:** " + ", ".join("`" + key + "`" for key in sorted(seed)) +
+                         ". Supply these securely before first launch. The reviewed entrypoint rejects missing bootstrap values for a fresh configuration; after initialization the existing configuration may be used with the seed removed. No default credential is generated by Compose.")
         lines.extend(["Ports bind to loopback only. Provide required environment values securely in your shell; do not commit them.",
                       "This example reflects the reviewed test settings, not production acceptance.",
                       "", "**Runtime coverage:** " + md(meta["compose"]["tested_evidence"]),
@@ -514,6 +542,14 @@ def validate_directory(directory, catalog, check_compose):
                                          str(root / "compose.yml"), "config", "--quiet"],
                                         env=env, capture_output=True, timeout=30, check=False)
                 need(result.returncode == 0, "Compose syntax/config failed for " + meta["slug"])
+                seeds = meta["compose"].get("seed_environment", [])
+                if seeds:
+                    for seed in seeds:
+                        env.pop(seed, None)
+                    result = subprocess.run(["docker", "compose", "--project-directory", str(root), "-f",
+                                             str(root / "compose.yml"), "config", "--quiet"],
+                                            env=env, capture_output=True, timeout=30, check=False)
+                    need(result.returncode == 0, "Compose config failed after removing bootstrap input for " + meta["slug"])
     unique(slugs)
     registered = {image["slug"] for image in catalog["images"]
                   if any(v.get("recipe_commit") or v.get("state") == "ready" for v in image.get("targets", []))}
