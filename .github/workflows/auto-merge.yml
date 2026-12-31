@@ -56,6 +56,8 @@ jobs:
           owner: hhftechnology
           repositories: hhf-image-factory
           permission-administration: read
+          permission-actions: read
+          permission-checks: read
           permission-contents: read
       - name: Verify exact central head and strict protection before target writer
         env:

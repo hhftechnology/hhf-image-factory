@@ -4,19 +4,20 @@ import datetime as dt
 import importlib.util
 import hashlib
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location("automerge", Path(__file__).parents[2] / "scripts" / "auto-merge.py")
 M = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(M)
 
-REPO = "hhftechnology/hhf-image-demo"
+REPO = "hhftechnology/hhf-image-newt"
 BASE = "a" * 40
 HEAD = "b" * 40
 BLOB = "c" * 40
 MERGED = "d" * 40
 NOW = dt.datetime(2026, 12, 31, 12, tzinfo=dt.timezone.utc)
-CATALOG = {"images": [{"slug": "demo", "targets": [{"recipe_repository": REPO}]}]}
+CATALOG = {"images": [{"slug": "newt", "targets": [{"recipe_repository": REPO}]}]}
 READ = b"# reviewed generated README\n"
 
 
@@ -29,9 +30,12 @@ def fixture(lane="source"):
               {"name": "Independent review", "app_id": 20, "role": "review"},
               {"name": "Security policy", "app_id": 30, "role": "security"}]
     if lane == "source":
-        checks += [{"name": "Native AMD64 runtime", "app_id": 10, "role": "native-amd64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "proof_files": {".github/workflows/native-acceptance.yml": BLOB,"build/native-proof.sh":BLOB}, "runtime_steps": ["Verify native host","Build and smoke runtime"]},
-                   {"name": "Native ARM64 runtime", "app_id": 10, "role": "native-arm64", "workflow_id": 501, "workflow_path": ".github/workflows/native-acceptance.yml", "workflow_blob_sha": BLOB, "proof_files": {".github/workflows/native-acceptance.yml": BLOB,"build/native-proof.sh":BLOB}, "runtime_steps": ["Verify native host","Build and smoke runtime"]}]
-    row = {"slug": "demo", "repository": REPO, "repository_id": 100,
+        proof=M.native_profile({"slug":"newt","repository":REPO})
+        checks += [{"name": role, "app_id": 15368, "role": role, "workflow_id": 501,
+                    "workflow_path": M.NATIVE_WORKFLOW, "workflow_blob_sha": proof[M.NATIVE_WORKFLOW],
+                    "proof_files": dict(proof), "runtime_steps": list(M.NATIVE_STEPS)}
+                   for role in M.NATIVE_LABEL]
+    row = {"slug": "newt", "repository": REPO, "repository_id": 100,
            "factory_app_id": 99, "factory_bot_login": "factory[bot]", "factory_bot_id": 101,
            "reviewer_ids": [102], "lanes": [lane], "checks": checks}
     path = "Dockerfile" if lane == "source" else "README.md"
@@ -94,15 +98,14 @@ class Fake:
         for ref in ("e"*40,"f"*40):
             if intent["lane"] == "source":
                 self.data[f"/repos/{REPO}/git/trees/{ref}?recursive=1"]["tree"].extend(
-                    [{"path":".github/workflows/native-acceptance.yml","mode":"100644","type":"blob","sha":BLOB},
-                     {"path":"build/native-proof.sh","mode":"100755","type":"blob","sha":BLOB}])
+                    [{"path":path,"mode":"100644","type":"blob","sha":blob} for path,blob in M.native_profile(row).items()])
 
         for i, check in enumerate(row["checks"]):
             if check["role"] not in M.NATIVE_LABEL:
                 continue
             for ref in (BASE,HEAD):
                 self.data[f"/repos/{REPO}/contents/.github/workflows/native-acceptance.yml?ref={ref}"]={
-                    "type":"file","path":".github/workflows/native-acceptance.yml","sha":BLOB}
+                    "type":"file","path":".github/workflows/native-acceptance.yml","sha":check["workflow_blob_sha"]}
             self.data[f"/repos/{REPO}/actions/runs/500"] = {
                 "id":500,"workflow_id":501,"path":".github/workflows/native-acceptance.yml",
                 "event":"pull_request","head_branch":"factory/rollout-reviewed","head_sha":HEAD,
@@ -115,8 +118,7 @@ class Fake:
                 "status":"completed","conclusion":"success","labels":[M.NATIVE_LABEL[check["role"]]],
                 "runner_group_name":"GitHub Actions","runner_name":"GitHub Actions 100001",
                 "completed_at":"2026-12-31T10:30:00Z",
-                "steps":[{"name":"Verify native host","status":"completed","conclusion":"success"},
-                         {"name":"Build and smoke runtime","status":"completed","conclusion":"success"}]}
+                "steps":[{"name":n,"status":"completed","conclusion":"success"} for n in M.NATIVE_STEPS]}
 
     def blob_pair(self, old, new, intent):
         path = intent["files"][0]["path"]
@@ -124,7 +126,7 @@ class Fake:
             blob = blob_id(raw)
             self.data[f"/repos/{REPO}/git/commits/{ref}"] = {"sha":ref,"tree":{"sha":tree}}
             prior = self.data.get(f"/repos/{REPO}/git/trees/{tree}?recursive=1",{}).get("tree",[])
-            preserved = [e for e in prior if e["path"] in (".github/workflows/native-acceptance.yml","build/native-proof.sh")]
+            preserved = [e for e in prior if e["path"] in M.native_profile({"slug":"newt","repository":REPO})]
             self.data[f"/repos/{REPO}/git/trees/{tree}?recursive=1"] = {"sha":tree,"truncated":False,
                 "tree":[{"path":path,"mode":"100644","type":"blob","sha":blob}]+preserved}
             self.data[f"/repos/{REPO}/git/blobs/{blob}"] = {"sha":blob,"size":len(raw),"encoding":"base64",
@@ -315,9 +317,9 @@ class AutoMergeTests(unittest.TestCase):
                 self.setUp();self.api.data[key]["tree"][0].update(mode=mode,type=kind);self.hold()
         self.setUp();self.api.data[key]["truncated"]=True;self.hold()
         self.setUp()
-        proof_path="build/native-proof.sh"
+        proof_path="tests/native.py"
         proof_new=blob_id(b"true\n")
-        self.api.data[key]["tree"][2]["sha"]=proof_new
+        next(e for e in self.api.data[key]["tree"] if e["path"] == proof_path)["sha"]=proof_new
         self.intent["files"].append({"path":proof_path,"status":"modified","blob_sha":proof_new})
         self.api.pr["changed_files"]=2
         self.api.files().append({"filename":proof_path,"status":"modified","sha":proof_new,
@@ -327,6 +329,48 @@ class AutoMergeTests(unittest.TestCase):
         self.assertEqual(self.api.mutations,[])
         self.setUp();self.api.data[key]["tree"].append({"path":"tests/hidden.sh","mode":"100644","type":"blob","sha":BLOB});self.hold()
         self.setUp(); self.api.data[f"/repos/{REPO}/git/blobs/{self.intent['files'][0]['blob_sha']}"]["size"]=999;self.hold()
+        for kind in ("workflow-only","arbitrary-path","changed-smoke-blob","arbitrary-steps"):
+            with self.subTest(kind=kind):
+                self.setUp(); check=self.row["checks"][-1]
+                if kind == "workflow-only":
+                    check["proof_files"]={M.NATIVE_WORKFLOW:check["workflow_blob_sha"]}
+                elif kind == "arbitrary-path":
+                    check["proof_files"]["build/native-proof.sh"]=BLOB
+                elif kind == "changed-smoke-blob":
+                    check["proof_files"]["tests/smoke.sh"]=BLOB
+                else:
+                    check["runtime_steps"]=["Untrusted success"]
+                with self.assertRaises(M.Hold):
+                    M.validate_policy({"schema":1,"enabled":True,"repositories":[self.row]},CATALOG)
+                self.hold()
+
+    def test_exact_profile_template_and_unknown_test_tree(self):
+        source=(M.ROOT/"scripts/native-pr-proof.py.template").read_text(encoding="utf-8")
+        namespace={}
+        exec(compile(source,"native-pr-proof.py.template","exec"),namespace)
+        self.assertEqual(namespace["NATIVE"]["amd64"],("x86_64","X64"))
+        event={"pull_request":{"number":7,"head":{"repo":{"full_name":REPO},"sha":HEAD},
+            "base":{"repo":{"full_name":REPO},"sha":BASE,"ref":"main"}}}
+        env={"GITHUB_EVENT_NAME":"pull_request","GITHUB_REPOSITORY":REPO,
+             "RECIPE_BASE_SHA":BASE,"RECIPE_PR_NUMBER":"7"}
+        with patch.dict(namespace["os"].environ,env,clear=True):
+            namespace["check_pr"](event,REPO,HEAD)
+            with self.assertRaises(ValueError):
+                namespace["check_pr"](event,REPO,BASE)
+            event["pull_request"]["head"]["repo"]["full_name"]="fork/other"
+            with self.assertRaises(ValueError):
+                namespace["check_pr"](event,REPO,HEAD)
+        profile=M.native_profile(self.row)
+        self.assertEqual(set(profile),{M.NATIVE_WORKFLOW,"tests/native.py","tests/test_native.py","tests/smoke.sh"})
+        self.assertEqual(profile["tests/native.py"],blob_id(source.encode()))
+        with self.assertRaises(M.Hold):
+            M.native_profile({"slug":"unsupported","repository":REPO})
+        for ref in ("e"*40,"f"*40):
+            self.api.data[f"/repos/{REPO}/git/trees/{ref}?recursive=1"]["tree"].append(
+                {"path":"tests/undocumented-helper.sh","mode":"100644","type":"blob","sha":BLOB})
+        with self.assertRaisesRegex(M.Hold,"canonical native verifier tree"):
+            self.run_gate(True)
+        self.assertEqual(self.api.mutations,[])
 
     def test_complete_added_and_no_newline_patch(self):
         M.inspect_patch(b"",b"version",{"patch":"@@ -0,0 +1 @@\n+version\n\\ No newline at end of file",
@@ -340,7 +384,7 @@ class AutoMergeTests(unittest.TestCase):
 
     def test_vulnerability_hold_never_authorizes_publication(self):
         self.assertTrue(self.run_gate()["publication_denied"])
-        self.pub={"enabled":True,"releases":[{"target":"demo/default","recipe_sha":HEAD}]}
+        self.pub={"enabled":True,"releases":[{"target":"newt/default","recipe_sha":HEAD}]}
         self.hold()
 
 
@@ -376,11 +420,30 @@ class AutoMergeTests(unittest.TestCase):
         self.api.data[f"/repos/{M.FACTORY}/branches/main"]={"protected":True,"commit":{"sha":BASE}}
         self.api.data[f"/repos/{M.FACTORY}/rulesets?includes_parents=true&per_page=100"]=[]
         prot=copy.deepcopy(self.api.protection())
-        prot["required_status_checks"]["checks"]=[{"context":"validate","app_id":15368}]
-        prot["required_status_checks"]["contexts"]=["validate"]
+        prot["required_status_checks"]["checks"]=[{"context":M.FACTORY_REQUIRED_CHECKS[0]["name"],"app_id":15368}]
+        prot["required_status_checks"]["contexts"]=[M.FACTORY_REQUIRED_CHECKS[0]["name"]]
         self.api.data[f"/repos/{M.FACTORY}/branches/main/protection"]=prot
+        wf=f"/repos/{M.FACTORY}/actions/workflows/{M.FACTORY_WORKFLOW_ID}"
+        self.api.data[wf]={"id":M.FACTORY_WORKFLOW_ID,"path":M.FACTORY_WORKFLOW_PATH,"state":"active"}
+        run={"id":900,"workflow_id":M.FACTORY_WORKFLOW_ID,"path":M.FACTORY_WORKFLOW_PATH,
+             "head_branch":"main","head_sha":BASE,"event":"push","status":"completed","conclusion":"success",
+             "run_attempt":2,"repository":{"id":M.FACTORY_ID},"head_repository":{"id":M.FACTORY_ID}}
+        self.api.data[wf+f"/runs?branch=main&event=push&head_sha={BASE}&per_page=100"]={"total_count":1,"workflow_runs":[run]}
+        latest=copy.deepcopy(run)
+        self.api.data[f"/repos/{M.FACTORY}/actions/runs/900"]=latest
+        name=M.FACTORY_REQUIRED_CHECKS[0]["name"]
+        job={"id":901,"run_id":900,"run_attempt":2,"head_sha":BASE,"name":name,
+             "status":"completed","conclusion":"success","labels":["ubuntu-24.04"],"runner_group_name":"GitHub Actions",
+             "check_run_url":f"https://api.github.com/repos/{M.FACTORY}/check-runs/902"}
+        self.api.data[f"/repos/{M.FACTORY}/actions/runs/900/attempts/2/jobs?per_page=100"]={"total_count":1,"jobs":[job]}
+        check={"id":902,"head_sha":BASE,"name":name,"status":"completed","conclusion":"success","app":{"id":15368}}
+        self.api.data[f"/repos/{M.FACTORY}/check-runs/902"]=check
         M.verify_central(self.api, BASE)
-        for target,key,val in [(prot,"enforce_admins",{"enabled":False}),
+        for target,key,val in [(run,"workflow_id",999),(run,"event","pull_request"),(run,"head_sha",HEAD),
+                               (run,"conclusion","cancelled"),(job,"name","validate"),(job,"run_attempt",1),
+                               (latest,"run_attempt",3),
+                               (check,"app",{"id":999}),(check,"head_sha",HEAD),
+                               (prot,"enforce_admins",{"enabled":False}),
                                (prot["required_status_checks"],"strict",False),
                                (prot["required_pull_request_reviews"],"bypass_pull_request_allowances",{"apps":[99]}),
                                (self.api.data[f"/repos/{M.FACTORY}/branches/main"],"commit",{"sha":HEAD}),

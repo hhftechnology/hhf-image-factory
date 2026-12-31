@@ -18,7 +18,31 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNER = "hhftechnology"
 FACTORY = OWNER + "/hhf-image-factory"
 FACTORY_ID = 1518475798
-FACTORY_REQUIRED_CHECKS = [{"name": "validate", "app_id": 15368}]
+FACTORY_REQUIRED_CHECKS = [{"name": "Validate factory gate", "app_id": 15368}]
+FACTORY_WORKFLOW_ID = 474718464
+FACTORY_WORKFLOW_PATH = ".github/workflows/validate-workflows.yml"
+NATIVE_WORKFLOW = ".github/workflows/native-acceptance.yml"
+NATIVE_STEPS = ["Verify exact same-repository recipe PR", "Test native guard and install pinned native security scanners", "Build, smoke-test and scan locally"]
+# Exact reviewed current smoke/fixture blobs from supported recipe layouts.
+# Upgrading proof content requires explicit central profile review/bootstrap, not
+# an intent with a caller-supplied verifier path or a new smoke program.
+NATIVE_SMOKE = {
+    "coturn": {"smoke.sh":"b73d6899c434c5d9f8f032413d39ddc82df2e887","private-smoke.conf":"230b31fbd2a4a89fbf3eecdf0410681f60fda516"},
+    "rsyslog": {"smoke.sh":"bee6a2ce68f976370d52230f9e82e096e1a791fe","rsyslog_smoke.py":"1939970f159899ae8b96fd9c94307a2a723aea8e"},
+    "radicale": {"smoke.sh":"e00b46385b71806a47227c262aea1e64b9918bdd","integration.py":"f5b3953116ddafe7399cd0187265e36126e6a08b"},
+    "unbound": {"smoke.sh":"dfd0f4258bc1e7178dc4c01e536839c2a17e03b7","unbound_smoke.py":"01eaa3709cc39d59595e0ef7e50456f59cc0e33d"},
+    "newt": {"smoke.sh":"c4fd478f30915fd34f39efd4ab8793abc7ab95dc"},
+    "registry": {"smoke.sh":"5a5a0d7145e4863e90ce95c884c959a773db442b","registry_smoke.py":"beb5318a674e9e086eed1b17178e002ca8c3b7fd"},
+    "pgbouncer": {"smoke.sh":"6dd7072330a318a5fdd89da2431de2842361cd53"},
+    "redis": {"smoke.sh":"83aea5c0c915a72b7f4410630747e1fd8f6d180d","stateful.sh":"57b0fa1e46810bd09ac06a81562a75e6858815c7"},
+    "pocket-id": {"smoke.sh":"d9796b1c70dce95db3e138da44d6e69463129cff","auth_negative.py":"7e53f53b670767c6a0c851d4de4814f6ba964977"},
+    "python": {"smoke.sh":"865ad6c652b1cac323fa3ed23fc0fb86d0ce8418"},
+    "beszel": {"smoke.sh":"21d335ad4cc9a0f1b34f88cb4c32228fd28458c6"},
+    "prometheus": {"smoke.sh":"55b3e16cfcdf55d25128b058cac02e5aade3ec30"},
+    "syncthing": {"smoke.sh":"52179f25191914fb32c236a989dbb53939bf2442"},
+    "adguard": {"smoke.sh":"f7233f0bb0561b90e0c2b92b656642cb4fe2360f"},
+}
+NATIVE_UNIT_BLOB = "58ad2656cae26a8174a5527ef3e22e2d721b2d2f"
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 PATH = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
@@ -114,6 +138,28 @@ def canonical(catalog, slug, repo):
          for t in image.get("targets", [])), "explicit canonical distribution destination differs")
 
 
+def blob_sha(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def native_profile(row):
+    need(row["slug"] in NATIVE_SMOKE, "unsupported native verifier profile")
+    workflow = (ROOT / "scripts/native-pr-proof.yml.template").read_text(encoding="utf-8").replace("@@REPOSITORY@@", row["repository"]).encode()
+    runner = (ROOT / "scripts/native-pr-proof.py.template").read_text(encoding="utf-8").encode()
+    return {NATIVE_WORKFLOW: blob_sha(workflow), "tests/native.py": blob_sha(runner),
+            "tests/test_native.py": NATIVE_UNIT_BLOB,
+            **{"tests/" + p: b for p,b in NATIVE_SMOKE[row["slug"]].items()}}
+
+
+def validate_native_profile(row, check):
+    proof = native_profile(row)
+    need(check["workflow_path"] == NATIVE_WORKFLOW and check["workflow_blob_sha"] == proof[NATIVE_WORKFLOW]
+         and check["proof_files"] == proof and check["runtime_steps"] == NATIVE_STEPS
+         and check["name"] == check["role"] and check["app_id"] == 15368,
+         "unsupported or incomplete canonical native verifier profile")
+    return proof
+
+
 def validate_policy(policy, catalog):
     fields(policy, {"schema", "enabled", "repositories"}, "invalid merge policy schema")
     need(type(policy["schema"]) is int and policy["schema"] == 1 and type(policy["enabled"]) is bool
@@ -151,12 +197,7 @@ def validate_policy(policy, catalog):
                      and 1 <= len(steps) <= 10 and len(set(steps)) == len(steps)
                      and all(isinstance(x, str) and 1 <= len(x) <= 160 for x in steps),
                      "native check lacks pinned workflow identity and reviewed runtime proof steps")
-                proof = check["proof_files"]
-                need(type(proof) is dict and 1 <= len(proof) <= MAX_ITEMS and
-                     all(isinstance(p, str) and PATH.fullmatch(p) and len(p) <= 200
-                         and not any(x in (".", "..") for x in p.split("/")) and sha(b)
-                         for p,b in proof.items()) and proof.get(check["workflow_path"]) == check["workflow_blob_sha"],
-                     "native proof dependency closure must pin the workflow and executable verifier files")
+                validate_native_profile(row, check)
                 need(check["role"] not in roles, "ambiguous native evidence role")
             if check["role"] in {"review", "security"}:
                 need(check["app_id"] != row["factory_app_id"], "review or security check cannot be factory self-attestation")
@@ -431,6 +472,47 @@ def verify_central(api, expected):
          and info.get("disabled") is False, "central repository identity differs")
     current, _, _ = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
     need(current == expected, "central reviewed policy head moved or is unprotected")
+    workflow = api.get(f"/repos/{FACTORY}/actions/workflows/{FACTORY_WORKFLOW_ID}")
+    need(workflow.get("id") == FACTORY_WORKFLOW_ID and workflow.get("path") == FACTORY_WORKFLOW_PATH
+         and workflow.get("state") == "active", "central validation workflow identity differs")
+    result = api.get(f"/repos/{FACTORY}/actions/workflows/{FACTORY_WORKFLOW_ID}/runs?branch=main&event=push&head_sha={expected}&per_page=100")
+    runs = result.get("workflow_runs")
+    need(result.get("total_count") == 1 and type(runs) is list and len(runs) == 1,
+         "missing or ambiguous central main validation run")
+    run = runs[0]
+    need(positive(run.get("id")) and positive(run.get("run_attempt"))
+         and run.get("workflow_id") == FACTORY_WORKFLOW_ID and run.get("path") == FACTORY_WORKFLOW_PATH
+         and run.get("head_branch") == "main" and run.get("head_sha") == expected and run.get("event") == "push"
+         and run.get("status") == "completed" and run.get("conclusion") == "success"
+         and (run.get("repository") or {}).get("id") == FACTORY_ID
+         and (run.get("head_repository") or {}).get("id") == FACTORY_ID,
+         "central current-main validation run is not exact successful push")
+    jobs = api.get(f"/repos/{FACTORY}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+    entries = jobs.get("jobs")
+    need(jobs.get("total_count") == 1 and type(entries) is list and len(entries) == 1,
+         "central validation job missing or ambiguous")
+    job = entries[0]
+    name = FACTORY_REQUIRED_CHECKS[0]["name"]
+    need(positive(job.get("id")) and job.get("run_id") == run["id"] and job.get("run_attempt") == run["run_attempt"]
+         and job.get("head_sha") == expected and job.get("name") == name and job.get("status") == "completed"
+         and job.get("conclusion") == "success" and job.get("labels") == ["ubuntu-24.04"]
+         and job.get("runner_group_name") == "GitHub Actions",
+         "central exact latest validation job failed or differs")
+    link = job.get("check_run_url")
+    prefix = f"https://api.github.com/repos/{FACTORY}/check-runs/"
+    need(isinstance(link, str) and link.startswith(prefix) and re.fullmatch(r"[1-9][0-9]*",link[len(prefix):]),
+         "central job check-run link invalid")
+    check = api.get(f"/repos/{FACTORY}/check-runs/{link[len(prefix):]}")
+    need(check.get("id") == int(link[len(prefix):]) and check.get("head_sha") == expected
+         and check.get("name") == name and check.get("status") == "completed"
+         and check.get("conclusion") == "success" and (check.get("app") or {}).get("id") == 15368,
+         "central exact Actions check-run differs")
+    latest = api.get(f"/repos/{FACTORY}/actions/runs/{run['id']}")
+    need(all(latest.get(k) == run.get(k) for k in
+             ("id","workflow_id","path","head_branch","head_sha","event","status","conclusion","run_attempt")),
+         "central validation rerun or identity changed")
+    final, _, _ = protected(api, FACTORY, row, FACTORY_REQUIRED_CHECKS)
+    need(final == expected, "central main or protection changed during validation")
 
 
 def publication_denied(publication, slug):
@@ -484,7 +566,7 @@ def exact_blob(api, repo, blob):
         decoded = raw.decode("utf-8")
     except (ValueError, UnicodeError) as exc:
         raise Hold("binary or invalid blob refused") from exc
-    need(len(raw) == data["size"] and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == blob
+    need(len(raw) == data["size"] and blob_sha(raw) == blob
          and "\0" not in decoded, "git blob identity or text differs")
     return raw
 
@@ -543,13 +625,17 @@ def inspect_patch(old, new, file):
          and plus + minus == file["changes"] and output == after, "incomplete patch or changed-line totals differ")
 
 
-def diff_matches(api, repo, intent, render, checks):
+def diff_matches(api, repo, intent, render, checks, row):
     base = exact_tree(api, repo, intent["base_sha"])
     head = exact_tree(api, repo, intent["head_sha"])
     for check in checks:
         if check["role"] not in NATIVE_LABEL:
             continue
-        for path, blob in check["proof_files"].items():
+        proof = validate_native_profile(row, check)
+        required_tests = {p for p in proof if p.startswith("tests/")}
+        need(all({p for p in tree if p.startswith("tests/")} == required_tests for tree in (base, head)),
+             "unsupported or incomplete canonical native verifier tree")
+        for path, blob in proof.items():
             entry = base.get(path)
             need(entry is not None and entry[0] in {"100644", "100755"} and entry[1:] == ("blob", blob)
                  and head.get(path) == entry, "reviewed native proof dependency changed")
@@ -595,7 +681,7 @@ def evaluate(api, row, intent, publication, render, now=None):
     need(main == intent["base_sha"], "protected base moved")
     compare = api.get(f"/repos/{repo}/compare/{main}...{head}")
     need(compare.get("status") == "ahead" and compare.get("behind_by") == 0 and positive(compare.get("ahead_by")), "head not based on exact current main")
-    diff_matches(api, repo, intent, render, checks)
+    diff_matches(api, repo, intent, render, checks, row)
     publication_denied(publication, row["slug"])
     checks_pass(api, repo, head, required, intent, now)
     native_jobs_pass(api, repo, row, intent, pr["head"]["ref"], now)
