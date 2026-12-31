@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "slug": "php",
+  "title": "PHP CLI",
+  "description": "Rootless PHP 8.6.1 CLI runtime derived from the official Alpine-based OCI artifact with controlled INI defaults.",
+  "kind": "base",
+  "source": {
+    "url": "https://github.com/php/php-src",
+    "revision": "0d720c4cbf659b2b50c996c7d0557752ff376815",
+    "artifact": "official-base-derived",
+    "digest": "sha256:f8de47c5fe9444c5f58d92e16955465c31a6fe7667e0324eaf6d72ac8e54905a",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "8.6.1",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "fc51161cd9377b643de4078e9779ca90e29a5154",
+  "license": "HHF independently authored recipe; publication license selection pending. Official packaging MIT; php-src 8.6.1 root BSD-3-Clause at 0d720c4cbf659b2b50c996c7d0557752ff376815. PHP extension and exact Alpine package source/notices pending. Known Alpine vulnerability findings are separate release holds until exact image scan and remediation prove clearance.",
+  "evidence": [
+    {
+      "label": "Hosted exact native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-php/actions/runs/52935376531",
+      "status": "pass",
+      "scope": "Exact recipe fc51161cd9377b643de4078e9779ca90e29a5154, 31 December 2026; Both native runs verified PHP 8.6.1 CLI, rootless identity, read-only root denial, writable /tmp, INI safety, SHA256 and JSON."
+    },
+    {
+      "label": "Exact-image security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-php/actions/runs/52935376531",
+      "status": "hold",
+      "scope": "Exact recipe fc51161cd9377b643de4078e9779ca90e29a5154, 31 December 2026; Both exact-image scans failed high gate: AMD64 17 High/21 Medium; ARM64 18 High/21 Medium. Eight unique High CVEs; Alpine secdb corroborates SQLite and BusyBox fixes for six, while CVE-2026-157324 and CVE-2026-120664 have no listed v3.25 stable fix."
+    },
+    {
+      "label": "Source and release gate",
+      "url": null,
+      "status": "hold",
+      "scope": "No source archive checksum or independent source build is asserted; base OCI digest and exact source revision are provenance references. Corresponding source, recipe licensing, notices and all publication gates remain unverified."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; WORKDIR /work; default php -a command.",
+      "The custom INI checks expose_php, display_errors, allow_url_include and session.use_strict_mode.",
+      "No network service or persistent data is supplied by this CLI base.",
+      "Official package OCI index sha256:f8de47c5fe9444c5f58d92e16955465c31a6fe7667e0324eaf6d72ac8e54905a, packaging source https://github.com/docker-library/php revision 2e2631b4be576f69de4b390f3d168a06580231cc. Native manifests and source obligations are tracked in recipe.json. Not a source rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Application-specific CLI runtime; no default service, network or data paths for Compose.",
+  "dockerignore_extra": []
+}

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "slug": "ash",
+  "title": "Ash",
+  "description": "Scratch-based minimal BusyBox ash shell utility derived from an exact official Alpine OCI artifact.",
+  "kind": "tool",
+  "source": {
+    "url": "https://github.com/alpinelinux/docker-alpine",
+    "revision": "147b9428e1d7883705f06daa898840309583b54e",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.38.0-r9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "da7a76462a2f7d0e2417d03036e634905f089e6d",
+  "license": "HHF independently authored recipe; publication license selection pending. BusyBox 1.38.0-r9 GPL-2.0-only, musl 1.2.6-r7 MIT; exact installed versions verified from official OCI image. BusyBox exact GPLv2 Alpine corresponding source, patches, build scripts/config and musl MIT notices required. Known BusyBox vulnerability remains an independent hold; scratch image package metadata may be incomplete, so absence of scanner findings never clears this requirement.",
+  "evidence": [
+    {
+      "label": "Hosted exact native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-ash/actions/runs/52935412453",
+      "status": "pass",
+      "scope": "Exact recipe da7a76462a2f7d0e2417d03036e634905f089e6d, 31 December 2026; Both native runs verified BusyBox ash, UID/GID 1000:1000, read-only filesystem denial, writable temporary directory, no apk/bash."
+    },
+    {
+      "label": "Exact-image security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-ash/actions/runs/52935412453",
+      "status": "hold",
+      "scope": "Exact recipe da7a76462a2f7d0e2417d03036e634905f089e6d, 31 December 2026; Both exact-image scans failed 4 High/1 Medium each: CVE-2026-157324, -38753, -38754, -38755. Scratch SBOM identified one BusyBox binary 1.38.0 with no package revision/musl; official Alpine fixes for three require exact evidence, but -157324 unresolved. No suppression."
+    },
+    {
+      "label": "Source and release gate",
+      "url": null,
+      "status": "hold",
+      "scope": "No source archive checksum or independent source build is asserted; base OCI digest and exact source revision are provenance references. Corresponding source, recipe licensing, notices and all publication gates remain unverified."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /work",
+        "required": false
+      }
+    ],
+    "notes": [
+      "Entrypoint /bin/ash, default -l, UID:GID 1000:1000, WORKDIR and HOME /work.",
+      "Contains BusyBox multicall binary and musl loader; it is not a separately compiled ash-only binary.",
+      "No package manager or service; use explicit temporary storage where needed.",
+      "Official package OCI index sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e, packaging source https://github.com/alpinelinux/docker-alpine revision 147b9428e1d7883705f06daa898840309583b54e. Native manifests and source obligations are tracked in recipe.json. Not a source rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Interactive or one-shot shell utility, not a persistent service.",
+  "dockerignore_extra": []
+}

@@ -113,22 +113,26 @@
     },
     {
       "slug": "ash",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and full upstream source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-ash",
-          "version": "1.38.0-r9"
+          "version": "1.38.0-r9",
+          "recipe_commit": "da7a76462a2f7d0e2417d03036e634905f089e6d",
+          "source_commit": "147b9428e1d7883705f06daa898840309583b54e"
         }
-      ]
+      ],
+      "source": "https://github.com/alpinelinux/docker-alpine",
+      "reason": "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required."
     },
     {
       "slug": "beszel",
@@ -205,22 +209,26 @@
     },
     {
       "slug": "chown",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and full upstream source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-chown",
-          "version": "1.38.0-r9"
+          "version": "1.38.0-r9",
+          "recipe_commit": "96a8029436f73915098b093bcfba03a41133cbad",
+          "source_commit": "147b9428e1d7883705f06daa898840309583b54e"
         }
-      ]
+      ],
+      "source": "https://github.com/alpinelinux/docker-alpine",
+      "reason": "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required."
     },
     {
       "slug": "chrony",
@@ -737,41 +745,49 @@
     },
     {
       "slug": "php",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and full upstream source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-php",
-          "version": "8.6.1"
+          "version": "8.6.1",
+          "recipe_commit": "fc51161cd9377b643de4078e9779ca90e29a5154",
+          "source_commit": "0d720c4cbf659b2b50c996c7d0557752ff376815"
         }
-      ]
+      ],
+      "source": "https://github.com/php/php-src",
+      "reason": "Native AMD64 and ARM64 smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required."
     },
     {
       "slug": "php-fpm",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and full upstream source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 real FastCGI+shutdown smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-php-fpm",
-          "version": "8.6.1"
+          "version": "8.6.1",
+          "recipe_commit": "ecdc16fd5904d26fca2ebb8ef83af3c8d67c0bcb",
+          "source_commit": "0d720c4cbf659b2b50c996c7d0557752ff376815"
         }
-      ]
+      ],
+      "source": "https://github.com/php/php-src",
+      "reason": "Native AMD64 and ARM64 real FastCGI+shutdown smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required."
     },
     {
       "slug": "plex",
@@ -955,22 +971,26 @@
     },
     {
       "slug": "rust",
-      "license_signal": "Official-base-derived local candidate; package-specific redistribution/license review pending.",
-      "state": "pending",
+      "license_signal": "Independent HHF source recipe; owner-selected recipe publication license and full upstream source/notices remain held.",
+      "state": "blocked",
       "targets": [
         {
           "variant": "default",
-          "state": "pending",
-          "reason": "Official-base-derived local AMD64 smoke passed; full corresponding source/license/trademark, ARM64, exact SBOM/scan/signing, repository and registry release approval remain unverified.",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 smoke passed. Rust strict evidence gate refused 1,034 ignored matches per arch; raw reports show 101/99 High and 2 Critical each. No Trixie fix for critical Perl CVEs; exact remediation, source/notice review, fresh signed candidate and release gates remain required.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
           ],
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-rust",
-          "version": "1.101.0"
+          "version": "1.101.0",
+          "recipe_commit": "01ecb917e4056606cb456ab92b0a1b6c6ef0f6a1",
+          "source_commit": "4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25"
         }
-      ]
+      ],
+      "source": "https://github.com/rust-lang/rust",
+      "reason": "Native AMD64 and ARM64 smoke passed. Rust strict evidence gate refused 1,034 ignored matches per arch; raw reports show 101/99 High and 2 Critical each. No Trixie fix for critical Perl CVEs; exact remediation, source/notice review, fresh signed candidate and release gates remain required."
     },
     {
       "slug": "sabnzbd",

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "slug": "php-fpm",
+  "title": "PHP FPM",
+  "description": "Rootless PHP FastCGI process derived from the official Alpine-based OCI artifact, serving a Unix socket only by default.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/php/php-src",
+    "revision": "0d720c4cbf659b2b50c996c7d0557752ff376815",
+    "artifact": "official-base-derived",
+    "digest": "sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "8.6.1",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "ecdc16fd5904d26fca2ebb8ef83af3c8d67c0bcb",
+  "license": "HHF independently authored recipe; publication license selection pending. Official packaging MIT; php-src 8.6.1 root BSD-3-Clause at 0d720c4cbf659b2b50c996c7d0557752ff376815. PHP bundled extension and exact Alpine package source/notices pending. Known Alpine vulnerability findings are separate release holds until exact image scan and remediation prove clearance.",
+  "evidence": [
+    {
+      "label": "Hosted exact native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-php-fpm/actions/runs/52935395488",
+      "status": "pass",
+      "scope": "Exact recipe ecdc16fd5904d26fca2ebb8ef83af3c8d67c0bcb, 31 December 2026; Both native runs verified actual FastCGI Unix-socket request/response, rootless identity, no TCP 9000 listener, configuration and clean graceful shutdown."
+    },
+    {
+      "label": "Exact-image security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-php-fpm/actions/runs/52935395488",
+      "status": "hold",
+      "scope": "Exact recipe ecdc16fd5904d26fca2ebb8ef83af3c8d67c0bcb, 31 December 2026; Both exact-image scans failed high gate: AMD64 17 High/21 Medium; ARM64 18 High/21 Medium. Eight unique High CVEs; Alpine secdb corroborates SQLite and BusyBox fixes for six, while CVE-2026-157324 and CVE-2026-120664 have no listed v3.25 stable fix."
+    },
+    {
+      "label": "Source and release gate",
+      "url": null,
+      "status": "hold",
+      "scope": "No source archive checksum or independent source build is asserted; base OCI digest and exact source revision are provenance references. Corresponding source, recipe licensing, notices and all publication gates remain unverified."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; WORKDIR /work. FPM uses /usr/local/etc/hhf-fpm.conf and listens only on /tmp/php-fpm.sock mode 0660; PID at /tmp/php-fpm.pid.",
+      "No HTTP server, TCP listener or built-in healthcheck. The smoke test verifies the Unix socket using a real PHP FastCGI request.",
+      "An application needs a reviewed web gateway, a deliberately shared Unix socket path with matching permissions, and PHP scripts; no such multi-service deployment is claimed.",
+      "Official package OCI index sha256:c4b07d9447585a52c9a8436ef86b416be68c9ba69cc6cfc174ad5a274be76499, packaging source https://github.com/docker-library/php revision 2e2631b4be576f69de4b390f3d168a06580231cc. Native manifests and source obligations are tracked in recipe.json. Not a source rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "No standalone HTTP service; a shared socket and app-specific web server configuration require a tested multi-service fixture. Omitted until reviewed.",
+  "dockerignore_extra": []
+}
