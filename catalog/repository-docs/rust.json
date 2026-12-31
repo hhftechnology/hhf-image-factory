@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "slug": "rust",
+  "title": "Rust",
+  "description": "Rootless Rust toolchain derived from the official slim Debian-based OCI artifact, configured for offline Cargo builds.",
+  "kind": "base",
+  "source": {
+    "url": "https://github.com/rust-lang/rust",
+    "revision": "4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25",
+    "artifact": "official-base-derived",
+    "digest": "sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.101.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "01ecb917e4056606cb456ab92b0a1b6c6ef0f6a1",
+  "license": "HHF independently authored recipe; publication license selection pending. Official package recipe Apache/MIT; compiler dual MIT/Apache with third-party notices. Complete compiler/stdlib and Debian package/corresponding-source notices and naming review; Debian-derived runtime CVEs must be independently checked.",
+  "evidence": [
+    {
+      "label": "Hosted exact native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-rust/actions/runs/52935357599",
+      "status": "pass",
+      "scope": "Exact recipe 01ecb917e4056606cb456ab92b0a1b6c6ef0f6a1, 31 December 2026; Both native compile and execute an offline Cargo fixture using exact Rust 1.101.0/compiler source revision; rootless identity, read-only root, writable temporary directory."
+    },
+    {
+      "label": "Exact-image security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-rust/actions/runs/52935357599",
+      "status": "hold",
+      "scope": "Exact recipe 01ecb917e4056606cb456ab92b0a1b6c6ef0f6a1, 31 December 2026; Both runtime passes; scanner evidence refused nonempty ignoredMatches (1,034 each). Independent raw exact artifacts show 101 High/2 Critical AMD64 and 99 High/2 Critical ARM64, 25 unique High/Critical CVEs, no reported Debian Trixie fixed versions. Critical Perl CVE-2026-151128/-151129 confirmed by Debian tracker. No ignore waiver."
+    },
+    {
+      "label": "Source and release gate",
+      "url": null,
+      "status": "hold",
+      "scope": "No source archive checksum or independent source build is asserted; base OCI digest and exact source revision are provenance references. Corresponding source, recipe licensing, notices and all publication gates remain unverified."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "CARGO_HOME",
+        "description": "Defaults to /home/hhf/.cargo",
+        "required": false
+      },
+      {
+        "name": "CARGO_NET_OFFLINE",
+        "description": "Defaults to true",
+        "required": false
+      },
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; WORKDIR /work; default rustc --version command.",
+      "CARGO_NET_OFFLINE=true by default. The tested build redirects CARGO_HOME into writable /tmp and uses an executable temporary filesystem.",
+      "A dependency-bearing Cargo build needs explicitly provided dependencies/cache; offline smoke builds a dependency-free application.",
+      "Official package OCI index sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97, packaging source https://github.com/rust-lang/docker-rust revision 79d8ef656bee86cedacc426b8095dfe05b0e3696. Native manifests and source obligations are tracked in recipe.json. Not a source rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Build toolchain requires a project rather than a persistent service; no standalone Compose deployment.",
+  "dockerignore_extra": []
+}

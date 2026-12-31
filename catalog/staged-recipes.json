@@ -204,7 +204,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "1.101.0",
       "packaging_source": "https://github.com/rust-lang/docker-rust",
       "packaging_revision": "79d8ef656bee86cedacc426b8095dfe05b0e3696",
@@ -234,11 +234,12 @@
       "recipe_repository": "hhftechnology/hhf-image-rust",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
+        "Local staged receipt tested AMD64 only; exact hosted native AMD64/ARM64 smoke both passed separately (see docs/BATCH2-ACCEPTANCE.md).",
+        "Hosted exact-image SBOM/scan evidence refused the security gate; new strict release scans and attestation remain required (see docs/BATCH2-ACCEPTANCE.md).",
         "Complete source redistribution obligations and required notices/copyright unverified",
         "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Owner publication approval absent",
+        "Native AMD64 and ARM64 smoke passed. Rust strict evidence gate refused 1,034 ignored matches per arch; raw reports show 101/99 High and 2 Critical each. No Trixie fix for critical Perl CVEs; exact remediation, source/notice review, fresh signed candidate and release gates remain required."
       ]
     },
     {
@@ -246,7 +247,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "8.6.1",
       "packaging_source": "https://github.com/docker-library/php",
       "packaging_revision": "2e2631b4be576f69de4b390f3d168a06580231cc",
@@ -275,11 +276,12 @@
       "recipe_repository": "hhftechnology/hhf-image-php",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
+        "Local staged receipt tested AMD64 only; exact hosted native AMD64/ARM64 smoke both passed separately (see docs/BATCH2-ACCEPTANCE.md).",
+        "Hosted exact-image SBOM/scan evidence refused the security gate; new strict release scans and attestation remain required (see docs/BATCH2-ACCEPTANCE.md).",
         "Complete source redistribution obligations and required notices/copyright unverified",
         "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Owner publication approval absent",
+        "Native AMD64 and ARM64 smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required."
       ]
     },
     {
@@ -287,7 +289,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "8.6.1",
       "packaging_source": "https://github.com/docker-library/php",
       "packaging_revision": "2e2631b4be576f69de4b390f3d168a06580231cc",
@@ -317,11 +319,12 @@
       "recipe_repository": "hhftechnology/hhf-image-php-fpm",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
+        "Local staged receipt tested AMD64 only; exact hosted native AMD64/ARM64 smoke both passed separately (see docs/BATCH2-ACCEPTANCE.md).",
+        "Hosted exact-image SBOM/scan evidence refused the security gate; new strict release scans and attestation remain required (see docs/BATCH2-ACCEPTANCE.md).",
         "Complete source redistribution obligations and required notices/copyright unverified",
         "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Owner publication approval absent",
+        "Native AMD64 and ARM64 real FastCGI+shutdown smoke passed; 17/18 High per arch (8 unique), strict scan refused. Known Alpine fixes need reviewed signed package refresh; two unresolved CVEs remain. License/source and all promotion gates remain required."
       ]
     },
     {
@@ -329,7 +332,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "1.38.0-r9",
       "packaging_source": "https://github.com/alpinelinux/docker-alpine",
       "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
@@ -355,11 +358,12 @@
       "recipe_repository": "hhftechnology/hhf-image-ash",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
+        "Local staged receipt tested AMD64 only; exact hosted native AMD64/ARM64 smoke both passed separately (see docs/BATCH2-ACCEPTANCE.md).",
+        "Hosted exact-image SBOM/scan evidence refused the security gate; new strict release scans and attestation remain required (see docs/BATCH2-ACCEPTANCE.md).",
         "Complete source redistribution obligations and required notices/copyright unverified",
         "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Owner publication approval absent",
+        "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required."
       ]
     },
     {
@@ -367,7 +371,7 @@
       "variant": "default",
       "kind": "official-base-derived",
       "status": "local-amd64-smoke-pass",
-      "release_state": "pending",
+      "release_state": "blocked",
       "upstream_version": "1.38.0-r9",
       "packaging_source": "https://github.com/alpinelinux/docker-alpine",
       "packaging_revision": "147b9428e1d7883705f06daa898840309583b54e",
@@ -393,11 +397,12 @@
       "recipe_repository": "hhftechnology/hhf-image-chown",
       "publication_approved": false,
       "release_gates": [
-        "Native ARM64 absent",
-        "Exact digest security scan+SBOM+attestation absent",
+        "Local staged receipt tested AMD64 only; exact hosted native AMD64/ARM64 smoke both passed separately (see docs/BATCH2-ACCEPTANCE.md).",
+        "Hosted exact-image SBOM/scan evidence refused the security gate; new strict release scans and attestation remain required (see docs/BATCH2-ACCEPTANCE.md).",
         "Complete source redistribution obligations and required notices/copyright unverified",
         "Public and private registry collision/permissions final check absent",
-        "Owner publication approval absent"
+        "Owner publication approval absent",
+        "Native AMD64 and ARM64 smoke passed; each scan refused 4 High (4 unique). BusyBox binary-only SBOM omits package revision and musl; corresponding source/notice, signed patched evidence, no suppression and release gates required."
       ]
     },
     {

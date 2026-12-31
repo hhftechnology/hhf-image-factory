@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "slug": "chown",
+  "title": "Chown",
+  "description": "Scratch-based one-shot ownership utility derived from an exact official Alpine BusyBox OCI artifact; rootless by default.",
+  "kind": "tool",
+  "source": {
+    "url": "https://github.com/alpinelinux/docker-alpine",
+    "revision": "147b9428e1d7883705f06daa898840309583b54e",
+    "artifact": "official-base-derived",
+    "digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.38.0-r9",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "96a8029436f73915098b093bcfba03a41133cbad",
+  "license": "HHF independently authored recipe; publication license selection pending. BusyBox 1.38.0-r9 GPL-2.0-only, musl 1.2.6-r7 MIT; exact installed versions verified from official OCI image. BusyBox exact GPLv2 Alpine corresponding source, patches, build scripts/config and musl MIT notices required. Known BusyBox vulnerability remains independent hold; scratch image package metadata may be incomplete, so absence of scanner findings never clears this requirement.",
+  "evidence": [
+    {
+      "label": "Hosted exact native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-chown/actions/runs/52935429537",
+      "status": "pass",
+      "scope": "Exact recipe 96a8029436f73915098b093bcfba03a41133cbad, 31 December 2026; Both native runs verified unprivileged ownership change refused; explicit root with only CHOWN capability changed one disposable named-volume file and verified final ownership."
+    },
+    {
+      "label": "Exact-image security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-chown/actions/runs/52935429537",
+      "status": "hold",
+      "scope": "Exact recipe 96a8029436f73915098b093bcfba03a41133cbad, 31 December 2026; Both exact-image scans failed 4 High/1 Medium each: CVE-2026-157324, -38753, -38754, -38755. Scratch SBOM identified one BusyBox binary 1.38.0 with no package revision/musl; official Alpine fixes for three require exact evidence, but -157324 unresolved. No suppression."
+    },
+    {
+      "label": "Source and release gate",
+      "url": null,
+      "status": "hold",
+      "scope": "No source archive checksum or independent source build is asserted; base OCI digest and exact source revision are provenance references. Corresponding source, recipe licensing, notices and all publication gates remain unverified."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "HOME",
+        "description": "Defaults to /work",
+        "required": false
+      }
+    ],
+    "notes": [
+      "Entrypoint /bin/chown, default --help, UID:GID 1000:1000, WORKDIR and HOME /work.",
+      "Default unprivileged user cannot change existing root-owned files. The smoke test separately opts into root and CHOWN capability only, within a disposable named volume.",
+      "Use explicit constrained named volume and target path; never broad host mounts or default privileged containers.",
+      "Official package OCI index sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e, packaging source https://github.com/alpinelinux/docker-alpine revision 147b9428e1d7883705f06daa898840309583b54e. Native manifests and source obligations are tracked in recipe.json. Not a source rebuild."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "One-shot utility with intentional operator-controlled ownership operation; not a persistent service.",
+  "dockerignore_extra": []
+}
