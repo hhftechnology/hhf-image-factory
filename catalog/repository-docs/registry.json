@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "slug": "registry",
+  "title": "Private Distribution registry",
+  "description": "Rootless private authenticated Distribution registry packaging based on the exact official 3.1.5 OCI artifact; no image publication clearance.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/distribution/distribution-library-image",
+    "revision": "c0ccb75159d091ed3ed9f014c9f4ea764321efd6",
+    "artifact": "official-base-derived",
+    "digest": "sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "3.1.5",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "db2dc5f9e9396e72c246ebfe7554b8ae06adf081",
+  "license": "Official Apache-2.0 upstream and Docker packaging license bytes retained. Independent HHF packaging is not an official Docker/CNCF product. Owner-selected recipe license and exact Go/base package source and notice closure remain held.",
+  "evidence": [
+    {
+      "label": "Local native AMD64 runtime scope",
+      "url": null,
+      "status": "pass",
+      "scope": "Exact local AMD64 image config sha256:43b9bd8917972dad93a760e0726cd7dc8910bf6fedcc58becd8bfe69c010c621. four invalid configuration cases refused (missing auth, malformed bcrypt, absent HTTP secret, auth override); anonymous and wrong password HTTP401, valid synthetic auth 200; read-only root write rejected; private network-none synthetic blob upload201, hash-exact readback and persistence across restart; DELETE405 default disabled, explicit test-only enabled DELETE202 and GET404 after restart; no manifest/tag/real image push or external registry."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-registry/actions/runs/52953290160",
+      "status": "pass",
+      "scope": "Exact source recipe db2dc5f9e9396e72c246ebfe7554b8ae06adf081: Rootless isolated network-none auth with four invalid configurations, anonymous/wrong password refusal, valid synthetic auth, read-only root, synthetic blob upload/hash readback/restart, deletion default denied and opt-in disposable delete persists. No manifest/tag/actual image push, TLS not tested."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-registry/actions/runs/52953290160",
+      "status": "hold",
+      "scope": "Both scanner exits 2: 14 High, 25 Medium, 120 SBOM packages each; five distinct High CVEs, no Critical or ignored. Alpine BusyBox 1.38.0-r9 stable fixes identified at r10,r12,r13; CVE-2026-157324 and CVE-2026-120664 no fixed version in scanner. No waiver."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 private rootless synthetic auth/blob persistence/deletion smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source closure, production TLS and release gates held. No manifest/image push."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 5000,
+        "protocol": "tcp",
+        "purpose": "Authenticated private registry HTTP preview; production TLS required"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/var/lib/registry",
+        "purpose": "Persistent registry storage"
+      }
+    ],
+    "environment": [
+      {
+        "name": "REGISTRY_HTPASSWD",
+        "description": "One bcrypt user row; explicit operator value, cost 10-15; no default.",
+        "required": true
+      },
+      {
+        "name": "REGISTRY_HTTP_SECRET",
+        "description": "Explicit stable 32-128 base64 or hex upload-state secret; no default.",
+        "required": true
+      },
+      {
+        "name": "REGISTRY_HTPASSWD_FILE",
+        "description": "Alternative local readable single bcrypt-row file; do not supply both; Compose does not mount a file.",
+        "required": false
+      },
+      {
+        "name": "REGISTRY_STORAGE_DELETE_ENABLED",
+        "description": "Default false; only an explicit operator opt-in permits deletion.",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. Default HTTP basic-auth preview on port 5000. Private loopback only; production TLS and externally accessible registry are not supported by this test fixture.",
+      "Explicit one bcrypt user entry (cost 10-15) and 32-128 base64/hex upload-state secret required; no fallback credentials. Generate an operator bcrypt row with htpasswd -nB -C 10 username and keep outside tracked files. Never print or commit secrets.",
+      "Authentication configuration override refused. Auth entry can alternatively be supplied via a readable local file; separate file mode is not covered by generated Compose or local smoke. Only synthetic blob data used, no full image manifest/tag upload.",
+      "Persistent /var/lib/registry data and writable UID1000 /run/registry tmpfs for auth. Deletion disabled by default; explicit test-only enabled deletion validated on isolated disposable data. Physical garbage collection and production TLS not tested.",
+      "Exact official Distribution 3.1.5 upstream revision f38ddef084a9ce6fe1060d51cd45ad3d3cbceb61; base-derived binary, not source rebuilt."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 5000,
+        "container": 5000,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "data",
+        "path": "/var/lib/registry"
+      }
+    ],
+    "command": [],
+    "environment": [
+      "REGISTRY_HTPASSWD",
+      "REGISTRY_HTTP_SECRET"
+    ],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/run/registry:uid=1000,gid=1000,mode=0700"
+    ],
+    "tested_evidence": "Local AMD64 network-none auth, synthetic blob upload/readback/restart and default/explicit disposable delete passed. Actual generated Compose created a stopped container with exact synthetic bcrypt dollar signs and upload-state secret bytes preserved, read-only root and no listener; project cleaned. Standalone Compose runtime and production TLS remain unverified. Exact hosted dual-native isolated application smoke also passed; strict scanner refused."
+  },
+  "compose_reason": "Loopback-only private development preview with explicitly supplied bcrypt row and stable upload-state secret. Do not expose basic auth over public HTTP. No actual image/tag or external registry publishing.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/distribution-packaging-LICENSE.txt",
+      "sha256": "sha256:cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
+    },
+    {
+      "path": "LICENSES/distribution-upstream-LICENSE.txt",
+      "sha256": "sha256:cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14"
+    }
+  ]
+}

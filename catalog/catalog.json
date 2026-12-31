@@ -350,12 +350,12 @@
       "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
       "source": "https://github.com/fosrl/gerbil",
       "state": "blocked",
-      "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "reason": "Exact authenticated owner namespace collision: existing public fork hhftechnology/gerbil. No new repo, adoption, deletion, rename or hosted dispatch; historical local evidence and source pin unchanged. Native ARM64, full group/AGPL source and release gates held.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "reason": "Exact authenticated owner namespace collision: existing public fork hhftechnology/gerbil. No new repo, adoption, deletion, rename or hosted dispatch; historical local evidence and source pin unchanged. Native ARM64, full group/AGPL source and release gates held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -602,12 +602,12 @@
       "license_signal": "AGPL-3.0, dual license; use AGPL alternative",
       "source": "https://github.com/fosrl/newt",
       "state": "blocked",
-      "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+      "reason": "Native AMD64 and ARM64 restricted version/license/module artifact smoke and Go builds/tests passed; strict scan refused 1 Critical and 55 High each, 28 distinct CVEs. zlib CVE-2026-4738, Go stdlib, x/net, BusyBox and OpenSSL require reviewed patched pins and exact scan; operational capabilities, complete Pangolin group/CLI, AGPL source and release gates held.",
       "targets": [
         {
           "variant": "default",
           "state": "blocked",
-          "reason": "local-amd64-source-build-and-partial-group-pass: Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.; Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified; Full license/SBOM/CVE and source-offer closure; no publication approval",
+          "reason": "Native AMD64 and ARM64 restricted version/license/module artifact smoke and Go builds/tests passed; strict scan refused 1 Critical and 55 High each, 28 distinct CVEs. zlib CVE-2026-4738, Go stdlib, x/net, BusyBox and OpenSSL require reviewed patched pins and exact scan; operational capabilities, complete Pangolin group/CLI, AGPL source and release gates held.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -615,8 +615,9 @@
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-newt",
           "version": "1.23.0",
-          "source_sha256": "sha256:757a57d93ecd677fb00bece06185f1560a7cd854730cb7af8fc139dc8e1a9b9c",
-          "source_commit": "ae14b88b87b9be0dcde5520f8a68bf3caaf009fa"
+          "source_sha256": "sha256:1b613ff98b7f396a14a08d30ca27bc798a4ad23f4038ecffea16ae68d0083e55",
+          "source_commit": "ae14b88b87b9be0dcde5520f8a68bf3caaf009fa",
+          "recipe_commit": "895d75869791e2f6b34f9ca91d09034d88a0913d"
         }
       ]
     },
@@ -751,8 +752,27 @@
     },
     {
       "slug": "pgbouncer",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "PgBouncer and bundled libusual ISC; downstream component/source closure pending",
+      "state": "blocked",
+      "source": "https://github.com/pgbouncer/pgbouncer",
+      "reason": "Native AMD64 and ARM64 real isolated PostgreSQL SCRAM auth, pool/queue, rollback and restart smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source, TLS and release gates held.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 real isolated PostgreSQL SCRAM auth, pool/queue, rollback and restart smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source, TLS and release gates held.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-pgbouncer",
+          "version": "1.26.2",
+          "source_sha256": "sha256:bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7",
+          "source_commit": "b346c7d623d50fd0e681ef4b9fded0da249a2d78",
+          "recipe_commit": "5e559fefd1cd655ba244f2309113eaf4eda3d9b8"
+        }
+      ]
     },
     {
       "slug": "pgcluster",
@@ -974,8 +994,26 @@
     },
     {
       "slug": "registry",
-      "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "license_signal": "Apache-2.0 upstream and packaging; complete component source/notice closure held.",
+      "state": "blocked",
+      "source": "https://github.com/distribution/distribution-library-image",
+      "reason": "Native AMD64 and ARM64 private rootless synthetic auth/blob persistence/deletion smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source closure, production TLS and release gates held. No manifest/image push.",
+      "targets": [
+        {
+          "variant": "default",
+          "state": "blocked",
+          "reason": "Native AMD64 and ARM64 private rootless synthetic auth/blob persistence/deletion smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source closure, production TLS and release gates held. No manifest/image push.",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ],
+          "dependencies": [],
+          "recipe_repository": "hhftechnology/hhf-image-registry",
+          "version": "3.1.5",
+          "source_commit": "c0ccb75159d091ed3ed9f014c9f4ea764321efd6",
+          "recipe_commit": "db2dc5f9e9396e72c246ebfe7554b8ae06adf081"
+        }
+      ]
     },
     {
       "slug": "registry-proxy",

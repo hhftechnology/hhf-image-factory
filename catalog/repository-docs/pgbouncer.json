@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "slug": "pgbouncer",
+  "title": "PgBouncer",
+  "description": "Nonroot PgBouncer 1.26.2 connection pooler built from the checksum-pinned official source release using signed, version-pinned Alpine packages.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/pgbouncer/pgbouncer",
+    "revision": "b346c7d623d50fd0e681ef4b9fded0da249a2d78",
+    "artifact": "source-built",
+    "digest": "sha256:bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "1.26.2",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "5e559fefd1cd655ba244f2309113eaf4eda3d9b8",
+  "license": "PgBouncer and libusual ISC exact copyright bytes retained. Original HHF recipe license selection remains with the maintainer. PostgreSQL, uthash, Alpine packages and bundled component/source notice closure, including applicable source-provision obligations, remain held. No binary release or trademark authorization.",
+  "evidence": [
+    {
+      "label": "Verified official source identity",
+      "url": "https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_2",
+      "status": "pass",
+      "scope": "Official website archive SHA256 matches GitHub release asset digest; all 440 common tagged files match after CRLF normalization, five generated files. Unsigned tag and commit, nonimmutable release; exact pin is not a signed provenance claim."
+    },
+    {
+      "label": "Local native AMD64 real PostgreSQL integration",
+      "url": null,
+      "status": "pass",
+      "scope": "Source compile from exact pinned archive; PostgreSQL 18.7-alpine synthetic SCRAM login, wrong password/unknown user refusal, least privilege, backend reuse/queued concurrency, transaction rollback, data persistence after pool and database restart, UID1000, read-only root and no published host ports."
+    },
+    {
+      "label": "Hosted native AMD64 and ARM64 runtime acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-pgbouncer/actions/runs/52953299497",
+      "status": "pass",
+      "scope": "Exact source recipe 5e559fefd1cd655ba244f2309113eaf4eda3d9b8: Actual native isolated PostgreSQL 18.7 integration: SCRAM authenticated SQL, wrong password/unknown role/role escalation refusal, pooled backend reuse and queued concurrent client, transaction rollback and persistence through pool/database restart, UID1000 readonly root with no published ports."
+    },
+    {
+      "label": "Hosted exact-image SBOM and strict vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-pgbouncer/actions/runs/52953299497",
+      "status": "hold",
+      "scope": "Both scanner exits 2: 14 High, 6 Medium, 19 SBOM packages each; five distinct High CVEs, no Critical or ignored. Alpine BusyBox 1.38.0-r9 stable fixes identified at r10,r12,r13; CVE-2026-157324 and CVE-2026-120664 no fixed version in scanner. No waiver."
+    },
+    {
+      "label": "Release approval and redistribution",
+      "url": null,
+      "status": "hold",
+      "scope": "Native AMD64 and ARM64 real isolated PostgreSQL SCRAM auth, pool/queue, rollback and restart smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source, TLS and release gates held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 6432,
+        "protocol": "tcp",
+        "purpose": "Private PostgreSQL connection pool endpoint; no direct public bind"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/etc/pgbouncer",
+        "purpose": "Operator-owned read-only pgbouncer.ini and restricted SCRAM auth_file"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "UID:GID 1000:1000; no default config or credential, missing config fails closed. Default argument /etc/pgbouncer/pgbouncer.ini.",
+      "Mount a read-only operator config directory accessible to UID 1000, auth_file mode 0600, and private network to database. Use SCRAM and non-superuser application role. Mount /run/pgbouncer tmpfs UID1000 mode 0700 for UNIX socket and pid as needed.",
+      "No public port. Configure and validate client/server TLS for production, which remains outside this local test. PgBouncer stores no application data; state persists in external PostgreSQL."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "A standalone Compose would misrepresent the required external PostgreSQL service and operator-provided SCRAM config/secrets. Use the isolated integration script with its self-contained synthetic DB and no published ports. A real deployment requires your own reviewed read-only configuration/secret binds, private network and TLS policy.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/libusual-COPYRIGHT",
+      "sha256": "sha256:91010d130bca1407a86147d11bf7be5c302ac24e048d5622ec9d2bfc75197d77"
+    },
+    {
+      "path": "LICENSES/pgbouncer-COPYRIGHT",
+      "sha256": "sha256:af68760b7e2115d97b35680d5f84c0096857d581e8c19c5f7642cfe98eda9f4c"
+    }
+  ]
+}

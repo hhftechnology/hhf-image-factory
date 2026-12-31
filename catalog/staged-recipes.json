@@ -988,7 +988,8 @@
       "release_gates": [
         "Full transitive license/SBOM/CVE policy, native ARM and actual WireGuard cap/peer/group compatibility unverified.",
         "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
-        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+        "Full license/SBOM/CVE and source-offer closure; no publication approval",
+        "Exact authenticated owner namespace collision: existing public fork hhftechnology/gerbil. No new repo, adoption, deletion, rename or hosted dispatch; historical local evidence and source pin unchanged. Native ARM64, full group/AGPL source and release gates held."
       ],
       "official_reference_index": "sha256:03f61662b13d711e2c5f54238deaafe898a718d72dcec38cf0041ad4b932d9d2",
       "compiled_binary_sha256": "3c1e9913d8a004c37792e04f7186da4fdc58ceb463f806974fc2aa9fd43d4810",
@@ -1027,7 +1028,11 @@
       "release_gates": [
         "Full transitive licenses/SBOM, severe CVE scan, native ARM, rootless and actual group compatibility unverified.",
         "Native ARM64 and complete integrated private HTTP/TCP and CLI lifecycle acceptance not verified",
-        "Full license/SBOM/CVE and source-offer closure; no publication approval"
+        "Full license/SBOM/CVE and source-offer closure; no publication approval",
+        "Hosted exact dual-native runtime smoke passed; strict high/critical scan refused both architectures without waiver (docs/BATCH4-ACCEPTANCE.md).",
+        "Complete corresponding source and component/notice/license review, immutable signed artifact, independent rescan, registry collision and owner approval still required.",
+        "Native AMD64 and ARM64 restricted version/license/module artifact smoke and Go builds/tests passed; strict scan refused 1 Critical and 55 High each, 28 distinct CVEs. zlib CVE-2026-4738, Go stdlib, x/net, BusyBox and OpenSSL require reviewed patched pins and exact scan; operational capabilities, complete Pangolin group/CLI, AGPL source and release gates held.",
+        "Historical staged Git archive hash retained; hosted recipe downloads separate official Codeload archive 1b613ff98b7f396a14a08d30ca27bc798a4ad23f4038ecffea16ae68d0083e55. 221 files verified same exact commit, CRLF normalization only. No historical evidence rewritten."
       ],
       "official_reference_index": "sha256:15e689ad40b9cfea2794430303805b6019ffe946e8be836945b5adb5082dbc56",
       "compiled_binary_sha256": "5ee77928d1e263ca3e64312384b124a636974fb1e5020cbfc11fa425a8248280",
@@ -1094,6 +1099,92 @@
         "Full license/SBOM/CVE and source-offer closure; no publication approval"
       ],
       "official_reference_index": "sha256:8da0af310c59cae3d0d21fc2727e62c431ec30b75a0ae1ef68e7576fe587c562"
+    },
+    {
+      "slug": "registry",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "3.1.5",
+      "tested_image_config": "sha256:43b9bd8917972dad93a760e0726cd7dc8910bf6fedcc58becd8bfe69c010c621",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "Apache-2.0 upstream and packaging; complete component source/notice closure held.",
+      "file_sha256": {
+        ".dockerignore": "3efef9ebbbff2a07a1e247ab38eb10a5a70216deacebd933a79961aa1485e76f",
+        ".github/workflows/native-acceptance.yml": "84e0dec5301d889cdad569e61a2954adfbe8413916cf829042cf25305fdc9d54",
+        "Dockerfile": "005b9e01f5f2267ff1cb4a13d3f2f87a789bacddb545d7cb47d7efccd43058bd",
+        "LICENSES/distribution-packaging-LICENSE.txt": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+        "LICENSES/distribution-upstream-LICENSE.txt": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+        "PROVENANCE.md": "1a1e55d76c632fe47a155bdbceb6a36d0369243676ed2f73b0112fefd66854bc",
+        "docs/package-inventory-amd64.txt": "ae115f329912e73178cf7f8600b80bef5320ac3d314c3d0d6681a55b7193164d",
+        "docs/package-provenance.json": "2dd103cb396e673e8da22ab75ece1b11796732838b70ea03b54546ae75063e99",
+        "entrypoint-hhf.sh": "918782fd12483bb4081b067c3c5f175305016a142970e568c39a6b403a596b2c",
+        "registry.yml": "b0c98c133de90d53a24b4d33c33ca44e1c49a7d819d92e9f3a040c0f4b81fcb2",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/registry_smoke.py": "76ae94d20fba98e2c9521b25d055608d62bb1e66447e0ee5298f822959c1f847",
+        "tests/smoke.sh": "7167068d7f615ec05a173bcd5fa53a0c36ff3b72ba8ba193a22aabf5bd7b1b21",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-registry",
+      "publication_approved": false,
+      "release_gates": [
+        "Hosted exact dual-native runtime smoke passed; strict high/critical scan refused both architectures without waiver (docs/BATCH4-ACCEPTANCE.md).",
+        "Complete corresponding source and component/notice/license review, immutable signed artifact, independent rescan, registry collision and owner approval still required.",
+        "Native AMD64 and ARM64 private rootless synthetic auth/blob persistence/deletion smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source closure, production TLS and release gates held. No manifest/image push."
+      ],
+      "packaging_source": "https://github.com/distribution/distribution-library-image",
+      "packaging_revision": "c0ccb75159d091ed3ed9f014c9f4ea764321efd6",
+      "base_index": "sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586",
+      "base_amd64_manifest": "sha256:95c869e56b878d8b286aaac5ae39772c9ce0bb4fbfff740ab105ed4e3495f78e",
+      "base_arm64_manifest": "sha256:723012193e852ac69b5778b19f1717fc7070ba3d43b2a5073b0fd0e339fe285d",
+      "source_archive_sha256": null
+    },
+    {
+      "slug": "pgbouncer",
+      "variant": "default",
+      "kind": "source-built",
+      "status": "local-amd64-runtime-pass",
+      "release_state": "blocked",
+      "upstream_version": "1.26.2",
+      "tested_image_config": "sha256:9460ef9aa7049d7f612c95f0a599ea32bdb214ca295bf74c157395a3479b3db5",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "PgBouncer and bundled libusual ISC; downstream component/source closure pending",
+      "file_sha256": {
+        ".dockerignore": "3efef9ebbbff2a07a1e247ab38eb10a5a70216deacebd933a79961aa1485e76f",
+        ".gitattributes": "701bb90a1f7d4e2938045807b74e2e12da80526c6cb6271c568bda51d77dd4f2",
+        ".github/workflows/native-acceptance.yml": "16fc12de20b2ad64afa9340971a49806370e26c6ff923d5b98f3c2e56b8ec956",
+        "Dockerfile": "1cb669f8b3877060997e1f958e6654f90119cfd3f8021ad4db6549ab41500720",
+        "LICENSES/libusual-COPYRIGHT": "91010d130bca1407a86147d11bf7be5c302ac24e048d5622ec9d2bfc75197d77",
+        "LICENSES/pgbouncer-COPYRIGHT": "af68760b7e2115d97b35680d5f84c0096857d581e8c19c5f7642cfe98eda9f4c",
+        "NOTICE.md": "acaceb0e3075337a61d476f6e6b216211e23354549f16ab133148f2f59865a0d",
+        "PROVENANCE.md": "707796f3a145d19fb6181b8c17c5d4bf79452e0492d07a66e14ee208852f8587",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/smoke.sh": "be9a3bfa170a2153f62d8ef07a7f7c8d420948ae27833bb0953dc3d93ac5da16",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-pgbouncer",
+      "publication_approved": false,
+      "release_gates": [
+        "Hosted exact dual-native runtime smoke passed; strict high/critical scan refused both architectures without waiver (docs/BATCH4-ACCEPTANCE.md).",
+        "Complete corresponding source and component/notice/license review, immutable signed artifact, independent rescan, registry collision and owner approval still required.",
+        "Native AMD64 and ARM64 real isolated PostgreSQL SCRAM auth, pool/queue, rollback and restart smoke passed; strict scan refused 14 High each (5 CVEs), three BusyBox fixes and two no fixed version. Full dependency/source, TLS and release gates held."
+      ],
+      "official_source": "https://github.com/pgbouncer/pgbouncer",
+      "source_revision": "b346c7d623d50fd0e681ef4b9fded0da249a2d78",
+      "source_archive_sha256": "bc3c7241160cda1648d34a89bea317b2a0be5db0a276b4232b4a880d603956d7"
     }
   ]
 }
