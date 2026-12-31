@@ -750,30 +750,99 @@ class FleetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not restricted"):
             fleet.protected_environment(api)
 
-    def test_merged_central_pr_allows_manifest_assets_not_workflow_logic(self):
-        prefix = "/repos/" + fleet.FACTORY
-        api = API({("GET", prefix + "/commits/" + COMMIT + "/pulls?per_page=100"): [{
-            "merge_commit_sha": COMMIT, "state": "closed", "number": 1}],
-            ("GET", prefix + "/pulls/1"): {"number": 1, "merged": True, "merge_commit_sha": COMMIT,
-            "merged_by": {"login": "hhftechnology"}, "base": {"ref": "main", "repo": {"full_name": fleet.FACTORY}},
-            "head": {"repo": {"full_name": fleet.FACTORY}}, "changed_files": 2},
-            ("GET", prefix + "/pulls/1/files?per_page=100"): [{"filename": "catalog/fleet-rollout.json", "status": "modified"},
-            {"filename": "fleet-assets/change/readme.txt", "status": "added"}]})
-        self.manifest.update({"apply_enabled": True, "auto_on_merge": True})
-        prior = json.dumps(self.manifest).encode()
-        api.routes[("GET", prefix + "/git/commits/" + COMMIT)] = {"sha": COMMIT, "parents": [{"sha": BASE}]}
-        path = prefix + "/contents/catalog/fleet-rollout.json?ref=" + BASE
-        api.routes[("GET", path)] = {"encoding": "base64", "type": "file", "size": len(prior),
-                                   "sha": fleet.blob_sha(prior), "content": fleet.base64.b64encode(prior).decode()}
-        fleet.merged_plan(api, COMMIT, self.manifest)
-        self.manifest["bot_id"] = 43
-        with self.assertRaisesRegex(ValueError, "same merge"):
-            fleet.merged_plan(api, COMMIT, self.manifest)
-        self.manifest["bot_id"] = 42
-        api.routes[("GET", prefix + "/pulls/1/files?per_page=100")][1]["filename"] = ".github/workflows/fleet-rollout.yml"
-        with self.assertRaises(ValueError):
-            fleet.merged_plan(api, COMMIT, self.manifest)
+    def test_universal_validation_unrelated_push_cannot_select_writer(self):
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "change"})
+        changes={"change":{"id":"change","kind":"docs"}}
+        api=object()
+        with patch.object(fleet,"merged_plan",side_effect=ValueError("unrelated push")) as proof:
+            self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
+            proof.assert_called_once_with(api,COMMIT,self.manifest)
+        with patch.object(fleet,"merged_plan") as proof:
+            self.assertEqual(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api),"change")
+            proof.assert_called_once()
+        self.assertIsNone(fleet.select_change(self.manifest,changes,"change","push",COMMIT,api))
+        self.assertEqual(fleet.select_change(self.manifest,changes,"change","workflow_dispatch"),"change")
+        changes["change"]["kind"]="workflow"
+        self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
+        self.manifest["apply_enabled"]=False
+        changes["change"]["kind"]="docs"
+        self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
 
+    def merged_api(self, prior, current, before_assets=None, after_assets=None):
+        prefix="/repos/" + fleet.FACTORY
+        manifest="catalog/fleet-rollout.json"
+        before={manifest:json.dumps(prior,sort_keys=True).encode(),**(before_assets or {})}
+        after={manifest:json.dumps(current,sort_keys=True).encode(),**(after_assets or {})}
+        delta={p for p in before.keys()|after.keys() if before.get(p)!=after.get(p)}
+        files=[{"filename":p,"status":"modified" if p in before and p in after else
+                "added" if p in after else "removed","sha":fleet.blob_sha(after.get(p,b""))} for p in sorted(delta)]
+        routes={("GET",prefix+"/commits/"+COMMIT+"/pulls?per_page=100"):[
+                    {"merge_commit_sha":COMMIT,"state":"closed","number":1}],
+                ("GET",prefix+"/pulls/1"):{"number":1,"merged":True,"merge_commit_sha":COMMIT,
+                    "merged_by":{"login":"hhftechnology"},"base":{"ref":"main","repo":{"full_name":fleet.FACTORY}},
+                    "head":{"repo":{"full_name":fleet.FACTORY}},"changed_files":len(files)},
+                ("GET",prefix+"/pulls/1/files?per_page=100"):files}
+        for ref,tree_id,content in ((BASE,TREE,before),(COMMIT,NEW_TREE,after)):
+            routes[("GET",prefix+"/git/commits/"+ref)]={"sha":ref,"tree":{"sha":tree_id},"parents":[{"sha":BASE}]}
+            entries=[]
+            for p,raw in content.items():
+                blob=fleet.blob_sha(raw)
+                entries.extend(tree(path=p,sha=blob))
+                routes[("GET",prefix+"/git/blobs/"+blob)]={"sha":blob,"encoding":"base64","size":len(raw),
+                    "content":fleet.base64.b64encode(raw).decode()}
+            routes[("GET",prefix+"/git/trees/"+tree_id+"?recursive=1")]={"sha":tree_id,"truncated":False,"tree":entries}
+        return API(routes)
+
+    def test_merged_central_pr_allows_exact_new_or_updated_intent_assets_only(self):
+        self.manifest.update({"apply_enabled":True,"auto_on_merge":True,"active_change":"change"})
+        prior=copy.deepcopy(self.manifest);prior.update({"active_change":None,"changes":[]})
+        path="fleet-assets/change/readme.txt"
+        api=self.merged_api(prior,self.manifest,after_assets={path:NEW_DATA})
+        fleet.merged_plan(api,COMMIT,self.manifest)
+        self.assertEqual(fleet.select_change(self.manifest,{"change":self.change},None,"push",COMMIT,api),"change")
+        # Updated active intent is eligible only with exact changed assets.
+        older=copy.deepcopy(self.manifest)
+        older["changes"][0]["targets"][0]["files"][0]["after"]=fleet.digest(OLD_DATA)
+        fleet.merged_plan(self.merged_api(older,self.manifest,{path:OLD_DATA},{path:NEW_DATA}),COMMIT,self.manifest)
+        for changed in (
+            self.merged_api(prior,self.manifest,after_assets={path:NEW_DATA,".github/workflows/fleet-rollout.yml":b"changed"}),
+            self.merged_api(prior,self.manifest,after_assets={path:NEW_DATA,"fleet-assets/other/readme.txt":b"unrelated"}),
+            self.merged_api(prior,self.manifest,after_assets={path:b"wrong"}),
+            self.merged_api(prior,self.manifest,{path:NEW_DATA},{path:NEW_DATA})):
+            with self.assertRaises(ValueError):
+                fleet.merged_plan(changed,COMMIT,self.manifest)
+        altered=copy.deepcopy(self.manifest);altered["bot_id"]=43
+        with self.assertRaisesRegex(ValueError,"same merge"):
+            fleet.merged_plan(self.merged_api(prior,altered,after_assets={path:NEW_DATA}),COMMIT,altered)
+
+    def test_unchanged_active_replay_and_inactive_append_never_select_automatic(self):
+        self.manifest.update({"apply_enabled":True,"auto_on_merge":True,"active_change":"change"})
+        prior=copy.deepcopy(self.manifest)
+        inactive=copy.deepcopy(self.change);inactive["id"]="other"
+        inactive["targets"][0]["files"][0]["asset"]="other/readme.txt"
+        updated=copy.deepcopy(self.manifest);updated["changes"].append(inactive)
+        path="fleet-assets/change/readme.txt"; other="fleet-assets/other/readme.txt"
+        api=self.merged_api(prior,updated,{path:NEW_DATA},{path:NEW_DATA,other:NEW_DATA})
+        with self.assertRaisesRegex(ValueError,"active intent unchanged"):
+            fleet.merged_plan(api,COMMIT,updated)
+        self.assertIsNone(fleet.select_change(updated,{"change":self.change,"other":inactive},None,"push",COMMIT,api))
+        # Updating active bytes while appending another inactive plan is also a HOLD.
+        older=copy.deepcopy(prior);older["changes"][0]["targets"][0]["files"][0]["after"]=fleet.digest(OLD_DATA)
+        api=self.merged_api(older,updated,{path:OLD_DATA},{path:NEW_DATA,other:NEW_DATA})
+        with self.assertRaisesRegex(ValueError,"unrelated inactive intents"):
+            fleet.merged_plan(api,COMMIT,updated)
+        self.assertIsNone(fleet.select_change(updated,{"change":self.change,"other":inactive},None,"push",COMMIT,api))
+        # A truncated/incorrect PR file list cannot hide a changed leaf.
+        old=copy.deepcopy(prior);old.update({"active_change":None,"changes":[]})
+        api=self.merged_api(old,self.manifest,after_assets={path:NEW_DATA,other:NEW_DATA})
+        prefix="/repos/"+fleet.FACTORY
+        pr=api.routes[("GET",prefix+"/pulls/1")]
+        pr["changed_files"]=2
+        files=api.routes[("GET",prefix+"/pulls/1/files?per_page=100")]
+        files[:]=[f for f in files if f["filename"]!=other]
+        with self.assertRaisesRegex(ValueError,"exact selected intent"):
+            fleet.merged_plan(api,COMMIT,self.manifest)
+        self.assertIsNone(fleet.select_change(self.manifest,{"change":self.change},None,"push",COMMIT,api))
 
 if __name__ == "__main__":
     unittest.main()
