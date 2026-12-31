@@ -719,6 +719,26 @@ def protected_environment(api):
          "central environment is not restricted to main")
 
 
+def select_change(manifest, changes, requested, event, current_sha=None, api=None):
+    selected = requested or manifest["active_change"]
+    if selected is not None:
+        need(selected in changes, "unknown central rollout id")
+    # Validation now runs on every central PR/main push. Universal validation
+    # must not widen the previous manifest/asset-only automatic writer path.
+    if event == "push":
+        if (not selected or requested or not manifest["apply_enabled"] or not manifest["auto_on_merge"]
+                or selected != manifest["active_change"] or changes[selected]["kind"] == "workflow"
+                or (changes[selected]["kind"] == "source" and not selected.startswith("upstream-"))
+                or not exact(current_sha, SHA) or api is None):
+            return None
+        try:
+            merged_plan(api, current_sha, manifest)
+        except (ValueError, KeyError, TypeError):
+            # A non-rollout merge (or missing evidence) can never select a write.
+            return None
+    return selected
+
+
 def trusted_env(manifest, change):
     need(manifest["apply_enabled"] is True and manifest["bot_id"] > 0, "fleet writes disabled")
     needed = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": FACTORY, "GITHUB_REF": "refs/heads/main",
@@ -1125,9 +1145,9 @@ def main():
         print(json.dumps(result, sort_keys=True))
         return
     if args.command == "select":
-        selected = args.change or manifest["active_change"]
-        if selected is not None:
-            need(selected in changes, "unknown central rollout id")
+        event = os.environ.get("GITHUB_EVENT_NAME")
+        selected = select_change(manifest, changes, args.change, event, os.environ.get("GITHUB_SHA"),
+                                 GitHub(os.environ.get("GITHUB_TOKEN")) if event == "push" else None)
         print("change=" + (selected or ""))
         print("auto=" + ("true" if manifest["auto_on_merge"] and selected == manifest["active_change"] else "false"))
         print("enabled=" + ("true" if manifest["apply_enabled"] else "false"))

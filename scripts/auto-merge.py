@@ -22,6 +22,14 @@ FACTORY_REQUIRED_CHECKS = [{"name": "Validate factory gate", "app_id": 15368}]
 FACTORY_WORKFLOW_ID = 474718464
 FACTORY_WORKFLOW_PATH = ".github/workflows/validate-workflows.yml"
 NATIVE_WORKFLOW = ".github/workflows/native-acceptance.yml"
+ASH_REPO = OWNER + "/hhf-image-ash"
+ASH_DOCS_CHECK = "HHF Ash deterministic docs gate"
+ASH_DOCS_WORKFLOW = ".github/workflows/ash-docs-proof.yml"
+ASH_DOCS_STEPS = ["Checkout only immutable central verifier, never the recipe PR",
+                  "Verify exact centrally reviewed Ash README diff"]
+ASH_REQUIRED = {(ASH_DOCS_CHECK,15368,"ci"),("CodeRabbit",347564,"review"),
+                ("Socket Security: Project Report",156372,"security"),
+                ("Socket Security: Pull Request Alerts",156372,"security")}
 NATIVE_STEPS = ["Verify exact same-repository recipe PR", "Test native guard and install pinned native security scanners", "Build, smoke-test and scan locally"]
 # Exact reviewed current smoke/fixture blobs from supported recipe layouts.
 # Upgrading proof content requires explicit central profile review/bootstrap, not
@@ -160,6 +168,27 @@ def validate_native_profile(row, check):
     return proof
 
 
+def ash_docs_check(row, check):
+    return row["repository"] == ASH_REPO and check.get("role") == "ci"
+
+
+def validate_ash_docs_profile(row):
+    if row["repository"] != ASH_REPO:
+        return
+    need(row["repository_id"] == 1519239698 and row["factory_app_id"] == 6478069
+         and row["factory_bot_login"] == "hhf-image-factory[bot]" and row["factory_bot_id"] == 375892830
+         and row["lanes"] == ["docs"] and row["reviewer_ids"] == [136622811]
+         and {(c["name"],c["app_id"],c["role"]) for c in row["checks"]} == ASH_REQUIRED,
+         "Ash pilot requires exact docs-only identity and independent reviewed check roles")
+    check = next(c for c in row["checks"] if ash_docs_check(row,c))
+    need(positive(check["workflow_id"]) and sha(check["verifier_sha"])
+         and check["workflow_path"] == ASH_DOCS_WORKFLOW and check["runtime_steps"] == ASH_DOCS_STEPS,
+         "Ash docs proof workflow identity/steps invalid")
+    expected = (ROOT/"scripts/ash-docs-proof.yml.template").read_text(encoding="utf-8").replace(
+        "@@FACTORY_VERIFIER_SHA@@",check["verifier_sha"]).encode()
+    need(check["workflow_blob_sha"] == blob_sha(expected), "Ash docs gate workflow differs from pinned canonical template")
+
+
 def validate_policy(policy, catalog):
     fields(policy, {"schema", "enabled", "repositories"}, "invalid merge policy schema")
     need(type(policy["schema"]) is int and policy["schema"] == 1 and type(policy["enabled"]) is bool
@@ -186,7 +215,9 @@ def validate_policy(policy, catalog):
         for check in checks:
             need(type(check) is dict, "invalid check entry")
             native = check.get("role") in NATIVE_LABEL
-            fields(check, {"name", "app_id", "role"} | ({"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps", "proof_files"} if native else set()), "invalid check entry")
+            extra = ({"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps", "proof_files"} if native else
+                     {"workflow_id", "workflow_path", "workflow_blob_sha", "runtime_steps", "verifier_sha"} if ash_docs_check(row,check) else set())
+            fields(check, {"name", "app_id", "role"} | extra, "invalid check entry")
             need(isinstance(check["name"], str) and 1 <= len(check["name"]) <= 120
                  and check["name"] not in check_names and positive(check["app_id"])
                  and check["role"] in {"ci", "review", "security", "native-amd64", "native-arm64"}, "invalid trusted check identity")
@@ -204,6 +235,7 @@ def validate_policy(policy, catalog):
             check_names.add(check["name"])
             roles.add(check["role"])
         need({"ci", "review", "security"} <= roles, "CI, review and security checks required")
+        validate_ash_docs_profile(row)
         if "source" in lanes:
             need({"native-amd64", "native-arm64"} <= roles, "source lane requires exact native checks on both architectures")
     return {row["repository"]: row for row in policy["repositories"]}
@@ -228,9 +260,10 @@ def validate_intents(document, managed):
         by_pair = {(c["name"], c["app_id"]): c for c in managed[repo]["checks"]}
         for run in runs:
             need(type(run) is dict and isinstance(run.get("name"), str) and positive(run.get("app_id")), "invalid check-run receipt")
-            native = by_pair.get((run["name"], run["app_id"]), {}).get("role") in NATIVE_LABEL
-            fields(run, {"name", "app_id", "run_id"} | ({"job_id", "workflow_run_id"} if native else set()), "invalid check-run receipt")
-            if native:
+            check = by_pair.get((run["name"], run["app_id"]), {})
+            workflow = check.get("role") in NATIVE_LABEL or ash_docs_check(managed[repo],check)
+            fields(run, {"name", "app_id", "run_id"} | ({"job_id", "workflow_run_id"} if workflow else set()), "invalid check-run receipt")
+            if workflow:
                 need(positive(run["job_id"]) and positive(run["workflow_run_id"]), "missing exact native runtime job receipt")
             need(isinstance(run["name"], str) and 1 <= len(run["name"]) <= 120 and positive(run["app_id"])
                  and positive(run["run_id"]), "invalid exact check ID")
@@ -373,16 +406,22 @@ def checks_pass(api, repo, head, required, intent, now):
 
 
 def native_jobs_pass(api, repo, row, intent, head_ref, now):
-    """Verify actual GitHub-hosted workflow/run/job identity, not check names alone."""
-    checks = {(c["name"], c["app_id"]): c for c in row["checks"] if c["role"] in NATIVE_LABEL}
+    """Verify actual GitHub-hosted native or Ash docs workflow/run/job identity."""
+    checks = {(c["name"], c["app_id"]): c for c in row["checks"]
+              if c["role"] in NATIVE_LABEL or ash_docs_check(row,c)}
     receipts = {(x["name"], x["app_id"]): x for x in intent["checked_runs"]}
     shared_workflows = {}
     roles = set()
     for pair, check in checks.items():
         if pair not in receipts:
-            need(intent["lane"] != "source", "required native runtime receipt missing")
+            need(intent["lane"] != "source" and not ash_docs_check(row,check), "required workflow proof receipt missing")
             continue
         receipt = receipts[pair]
+        if ash_docs_check(row,check):
+            validate_ash_docs_profile(row)
+            workflow = api.get(f"/repos/{repo}/actions/workflows/{check['workflow_id']}")
+            need(workflow.get("id") == check["workflow_id"] and workflow.get("path") == ASH_DOCS_WORKFLOW
+                 and workflow.get("state") == "active", "Ash docs workflow registration differs")
         run_id, job_id = receipt.get("workflow_run_id"), receipt.get("job_id")
         need(positive(run_id) and positive(job_id), "missing exact native job identity")
         run = api.get(f"/repos/{repo}/actions/runs/{run_id}")
@@ -408,7 +447,7 @@ def native_jobs_pass(api, repo, row, intent, head_ref, now):
              and job.get("head_sha") == head and job.get("name") == check["name"]
              and job.get("check_run_url") == f"https://api.github.com/repos/{repo}/check-runs/{receipt['run_id']}"
              and job.get("status") == "completed" and job.get("conclusion") == "success"
-             and job.get("labels") == [NATIVE_LABEL[check["role"]]]
+             and job.get("labels") == [NATIVE_LABEL.get(check["role"],"ubuntu-24.04")]
              and job.get("runner_group_name") == "GitHub Actions"
              and isinstance(job.get("runner_name"), str) and re.fullmatch(r"GitHub Actions [0-9]+", job["runner_name"]),
              "native job identity, latest run attempt, GitHub-hosted architecture or conclusion differs")
@@ -629,6 +668,12 @@ def diff_matches(api, repo, intent, render, checks, row):
     base = exact_tree(api, repo, intent["base_sha"])
     head = exact_tree(api, repo, intent["head_sha"])
     for check in checks:
+        if ash_docs_check(row,check):
+            validate_ash_docs_profile(row)
+            entry = ("100644","blob",check["workflow_blob_sha"])
+            need(base.get(ASH_DOCS_WORKFLOW) == entry and head.get(ASH_DOCS_WORKFLOW) == entry,
+                 "Ash docs gate workflow not exact unchanged regular blob")
+            continue
         if check["role"] not in NATIVE_LABEL:
             continue
         proof = validate_native_profile(row, check)
@@ -716,14 +761,30 @@ def apply_one(api, row, intent, publication, render, execute=False, now=None, gu
     return dict(result, state="merged", merge_commit_sha=reply["sha"])
 
 
+def rehearsal_context(managed, intents):
+    expected = {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":FACTORY,"GITHUB_REF":"refs/heads/main",
+                "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":OWNER,
+                "GITHUB_TRIGGERING_ACTOR":OWNER,"GITHUB_REF_PROTECTED":"true",
+                "FACTORY_AUTO_MERGE_ENABLED":"false"}
+    need(all(os.environ.get(k) == v for k,v in expected.items()), "rehearsal is restricted to protected owner dispatch with writer disabled")
+    repo = OWNER + "/hhf-image-ash"
+    need(set(managed) == {repo} and managed[repo]["repository_id"] == 1519239698
+         and len(intents) == 1 and intents[0]["repository"] == repo and intents[0]["lane"] == "docs",
+         "rehearsal requires exactly one reviewed Ash docs intent")
+    validate_ash_docs_profile(managed[repo])
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("plan", help="Validate central policy and emit a secretless repository matrix")
-    sub.add_parser("central-guard", help="Verify central-only read token and protected current main before minting target writer")
+    central = sub.add_parser("central-guard", help="Verify central-only read token and protected current main before minting target token")
+    central.add_argument("--rehearsal", action="store_true")
     a = sub.add_parser("apply", help="Evaluate reviewed exact intents for one repository")
     a.add_argument("--repository", required=True)
-    a.add_argument("--execute", action="store_true", help="Allow one exact-head merge only after all live gates")
+    mode = a.add_mutually_exclusive_group()
+    mode.add_argument("--execute", action="store_true", help="Allow one exact-head merge only after all live gates")
+    mode.add_argument("--rehearsal", action="store_true", help="Run the single Ash pilot gate with read-only tokens")
     args = p.parse_args()
     policy = load("auto-merge-policy.json")
     managed = validate_policy(policy, load("catalog.json"))
@@ -734,10 +795,14 @@ def main():
             {"repository": r, "repository_name": r.split("/", 1)[1]} for r in repos]}}, separators=(",", ":")))
         return 0
     if args.command == "central-guard":
-        need(policy["enabled"] and os.environ.get("GITHUB_REPOSITORY") == FACTORY
-             and os.environ.get("GITHUB_REF") == "refs/heads/main"
-             and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
-             and os.environ.get("FACTORY_AUTO_MERGE_ENABLED") == "true", "central guard requires enabled central main job")
+        need(policy["enabled"], "central guard requires reviewed enabled policy")
+        if args.rehearsal:
+            rehearsal_context(managed,intents)
+        else:
+            need(os.environ.get("GITHUB_REPOSITORY") == FACTORY
+                 and os.environ.get("GITHUB_REF") == "refs/heads/main"
+                 and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
+                 and os.environ.get("FACTORY_AUTO_MERGE_ENABLED") == "true", "central guard requires enabled central main job")
         verify_central(GitHub(os.environ.get("CENTRAL_READ_TOKEN")), os.environ.get("GITHUB_SHA"))
         print("central protected current head verified")
         return 0
@@ -746,15 +811,17 @@ def main():
         need(os.environ.get("GITHUB_REPOSITORY") == FACTORY and os.environ.get("GITHUB_REF") == "refs/heads/main"
              and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
              and os.environ.get("FACTORY_AUTO_MERGE_ENABLED") == "true", "live merge is restricted to enabled central main job")
+    if args.rehearsal:
+        rehearsal_context(managed,intents)
     row = managed[args.repository]
     api = GitHub(os.environ.get("MERGE_APP_TOKEN"))
-    if args.execute:
+    if args.execute or args.rehearsal:
         need(os.environ.get("FACTORY_APP_ID") == str(row["factory_app_id"]), "configured App ID differs from reviewed policy")
     verify_scope(api, row)
     publication = load("publication-policy.json")
-    central_api = GitHub(os.environ.get("CENTRAL_READ_TOKEN")) if args.execute else None
+    central_api = GitHub(os.environ.get("CENTRAL_READ_TOKEN")) if args.execute or args.rehearsal else None
     def central_guard():
-        if args.execute:
+        if args.execute or args.rehearsal:
             verify_central(central_api, os.environ.get("GITHUB_SHA"))
     central_guard()
     held = False
@@ -763,6 +830,8 @@ def main():
             continue
         try:
             result = apply_one(api, row, intent, publication, lambda: generated_readme(row["slug"]), args.execute, guard=central_guard)
+            if args.rehearsal:
+                central_guard()
             print(json.dumps(result, separators=(",", ":")))
         except MergeUncertain as exc:
             print(json.dumps({"repository": args.repository, "number": intent["number"], "state": "hold", "reason": str(exc)}, separators=(",", ":")))

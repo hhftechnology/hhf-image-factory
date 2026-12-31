@@ -750,6 +750,24 @@ class FleetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not restricted"):
             fleet.protected_environment(api)
 
+    def test_universal_validation_unrelated_push_cannot_select_writer(self):
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "change"})
+        changes={"change":{"id":"change","kind":"docs"}}
+        api=object()
+        with patch.object(fleet,"merged_plan",side_effect=ValueError("unrelated push")) as proof:
+            self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
+            proof.assert_called_once_with(api,COMMIT,self.manifest)
+        with patch.object(fleet,"merged_plan") as proof:
+            self.assertEqual(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api),"change")
+            proof.assert_called_once()
+        self.assertIsNone(fleet.select_change(self.manifest,changes,"change","push",COMMIT,api))
+        self.assertEqual(fleet.select_change(self.manifest,changes,"change","workflow_dispatch"),"change")
+        changes["change"]["kind"]="workflow"
+        self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
+        self.manifest["apply_enabled"]=False
+        changes["change"]["kind"]="docs"
+        self.assertIsNone(fleet.select_change(self.manifest,changes,None,"push",COMMIT,api))
+
     def test_merged_central_pr_allows_manifest_assets_not_workflow_logic(self):
         prefix = "/repos/" + fleet.FACTORY
         api = API({("GET", prefix + "/commits/" + COMMIT + "/pulls?per_page=100"): [{

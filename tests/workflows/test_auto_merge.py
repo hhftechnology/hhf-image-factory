@@ -25,6 +25,20 @@ def blob_id(raw):
     return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
 
 
+def ash_row():
+    repo=M.ASH_REPO
+    verifier="d"*40
+    workflow=(M.ROOT/"scripts/ash-docs-proof.yml.template").read_text(encoding="utf-8").replace(
+        "@@FACTORY_VERIFIER_SHA@@",verifier).encode()
+    checks=[{"name":name,"app_id":app,"role":role} for name,app,role in sorted(M.ASH_REQUIRED)]
+    ci=next(c for c in checks if c["role"]=="ci")
+    ci.update(workflow_id=501,workflow_path=M.ASH_DOCS_WORKFLOW,
+              workflow_blob_sha=blob_id(workflow),runtime_steps=list(M.ASH_DOCS_STEPS),verifier_sha=verifier)
+    return {"slug":"ash","repository":repo,"repository_id":1519239698,
+            "factory_app_id":6478069,"factory_bot_login":"hhf-image-factory[bot]","factory_bot_id":375892830,
+            "reviewer_ids":[136622811],"lanes":["docs"],"checks":checks}
+
+
 def fixture(lane="source"):
     checks = [{"name": "CI", "app_id": 10, "role": "ci"},
               {"name": "Independent review", "app_id": 20, "role": "review"},
@@ -343,6 +357,82 @@ class AutoMergeTests(unittest.TestCase):
                 with self.assertRaises(M.Hold):
                     M.validate_policy({"schema":1,"enabled":True,"repositories":[self.row]},CATALOG)
                 self.hold()
+
+    def test_ash_only_rehearsal_owner_dispatch_writer_disabled(self):
+        repo="hhftechnology/hhf-image-ash"
+        managed={repo:ash_row()}
+        intents=[{"repository":repo,"lane":"docs"}]
+        env={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":M.FACTORY,"GITHUB_REF":"refs/heads/main",
+             "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_ACTOR":"hhftechnology",
+             "GITHUB_TRIGGERING_ACTOR":"hhftechnology","GITHUB_REF_PROTECTED":"true",
+             "FACTORY_AUTO_MERGE_ENABLED":"false"}
+        with patch.dict(M.os.environ,env,clear=True):
+            M.rehearsal_context(managed,intents)
+            for wrong in ([],intents*2,[{"repository":repo,"lane":"source"}]):
+                with self.assertRaises(M.Hold):
+                    M.rehearsal_context(managed,wrong)
+            with self.assertRaises(M.Hold):
+                M.rehearsal_context({**managed,"other":{"repository_id":1}},intents)
+        for key,value in (("FACTORY_AUTO_MERGE_ENABLED","true"),("GITHUB_ACTOR","other"),
+                          ("GITHUB_TRIGGERING_ACTOR","other"),("GITHUB_EVENT_NAME","schedule"),
+                          ("GITHUB_REF_PROTECTED","false")):
+            with self.subTest(key=key), patch.dict(M.os.environ,{**env,key:value},clear=True):
+                with self.assertRaises(M.Hold):
+                    M.rehearsal_context(managed,intents)
+
+    def test_ash_docs_profile_exact_check_and_run_job_provenance(self):
+        row=ash_row(); repo=row["repository"]; ci=next(c for c in row["checks"] if c["role"]=="ci")
+        cat={"images":[{"slug":"ash","targets":[{"recipe_repository":repo}]}]}
+        managed=M.validate_policy({"schema":1,"enabled":True,"repositories":[row]},cat)
+        intent={"repository":repo,"number":7,"base_sha":BASE,"head_sha":HEAD,"lane":"docs",
+            "reviewed_at":"2026-12-31T11:00:00Z","files":[{"path":"README.md","status":"modified","blob_sha":blob_id(READ)}],
+            "checked_runs":[{"name":c["name"],"app_id":c["app_id"],"run_id":200+i} for i,c in enumerate(row["checks"])],
+            "vulnerability_hold":False,"publication_denied":True}
+        receipt=next(c for c in intent["checked_runs"] if c["name"]==ci["name"])
+        receipt.update(job_id=400,workflow_run_id=500)
+        M.validate_intents({"schema":1,"intents":[intent]},managed)
+        api=self.api
+        path=f"/repos/{repo}/actions/workflows/501"
+        api.data[path]={"id":501,"path":M.ASH_DOCS_WORKFLOW,"state":"active"}
+        for ref in (BASE,HEAD):
+            api.data[f"/repos/{repo}/contents/{M.ASH_DOCS_WORKFLOW}?ref={ref}"]={
+                "type":"file","path":M.ASH_DOCS_WORKFLOW,"sha":ci["workflow_blob_sha"]}
+        run_path=f"/repos/{repo}/actions/runs/500"
+        job_path=f"/repos/{repo}/actions/jobs/400"
+        api.data[run_path]={"id":500,"workflow_id":501,"path":M.ASH_DOCS_WORKFLOW,"event":"pull_request",
+            "head_branch":"factory/rollout-reviewed","head_sha":HEAD,"status":"completed","conclusion":"success",
+            "run_attempt":1,"repository":{"id":row["repository_id"]},"head_repository":{"id":row["repository_id"]},
+            "pull_requests":[{"number":7,"head":{"sha":HEAD},"base":{"sha":BASE}}]}
+        api.data[job_path]={"id":400,"run_id":500,"run_attempt":1,"head_sha":HEAD,"name":ci["name"],
+            "check_run_url":f"https://api.github.com/repos/{repo}/check-runs/{receipt['run_id']}",
+            "status":"completed","conclusion":"success","labels":["ubuntu-24.04"],"runner_group_name":"GitHub Actions",
+            "runner_name":"GitHub Actions 100001","completed_at":"2026-12-31T10:30:00Z",
+            "steps":[{"name":n,"status":"completed","conclusion":"success"} for n in M.ASH_DOCS_STEPS]}
+        M.native_jobs_pass(api,repo,row,intent,"factory/rollout-reviewed",NOW)
+        for record,key,value in [(api.data[path],"path",".github/workflows/fake.yml"),
+                                 (api.data[run_path],"head_sha",BASE),(api.data[job_path],"name","CI"),
+                                 (api.data[job_path],"steps",[]),(api.data[job_path],"run_attempt",2)]:
+            with self.subTest(key=key):
+                old=record[key];record[key]=value
+                with self.assertRaises(M.Hold):
+                    M.native_jobs_pass(api,repo,row,intent,"factory/rollout-reviewed",NOW)
+                record[key]=old
+        for change in ("wrong_app","wrong_reviewer","wrong_template","wrong_lane"):
+            with self.subTest(change=change):
+                bad=copy.deepcopy(row)
+                if change=="wrong_app":
+                    next(c for c in bad["checks"] if c["role"]=="ci")["app_id"]=999
+                elif change=="wrong_reviewer":
+                    bad["reviewer_ids"]=[999]
+                elif change=="wrong_template":
+                    next(c for c in bad["checks"] if c["role"]=="ci")["workflow_blob_sha"]=BLOB
+                else:
+                    bad["lanes"]=["source"]
+                with self.assertRaises(M.Hold):
+                    M.validate_policy({"schema":1,"enabled":True,"repositories":[bad]},cat)
+        receipt.pop("job_id")
+        with self.assertRaises(M.Hold):
+            M.validate_intents({"schema":1,"intents":[intent]},managed)
 
     def test_exact_profile_template_and_unknown_test_tree(self):
         source=(M.ROOT/"scripts/native-pr-proof.py.template").read_text(encoding="utf-8")

@@ -126,11 +126,20 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
                 self.assertEqual(set(re.findall(r"(?m)^\s*permission-([a-z-]+):\s*(read|write)\s*$", protected)),
                                  {("administration","read"),("actions","read"),("checks","read"),("statuses","read"),
-                                  ("contents","write"),("contents","read"),("pull-requests","write")})
+                                  ("contents","write"),("contents","read"),("pull-requests","write"),("pull-requests","read")})
                 self.assertNotRegex(protected, r"\bwrite-all\b|packages:\s*write|id-token:\s*write|DOCKERHUB_TOKEN|docker\s+(push|login)|\bgit\s+push|permission-workflows")
                 self.assertIn("repositories: hhf-image-factory", protected)
                 self.assertLess(protected.index("scripts/auto-merge.py central-guard"), protected.index("id: app"))
                 self.assertIn('scripts/auto-merge.py apply --repository "$REPOSITORY" --execute', protected)
+                writer, rehearsal = protected.split("\n  rehearse:",1)
+                self.assertIn("inputs.rehearsal == false", writer)
+                self.assertIn("inputs.rehearsal == true", rehearsal)
+                self.assertIn("vars.FACTORY_AUTO_MERGE_ENABLED == 'false'", rehearsal)
+                self.assertIn("repositories: hhf-image-ash", rehearsal)
+                self.assertIn("scripts/auto-merge.py central-guard --rehearsal", rehearsal)
+                self.assertIn("scripts/auto-merge.py apply --repository hhftechnology/hhf-image-ash --rehearsal", rehearsal)
+                self.assertNotIn("--execute", rehearsal)
+                self.assertNotRegex(rehearsal,r"permission-[a-z-]+: write")
 
             if file.name == "promote.yml":
                 public, protected = content.split("\n  publish-verified-release:",1)
@@ -152,6 +161,9 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("permission-administration: read", protected)
             elif file.name == "fleet-rollout.yml":
                 public, protected = content.split("\n  propose:", 1)
+                self.assertNotIn("paths:", public.split("jobs:",1)[0])
+                self.assertIn("pull_request:", public)
+                self.assertIn("branches: [main]", public)
                 self.assertIn("environment: production-promotion", protected)
                 self.assertIn("github.ref == 'refs/heads/main'", protected)
                 self.assertIn("github.actor == 'hhftechnology'", protected)

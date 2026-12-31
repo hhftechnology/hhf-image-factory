@@ -1,17 +1,8 @@
 name: Review and reconcile managed recipe fleet
 on:
   pull_request:
-    paths:
-      - 'scripts/fleet-rollout.py'
-      - 'tests/workflows/test_fleet_rollout.py'
-      - 'catalog/fleet-rollout.json'
-      - 'fleet-assets/**'
-      - '.github/workflows/fleet-rollout.yml'
   push:
     branches: [main]
-    paths:
-      - 'catalog/fleet-rollout.json'
-      - 'fleet-assets/**'
   schedule:
     - cron: '43 4 * * *'
   workflow_dispatch:
@@ -102,6 +93,7 @@ jobs:
         id: select
         env:
           CHANGE: ${{ inputs.change }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/fleet-rollout.py select --change "$CHANGE" >> "$GITHUB_OUTPUT"
   plan:
     if: needs.select.outputs.change != ''

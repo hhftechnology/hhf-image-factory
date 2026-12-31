@@ -1,0 +1,28 @@
+name: Ash deterministic docs proof
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  checks: read
+jobs:
+  validate:
+    name: HHF Ash deterministic docs gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout only immutable central verifier, never the recipe PR
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: hhftechnology/hhf-image-factory
+          ref: '@@FACTORY_VERIFIER_SHA@@'
+          persist-credentials: false
+          path: factory-verifier
+      - name: Verify exact centrally reviewed Ash README diff
+        env:
+          FACTORY_VERIFIER_SHA: '@@FACTORY_VERIFIER_SHA@@'
+          GITHUB_TOKEN: ${{ github.token }}
+        working-directory: factory-verifier
+        run: python3 -I -B scripts/ash-docs-proof.py
