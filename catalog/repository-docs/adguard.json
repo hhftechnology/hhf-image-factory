@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "slug": "adguard",
+  "title": "AdGuard Home",
+  "description": "Rootless scratch packaging of exact official AdGuard Home release artifacts.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/AdguardTeam/AdGuardHome",
+    "revision": "7c3f460f922741e5482748d1cfa09d2bee9623f1",
+    "artifact": "official-artifact-derived",
+    "digest": null,
+    "archives": [
+      {
+        "platform": "linux/amd64",
+        "url": "https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.3/AdGuardHome_linux_amd64.tar.gz",
+        "digest": "sha256:a0c599480f511178abec1fe1c05a7a7656a9772611618f1968243bd62ccabd2e"
+      },
+      {
+        "platform": "linux/arm64",
+        "url": "https://github.com/AdguardTeam/AdGuardHome/releases/download/v1.0.3/AdGuardHome_linux_arm64.tar.gz",
+        "digest": "sha256:87ccc0d235f4d6b1746ca173d4df9e6badda0a03ff91c499c4bf6d2df78cee45"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "1.0.3",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "license": "Recipe MIT; AdGuard Home GPL-3.0-only. Retain LICENSE and notices; full GPL corresponding-source and build/redistribution compliance remain held.",
+  "evidence": [
+    {
+      "label": "Hosted native runtime and vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-adguard/actions/runs/52926816957",
+      "status": "pass",
+      "scope": "Exact recipe 653881467b067c500f320571379f7124739db7de, 31 December 2026. Both native smoke tests passed mandatory hash rejection, authenticated API, actual UDP DNS rewrite and restart persistence, with zero matches in each recorded Grype exact image scan. Public-root DNS health was not exercised."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 3000,
+        "protocol": "tcp",
+        "purpose": "Authenticated administration HTTP"
+      },
+      {
+        "container": 5353,
+        "protocol": "tcp",
+        "purpose": "Rootless DNS TCP default"
+      },
+      {
+        "container": 5353,
+        "protocol": "udp",
+        "purpose": "Rootless DNS UDP default"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/adguard/etc",
+        "purpose": "Persistent config.yaml, seeded once"
+      },
+      {
+        "path": "/adguard/var",
+        "purpose": "Persistent DNS configuration/activity data"
+      },
+      {
+        "path": "/adguard/run",
+        "purpose": "Writable process PID path, UID/GID 1000"
+      }
+    ],
+    "environment": [
+      {
+        "name": "ADGUARD_PASSWORD_HASH",
+        "description": "New volume requires first boot operator bcrypt hash (cost 10 to 15) or ADGUARD_CONFIG; choose only one.",
+        "required": false
+      },
+      {
+        "name": "ADGUARD_CONFIG",
+        "description": "Alternative complete reviewed configuration, max 2 MiB; must enforce authentication; conflicting existing config is rejected.",
+        "required": false
+      },
+      {
+        "name": "ADGUARD_USER",
+        "description": "Seeded admin username defaults to admin; use only A-Z a-z 0-9 underscore dot hyphen",
+        "required": false
+      },
+      {
+        "name": "ADGUARD_DNS_PORT",
+        "description": "Default 5353; explicit integer 1–65535. Low ports not verified under nonroot cap-drop.",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. No Dockerfile HEALTHCHECK; authenticated status and actual local DNS response are exercised by smoke.",
+      "Default seed schema 35; DHCP disabled and upstream/bootstrap DNS 9.9.9.10 configured, so real external DNS requires network. No default credentials.",
+      "Do not expose control HTTP publicly. Persist /adguard/etc and /adguard/var and writable /adguard/run and /tmp; remove seed env after first launch. Custom config, port 53 and public-root DNS health not verified."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 3000,
+        "container": 3000,
+        "protocol": "tcp"
+      },
+      {
+        "host": 5353,
+        "container": 5353,
+        "protocol": "tcp"
+      },
+      {
+        "host": 5353,
+        "container": 5353,
+        "protocol": "udp"
+      }
+    ],
+    "volumes": [
+      {
+        "name": "config",
+        "path": "/adguard/etc"
+      },
+      {
+        "name": "data",
+        "path": "/adguard/var"
+      }
+    ],
+    "command": [],
+    "environment": [
+      "ADGUARD_PASSWORD_HASH"
+    ],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [
+      "/tmp:mode=1777",
+      "/adguard/run:uid=1000,gid=1000"
+    ],
+    "tested_evidence": "Both hosted smokes covered required bcrypt hash, authenticated API, offline UDP DNS rewrite and restart. Host bindings, TCP DNS, public-root forwarding, separate Compose invocation and production port 53 are not verified."
+  },
+  "compose_reason": "Private DNS/UI preview on loopback with required operator bcrypt hash. Default 5353 can be used without privileged startup, not a production network DNS setup. Do not store password hash in tracked files.",
+  "dockerignore_extra": [],
+  "recipe_commit": "653881467b067c500f320571379f7124739db7de"
+}

@@ -1,0 +1,44 @@
+name: Generate reviewed recipe documentation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'catalog/repository-docs/**'
+      - 'catalog/catalog.json'
+      - 'scripts/recipe-scaffold.py'
+      - 'scripts/released-rescan.py'
+      - '.github/workflows/recipe-docs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: recipe-docs-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Refuse dispatch outside central main
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REPOSITORY" = hhftechnology/hhf-image-factory
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Validate reviewed metadata and real Compose configuration
+        run: python3 scripts/recipe-scaffold.py validate --compose
+      - name: Generate deterministic review artifacts
+        run: |
+          mkdir "$RUNNER_TEMP/recipe-docs"
+          python3 scripts/recipe-scaffold.py render-all --output "$RUNNER_TEMP/recipe-docs" > "$RUNNER_TEMP/recipe-docs-manifest.json"
+          python3 scripts/recipe-scaffold.py render-all --output "$RUNNER_TEMP/recipe-docs" --check
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: recipe-docs-review-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/recipe-docs/
+            ${{ runner.temp }}/recipe-docs-manifest.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

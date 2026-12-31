@@ -29,6 +29,10 @@ The last example is intentionally refused while the target is not ready. See [ca
 
 [Security policy](SECURITY.md) · [Build policy](docs/WORKFLOW-ADAPTATION.md) · [Pilot acceptance](docs/PHASE1.md) · [Phase 2 rehearsal](docs/PHASE2.md)
 
+## Recipe documentation
+
+[Generated repository metadata, README, Compose and ignore-file workflow](docs/REPOSITORY-DOCS.md). Review-only artifacts are regenerated on main; no image, registry package or release is published by documentation generation.
+
 ## Attribution
 
 Independent ownership of repository history, CI, branding and publishing does not transfer third-party copyrights. Licensed reference recipes and workflow excerpts retain their original MIT notices and exact source provenance. See [third-party notices](LICENSES/README.md) and the relevant recipe repository for its component licenses. Unlicensed upstream automation has not been copied. Third-party applications remain governed by their own terms. Pangolin-family references are not affiliated with or endorsed by their upstream developers.

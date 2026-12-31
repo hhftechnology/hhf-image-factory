@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "slug": "python",
+  "title": "Python",
+  "description": "Independent rootless Python runtime derived from the official slim Debian-based OCI artifact.",
+  "kind": "base",
+  "source": {
+    "url": "https://github.com/python/cpython",
+    "revision": "3c3c05ec04b647b404a16fc93ec6ab8bd2e1e2d3",
+    "artifact": "official-base-derived",
+    "digest": "sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "3.15.3",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "license": "HHF independently authored recipe; publication license choice pending. Original official packaging MIT and CPython PSF/historical license texts retained in docs/licenses; Debian/CPython/ensurepip notices, corresponding source and trademark review remain held.",
+  "evidence": [
+    {
+      "label": "Hosted native runtime smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-python/actions/runs/52926823765",
+      "status": "pass",
+      "scope": "Exact recipe fda9f669ec432857fa79868433ef0dc067b42354, 31 December 2026. Both native smoke passed 3.15.3, rootless identity, read-only root rejection, writable /tmp, CA store, SQLite, JSON and venv."
+    },
+    {
+      "label": "Exact archive vulnerability gate",
+      "url": "https://github.com/hhftechnology/hhf-image-python/actions/runs/52926823765",
+      "status": "hold",
+      "scope": "Exact recipe fda9f669ec432857fa79868433ef0dc067b42354, 31 December 2026. Both native scans rejected 2 Critical and 68 High matches; additionally 109 Medium, 13 Low, 54 Negligible, 2 Unknown each."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [],
+    "environment": [
+      {
+        "name": "PYTHONDONTWRITEBYTECODE",
+        "description": "Defaults to 1",
+        "required": false
+      },
+      {
+        "name": "PYTHONUNBUFFERED",
+        "description": "Defaults to 1",
+        "required": false
+      },
+      {
+        "name": "PIP_DISABLE_PIP_VERSION_CHECK",
+        "description": "Defaults to 1",
+        "required": false
+      },
+      {
+        "name": "PIP_NO_CACHE_DIR",
+        "description": "Defaults to 1",
+        "required": false
+      },
+      {
+        "name": "HOME",
+        "description": "Defaults to /home/hhf",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000; WORKDIR /work; default python3 command.",
+      "Official Python 3.15-slim-trixie OCI index sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a, packaging source https://github.com/docker-library/python revision f1fcb08066ab2a5cddd2de42570e6e7d737d0488. Not a CPython or distribution source rebuild.",
+      "Runtime ports, health and persistent data depend on the application; provide explicit mounted workspace, and writable temporary storage if required."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Runtime base needs an application; no default persistent service.",
+  "dockerignore_extra": [],
+  "recipe_commit": "fda9f669ec432857fa79868433ef0dc067b42354"
+}

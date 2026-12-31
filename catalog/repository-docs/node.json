@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "node",
+  "title": "Node.js",
+  "description": "Rootless application runtime with Node.js and pnpm in a minimal filesystem.",
+  "kind": "base",
+  "source": {
+    "url": "https://github.com/nodejs/node",
+    "revision": "5ce7963b998f5e944b6f18def1dbe23e7e2e164d",
+    "artifact": "official-artifact-derived",
+    "digest": "sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "arch.dockerfile",
+      "version": "24.24.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": [
+        "distroless/default",
+        "go/default"
+      ]
+    }
+  ],
+  "license": "Recipe MIT; upstream Node.js combined license, pnpm MIT, musl/C++ runtime licenses and dependency notices require exact closure; see PROVENANCE.md.",
+  "evidence": [
+    {
+      "label": "Hosted native AMD64 smoke",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693/job/163859197721",
+      "status": "pass",
+      "scope": "Exact recipe facb7cc29b26438b612e36e88fe8f121db715ac9, 31 December 2026. Node and pnpm exact versions, UID/GID, crypto, missing-app refusal, main.js and package.json frozen lockfile startup passed."
+    },
+    {
+      "label": "Hosted native ARM64 build",
+      "url": "https://github.com/hhftechnology/hhf-image-factory/actions/runs/52926628693/job/163859197337",
+      "status": "hold",
+      "scope": "Exact recipe facb7cc29b26438b612e36e88fe8f121db715ac9, 31 December 2026. Failed arch.dockerfile:7: pinned official ARM64 image has no /usr/local/LICENSE; rootless runtime not reached."
+    }
+  ],
+  "runtime": {
+    "ports": [],
+    "volumes": [
+      {
+        "path": "/node/var",
+        "purpose": "Application source and dependencies; writable for package install"
+      },
+      {
+        "path": "/node/run",
+        "purpose": "pnpm store/runtime writable state"
+      }
+    ],
+    "environment": [
+      {
+        "name": "XDG_CONFIG_HOME",
+        "description": "Defaults to /node/run",
+        "required": false
+      },
+      {
+        "name": "HOME",
+        "description": "Defaults to /node/run",
+        "required": false
+      },
+      {
+        "name": "LD_LIBRARY_PATH",
+        "description": "Defaults to /usr/lib",
+        "required": false
+      },
+      {
+        "name": "CI",
+        "description": "Defaults to true",
+        "required": false
+      }
+    ],
+    "notes": [
+      "UID:GID 1000:1000. Node v24.24.0 upstream release tag resolves to shown revision; binary is derived from official OCI digest sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f, not source-equivalent rebuild.",
+      "pnpm 10.30.3 tarball SHA512 pinned. No shell shipped. Explicit commands node and pnpm; default startup checks main.js or package.json with pnpm-lock.yaml; installs frozen lockfile with scripts disabled then executes user-supplied start script.",
+      "Read-only root tested with writable /node/var, /node/run and /tmp as needed. Ports and runtime health depend on the user's application. Requires exact built local HHF Go and Distroless pins."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "Application runtime needs a supplied program; no standalone default service.",
+  "dockerignore_extra": [],
+  "recipe_commit": "facb7cc29b26438b612e36e88fe8f121db715ac9"
+}
