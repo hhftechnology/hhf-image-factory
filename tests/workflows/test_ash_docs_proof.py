@@ -110,9 +110,14 @@ class AshDocsProofTests(unittest.TestCase):
         self.assertEqual(result["head_sha"],HEAD)
         evidence=json.loads((ROOT/"docs/ash-docs-pilot.json").read_text())
         self.assertFalse(evidence["activation"])
-        self.assertEqual(len(self.api.readme),evidence["rendered_bytes"])
-        self.assertEqual(M.blob_sha(self.api.readme),evidence["after_blob"])
-        self.assertEqual(P.fleet.digest(self.api.readme),evidence["after_sha256"])
+        # The pilot record is historical, not a current renderer golden or
+        # an approved asset. Keep its original hashes intact after generator changes.
+        self.assertEqual(evidence["rendered_bytes"],4730)
+        self.assertEqual(evidence["after_blob"],"67aac870fcc13941ac9bb3f7e65f0fc9267337ab")
+        self.assertEqual(evidence["after_sha256"],"sha256:76340fd1513ab8d39d62ba61392978cdee983cf066513fe2265262ed78b05b57")
+        self.assertNotEqual(M.blob_sha(self.api.readme),evidence["after_blob"])
+        self.assertIn(b"verify_reviewed_worktree || exit 1",self.api.readme)
+        self.assertEqual("sha256:"+result["readme_sha256"],P.fleet.digest(self.api.readme))
 
     def test_unapproved_wrong_base_wrong_asset_or_publish(self):
         for key,value in (("apply_enabled",False),("bot_id",999),("managed",[]),("active_change",None)):
@@ -120,6 +125,10 @@ class AshDocsProofTests(unittest.TestCase):
                 self.setUp();self.api.manifest[key]=value;self.api.refresh();self.hold()
         self.setUp();self.api.meta["recipe_commit"]="e"*40;self.api.refresh();self.hold()
         self.setUp();self.api.central_files["fleet-assets/ash-docs/readme.txt"]=b"fake";self.api.refresh();self.hold()
+        self.setUp()
+        historical=json.loads((ROOT/"docs/ash-docs-pilot.json").read_text())
+        self.api.manifest["changes"][0]["targets"][0]["files"][0]["after"]=historical["after_sha256"]
+        self.api.refresh();self.hold()
         self.setUp();self.api.central_files["catalog/publication-policy.json"]=b'{"enabled":true,"releases":[{"target":"ash/default","recipe_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'
         self.api.refresh();self.hold()
 
