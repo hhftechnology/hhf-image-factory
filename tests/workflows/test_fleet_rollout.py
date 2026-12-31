@@ -174,23 +174,41 @@ class FleetTests(unittest.TestCase):
                         {"name": "main", "protected": False, "commit": {"sha": BASE}}}),
                     self.api(extra={("GET", "/repos/" + REPO + "/branches/main"):
                         {"name": "main", "protected": True, "commit": {"sha": COMMIT}}})):
-            with self.assertRaises(ValueError):
-                self.preflight(api)
+            self.assertTrue(self.preflight(api)[0]["hold"])
 
     def test_symlink_and_truncated_tree_are_rejected(self):
         for rows, truncated in ((tree(mode="120000"), False), (tree(), True)):
             api = self.api(extra={("GET", "/repos/" + REPO + "/git/trees/" + TREE + "?recursive=1"):
                                    {"sha": TREE, "truncated": truncated, "tree": rows}})
-            with self.assertRaises(ValueError):
-                self.preflight(api)
+            self.assertTrue(self.preflight(api)[0]["hold"])
 
     def test_strict_protection_required_for_apply(self):
         bad = copy.deepcopy(BRANCH_PROTECTION)
         bad["required_pull_request_reviews"]["bypass_pull_request_allowances"]["apps"] = [{"slug": "factory"}]
-        with self.assertRaises(ValueError):
-            self.preflight(self.api(extra={("GET", "/repos/" + REPO + "/branches/main/protection"): bad}), True)
+        self.assertTrue(self.preflight(self.api(extra={("GET", "/repos/" + REPO + "/branches/main/protection"): bad}), True)[0]["hold"])
         with self.assertRaisesRegex(ValueError, "disabled"):
             fleet.trusted_env(self.manifest, self.change)
+
+    def test_one_target_hold_does_not_block_independent_ready_target(self):
+        managed = {TARGET: self.managed, "second/default": {**self.managed, "target": "second/default",
+                                                            "repository": "hhftechnology/hhf-image-second"}}
+        change = {**self.change, "scope": "selected", "targets": [self.row, {**self.row, "target": "second/default"}]}
+        with patch.object(fleet, "preflight_target", side_effect=[ValueError("stale"), {"repository": "hhftechnology/hhf-image-second", "replacements": []}]):
+            results = fleet.preflight(self.root, API({}), change, managed, [])
+        self.assertTrue(results[0]["hold"])
+        self.assertEqual(results[1]["repository"], "hhftechnology/hhf-image-second")
+
+    def test_app_scope_only_ready_subset_from_manifest(self):
+        second = {**self.managed, "target": "second/default", "repository": "hhftechnology/hhf-image-second",
+                  "repository_id": 456}
+        managed = {TARGET: self.managed, "second/default": second}
+        change = {**self.change, "scope": "selected", "targets": [self.row, {**self.row, "target": "second/default"}]}
+        narrowed, repositories = fleet.approved_subset(change, managed, second["repository"])
+        self.assertEqual([r["target"] for r in narrowed["targets"]], ["second/default"])
+        self.assertEqual(repositories, {second["repository"]: 456})
+        for names in ("", REPO + "," + REPO, "attacker/target", REPO + ",attacker/target"):
+            with self.assertRaises(ValueError):
+                fleet.approved_subset(change, managed, names)
 
     def test_source_update_requires_monotonic_locks_and_exact_dockerfile(self):
         self.change["kind"] = "source"

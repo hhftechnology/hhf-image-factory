@@ -424,37 +424,46 @@ def generate_updates(api, managed, observed_rows):
     return result
 
 
+def preflight_target(root, api, change, managed, signed_observations, row, apply):
+    target = managed[row["target"]]
+    repo, base = target["repository"], target["base_sha"]
+    meta = api.request(f"/repos/{repo}")
+    need(meta["id"] == target["repository_id"] and meta["full_name"] == repo and meta["owner"]["login"] == OWNER
+         and meta["default_branch"] == "main" and meta["private"] is False and meta["fork"] is False and
+         meta["archived"] is False and meta["disabled"] is False, "recipe identity/collision hold")
+    protected(api, repo, base, require_settings=apply)
+    tree, entries = repo_tree(api, repo, base)
+    if change["kind"] == "source":
+        need(any(o["target"] == row["target"] and o["status"] == "proposal" and o["eligible_for_review"] is True
+                 and o["proposed"] == row["upstream"]["to"] and o["current"] == row["upstream"]["from"]
+                 for o in signed_observations), "approved source change does not match freshly signed release observation")
+    replacements = []
+    for f in row["files"]:
+        path = f["path"]
+        parts = path.split("/")
+        for i in range(1, len(parts)):
+            parent = "/".join(parts[:i])
+            need(parent not in entries or entries[parent][:2] == ("040000", "tree"), "destination parent collides")
+        actual = current_blob(api, repo, entries[path]) if path in entries else None
+        if actual == f["after"]:
+            continue
+        need(actual == f["before"], "destination preimage drift or collision")
+        data = (root / "fleet-assets" / f["asset"]).read_bytes()
+        need(digest(data) == f["after"], "replacement changed after validation")
+        replacements.append({"path": path, "digest": f["after"], "data": data, "blob": blob_sha(data)})
+    return {"target": row["target"], "repository": repo, "base_sha": base, "tree": tree,
+            "entries": entries, "replacements": replacements}
+
+
 def preflight(root, api, change, managed, signed_observations, apply=False):
     out = []
     for row in change["targets"]:
-        target = managed[row["target"]]
-        repo, base = target["repository"], target["base_sha"]
-        meta = api.request(f"/repos/{repo}")
-        need(meta["id"] == target["repository_id"] and meta["full_name"] == repo and meta["owner"]["login"] == OWNER
-             and meta["default_branch"] == "main" and meta["private"] is False and meta["fork"] is False and
-             meta["archived"] is False and meta["disabled"] is False, "recipe identity/collision hold")
-        protected(api, repo, base, require_settings=apply)
-        tree, entries = repo_tree(api, repo, base)
-        if change["kind"] == "source":
-            need(any(o["target"] == row["target"] and o["status"] == "proposal" and o["eligible_for_review"] is True
-                     and o["proposed"] == row["upstream"]["to"] and o["current"] == row["upstream"]["from"]
-                     for o in signed_observations), "approved source change does not match freshly signed release observation")
-        replacements = []
-        for f in row["files"]:
-            path = f["path"]
-            parts = path.split("/")
-            for i in range(1, len(parts)):
-                parent = "/".join(parts[:i])
-                need(parent not in entries or entries[parent][:2] == ("040000", "tree"), "destination parent collides")
-            actual = current_blob(api, repo, entries[path]) if path in entries else None
-            if actual == f["after"]:
-                continue
-            need(actual == f["before"], "destination preimage drift or collision")
-            data = (root / "fleet-assets" / f["asset"]).read_bytes()
-            need(digest(data) == f["after"], "replacement changed after validation")
-            replacements.append({"path": path, "digest": f["after"], "data": data, "blob": blob_sha(data)})
-        out.append({"target": row["target"], "repository": repo, "base_sha": base, "tree": tree,
-                    "entries": entries, "replacements": replacements})
+        try:
+            out.append(preflight_target(root, api, change, managed, signed_observations, row, apply))
+        except (OSError, ValueError, KeyError, TypeError):
+            target = managed[row["target"]]
+            out.append({"target": row["target"], "repository": target["repository"], "base_sha": target["base_sha"],
+                        "hold": True})
     return out
 
 
@@ -593,10 +602,20 @@ def trusted_env(manifest, change):
         merged_plan(central_api, sha, manifest)
     return sha
 
+def approved_subset(change, managed, names):
+    all_repos = {managed[r["target"]]["repository"]: managed[r["target"]]["repository_id"] for r in change["targets"]}
+    selected = names.split(",") if isinstance(names, str) and names else []
+    need(0 < len(selected) <= len(all_repos) and len(selected) == len(set(selected)) and
+         all(name in all_repos for name in selected), "approved ready repository subset not exact manifest members")
+    rows = [r for r in change["targets"] if managed[r["target"]]["repository"] in selected]
+    return {**change, "targets": rows}, {name: all_repos[name] for name in selected}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("validate", "discover", "plan", "select", "authorize", "apply"))
     parser.add_argument("--change")
+    parser.add_argument("--repositories", help="Exact ready repository subset from trusted preview")
     args = parser.parse_args()
     manifest, managed, changes, catalog, approved = validate(ROOT)
     if args.command == "validate":
@@ -619,11 +638,13 @@ def main():
     selected = args.change or manifest["active_change"]
     need(selected in changes, "unknown central rollout id")
     change = changes[selected]
-    repositories = {managed[r["target"]]["repository"]: managed[r["target"]]["repository_id"] for r in change["targets"]}
+    if args.command in {"authorize", "apply"}:
+        change, repositories = approved_subset(change, managed, args.repositories)
     if args.command == "authorize":
         trusted_env(manifest, change)
         # Output only validated names; no token or credentials in authorization job.
         print("repositories=" + ",".join(sorted(k.split("/")[1] for k in repositories)))
+        print("full_repositories=" + ",".join(sorted(repositories)))
         print("workflow=" + ("true" if change["kind"] == "workflow" else "false"))
         return
     signed = observed(ROOT, catalog, approved, GitHub()) if change["kind"] == "source" else []
@@ -641,19 +662,26 @@ def main():
     result = {"schema": 1, "change": change["id"], "kind": change["kind"], "dry_run": not applying,
               "publishable": False, "central_sha": central, "targets": []}
     for row in rows:
-        if applying:
+        if row.get("hold"):
+            record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "publishable": False}
+        elif applying:
             try:
                 record = create_pr(api, manifest, change, row)
             except (OSError, ValueError, KeyError, TypeError):
-                result["targets"].append({"repository": row["repository"], "status": "hold", "publishable": False})
-                print(json.dumps(result, sort_keys=True))
-                raise ValueError("PR rollout stopped; check preserved partial receipts and reconcile exact branch before retry") from None
+                record = {"repository": row["repository"], "base_sha": row["base_sha"], "status": "hold", "publishable": False}
         else:
             record = {"repository": row["repository"], "base_sha": row["base_sha"],
                       "status": "proposal" if row["replacements"] else "no-op",
                       "files": [{"path": f["path"], "sha256": f["digest"]} for f in row["replacements"]]}
+        record["target"] = row["target"]
+        if applying and "number" in record:
+            record["files"] = [{"path": f["path"], "status": "modified" if f["path"] in row["entries"] else "added",
+                                "blob_sha": f["blob"], "sha256": f["digest"]} for f in row["replacements"]]
         result["targets"].append(record)
     print(json.dumps(result, sort_keys=True))
+    if applying and any(r.get("status") == "hold" for r in result["targets"]):
+        raise ValueError("one or more repositories held; exact successful PR receipts preserved for reconciliation")
+
 
 
 if __name__ == "__main__":
