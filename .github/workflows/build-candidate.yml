@@ -1,5 +1,6 @@
 # Copyright and adaptation provenance: see LICENSES/README.md.
 name: Build and verify reviewed candidate
+run-name: candidate ${{ inputs.target }} @ ${{ inputs.recipe_sha }}
 on:
   workflow_dispatch:
     inputs:
@@ -41,6 +42,7 @@ jobs:
           RECIPE_SHA: ${{ inputs.recipe_sha }}
         run: python3 scripts/workflow-plan.py resolve --target "$TARGET" --sha "$RECIPE_SHA" >> "$GITHUB_OUTPUT"
   candidate:
+    name: candidate-${{ matrix.arch }}
     needs: resolve
     runs-on: ${{ matrix.runner }}
     strategy:
