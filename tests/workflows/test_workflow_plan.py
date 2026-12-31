@@ -121,7 +121,7 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("needs.plan.outputs.enabled == 'true'", protected)
                 self.assertIn("vars.FACTORY_AUTO_MERGE_ENABLED == 'true'", protected)
                 self.assertIn("github.ref == 'refs/heads/main'", protected)
-                self.assertIn("environment: recipe-auto-merge", protected)
+                self.assertIn("environment: production-promotion", protected)
                 self.assertIn("repositories: ${{ matrix.repository_name }}", protected)
                 self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", protected)), {"FACTORY_APP_PRIVATE_KEY"})
                 self.assertEqual(set(re.findall(r"(?m)^\s*permission-([a-z-]+):\s*(read|write)\s*$", protected)),

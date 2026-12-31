@@ -37,7 +37,7 @@ jobs:
     if: needs.plan.outputs.enabled == 'true' && vars.FACTORY_AUTO_MERGE_ENABLED == 'true' && github.repository == 'hhftechnology/hhf-image-factory' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: recipe-auto-merge
+    environment: production-promotion # existing main-only App key; registry credentials never referenced
     strategy:
       fail-fast: false
       max-parallel: 2
