@@ -625,12 +625,12 @@
       "source": "https://github.com/nodejs/node",
       "license_signal": "Official upstream redistribution and bundled components require review",
       "state": "pending",
-      "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
+      "reason": "Native AMD64 and ARM64 Node PR validation passed at 65c7a86; owner merged an identical Git tree. Central native retest of the merged commit, fresh scans, complete binary-license closure, signing and authenticated registry collision/immutability checks remain pending.",
       "targets": [
         {
           "variant": "default",
           "state": "pending",
-          "reason": "Independent public pilot recipe created and native amd64 smoke passed; ARM64 runtime, scanner, binary-license closure and authenticated Docker Hub clearance pending.",
+          "reason": "Native AMD64 and ARM64 Node PR validation passed at 65c7a86; owner merged an identical Git tree. Central native retest of the merged commit, fresh scans, complete binary-license closure, signing and authenticated registry collision/immutability checks remain pending.",
           "platforms": [
             "linux/amd64",
             "linux/arm64"
@@ -639,7 +639,7 @@
           "licenses": [
             "MIT"
           ],
-          "recipe_commit": "facb7cc29b26438b612e36e88fe8f121db715ac9",
+          "recipe_commit": "43928efd4bb7d748c86a55c378a3aff6ea545b1e",
           "version": "24.24.0",
           "dependencies": [
             "distroless/default",

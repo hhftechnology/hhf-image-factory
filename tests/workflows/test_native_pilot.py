@@ -72,7 +72,7 @@ class NativeTests(unittest.TestCase):
             "distroless":("5cf3bdbfd0ecafbcaca005214c7de0779f352128","Dockerfile"),
             "go":("3fc13f2e2ed1dd4909dfdee475e127c2949d070f","Dockerfile"),
             "caddy":("5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866","arch.dockerfile"),
-            "node":("facb7cc29b26438b612e36e88fe8f121db715ac9","arch.dockerfile")})
+            "node":("43928efd4bb7d748c86a55c378a3aff6ea545b1e","arch.dockerfile")})
         self.assertEqual(set(native.NATIVE),{"linux/amd64","linux/arm64"})
     def proof_executor(self,arch,*,context="default",daemon=None,endpoint="default",driver="docker-container",status="running",platforms=None,context_endpoint="unix:///var/run/docker.sock",extra=""):
         machine=native.NATIVE[arch][0]
