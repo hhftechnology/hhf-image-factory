@@ -124,6 +124,28 @@ class PromotionTests(unittest.TestCase):
         self.checksums(loc)
         self.fail()
 
+    def test_quiet_successful_integration_is_accepted(self):
+        loc = self.evidence/"linux-amd64"
+        (loc/"test.log").write_bytes(b"")
+        self.checksums(loc)
+        candidate, checks = promotion.verify_evidence(loc,self.entry,"linux/amd64",self.now)
+        self.assertTrue(candidate["integration_passed"])
+        self.assertEqual(checks["test.log"], hashlib.sha256(b"").hexdigest())
+        receipt = promotion.assemble(self.entry,self.evidence,self.root/"quiet-oci",self.now)
+        self.assertFalse(receipt["publishable"])
+        self.assertEqual(receipt["platforms"][0]["evidence_sha256"]["test.log"], checks["test.log"])
+
+    def test_missing_log_or_failed_integration_still_rejected(self):
+        loc = self.evidence/"linux-amd64"
+        (loc/"test.log").unlink()
+        self.fail()
+        (loc/"test.log").write_bytes(b"")
+        candidate = promotion.read_json(loc/"candidate.json")
+        candidate["integration_passed"] = False
+        self.write(loc/"candidate.json",candidate)
+        self.checksums(loc)
+        self.fail()
+
     def test_checksum_mutation_rejected(self):
         (self.evidence/"linux-amd64"/"test.log").write_text("tampered")
         self.fail()
