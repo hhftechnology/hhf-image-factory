@@ -272,7 +272,7 @@ def verify_signature(api, repository, commit):
          "upstream commit signature is not independently GitHub-verified")
 
 
-def observed(root, manifest, catalog, approved, api, raw=None):
+def observed(root, catalog, approved, api, raw=None):
     # Only the existing pinned, bounded Go poll performs upstream discovery and archive hashing.
     if raw is None:
         proc = subprocess.run(["go", "run", ".", "poll", "--catalog", "catalog/catalog.json",
@@ -362,7 +362,7 @@ def current_blob(api, repo, file):
 
 
 def render_lock(data, old, new, rule):
-    need(digest(data) == rule["before"], "renderer preimage mismatch")
+    need(digest(data) == rule["before"] and b"\0" not in data, "renderer preimage mismatch")
     data.decode("utf-8", "strict")
     # Simultaneous literals, exact counted occurrences: no arbitrary regex, shell, or upstream text.
     replacements = [
@@ -559,6 +559,19 @@ def merged_plan(api, sha, manifest):
 
 
 
+def protected_environment(api):
+    path = "/repos/" + FACTORY + "/environments/production-promotion"
+    env = api.request(path)
+    branch_policy = env.get("deployment_branch_policy") or {}
+    need(env.get("name") == "production-promotion" and branch_policy.get("custom_branch_policies") is True
+         and branch_policy.get("protected_branches") is False, "central main-only environment not proved")
+    rules = api.request(path + "/deployment-branch-policies")
+    policies = rules.get("branch_policies")
+    need(rules.get("total_count") == 1 and isinstance(policies, list) and len(policies) == 1
+         and policies[0].get("name") == "main" and policies[0].get("type") == "branch",
+         "central environment is not restricted to main")
+
+
 def trusted_env(manifest, change):
     need(manifest["apply_enabled"] is True and manifest["bot_id"] > 0, "fleet writes disabled")
     needed = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": FACTORY, "GITHUB_REF": "refs/heads/main",
@@ -575,6 +588,7 @@ def trusted_env(manifest, change):
          "local central commit differs from workflow SHA")
     central_api = GitHub(os.environ.get("GITHUB_TOKEN"))
     protected(central_api, FACTORY, sha)
+    protected_environment(central_api)
     if event == "push":
         merged_plan(central_api, sha, manifest)
     return sha
@@ -590,7 +604,7 @@ def main():
         return
     if args.command == "discover":
         api = GitHub()
-        observations = observed(ROOT, manifest, catalog, approved, api)
+        observations = observed(ROOT, catalog, approved, api)
         print(json.dumps({"schema": 1, "dry_run": True, "publishable": False,
                           "observations": observations, "central_pr_proposals": generate_updates(api, managed, observations)}, sort_keys=True))
         return
@@ -612,7 +626,7 @@ def main():
         print("repositories=" + ",".join(sorted(k.split("/")[1] for k in repositories)))
         print("workflow=" + ("true" if change["kind"] == "workflow" else "false"))
         return
-    signed = observed(ROOT, manifest, catalog, approved, GitHub()) if change["kind"] == "source" else []
+    signed = observed(ROOT, catalog, approved, GitHub()) if change["kind"] == "source" else []
     applying = args.command == "apply"
     if applying:
         central = trusted_env(manifest, change)

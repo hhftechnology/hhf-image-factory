@@ -215,13 +215,13 @@ class FleetTests(unittest.TestCase):
         for verified, reason, allowed in ((True, "valid", True), (True, "unknown_key", False), (False, "unsigned", False)):
             api = API({("GET", path): {"sha": NEW["source_commit"],
                        "commit": {"verification": {"verified": verified, "reason": reason}}}})
-            result = fleet.observed(self.root, m, catalog, approved, api, report)
+            result = fleet.observed(self.root, catalog, approved, api, report)
             self.assertEqual(result[0]["eligible_for_review"], allowed)
         # A mutated same-version lock, false proposal, or failed GitHub request cannot be upgraded.
         bad = copy.deepcopy(report)
         bad["results"][0]["observed"]["version"] = OLD["version"]
-        self.assertEqual(fleet.observed(self.root, m, catalog, approved, API({}), bad)[0]["status"], "hold")
-        self.assertEqual(fleet.observed(self.root, m, catalog, approved,
+        self.assertEqual(fleet.observed(self.root, catalog, approved, API({}), bad)[0]["status"], "hold")
+        self.assertEqual(fleet.observed(self.root, catalog, approved,
                                        API({("GET", path): ValueError("rate limit")}), report)[0]["status"], "hold")
 
     def test_locked_source_renderer_exact_and_deterministic(self):
@@ -302,6 +302,17 @@ class FleetTests(unittest.TestCase):
             "sha": NEW_TREE, "truncated": False, "tree": tree(sha=NEW_BLOB)+tree("secret.yml")}
         with self.assertRaises(ValueError):
             fleet.verify_delta(api, row, NEW_TREE)
+
+    def test_environment_exact_main_branch_not_wildcard(self):
+        path = "/repos/" + fleet.FACTORY + "/environments/production-promotion"
+        api = API({("GET", path): {"name": "production-promotion", "deployment_branch_policy": {
+            "custom_branch_policies": True, "protected_branches": False}},
+            ("GET", path + "/deployment-branch-policies"): {"total_count": 1,
+                "branch_policies": [{"name": "main", "type": "branch"}]}})
+        fleet.protected_environment(api)
+        api.routes[("GET", path + "/deployment-branch-policies")]["branch_policies"][0]["name"] = "*"
+        with self.assertRaisesRegex(ValueError, "not restricted"):
+            fleet.protected_environment(api)
 
     def test_merged_central_pr_allows_manifest_assets_not_workflow_logic(self):
         prefix = "/repos/" + fleet.FACTORY
