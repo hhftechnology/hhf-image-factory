@@ -1,0 +1,103 @@
+name: Staged native source intake (non-publishable)
+run-name: staged intake ${{ inputs.slug }} @ ${{ inputs.intake_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Reviewed canonical catalog slug
+        required: true
+        type: string
+      intake_pr:
+        description: Exact owner-authored same-repo source intake PR number
+        required: true
+        type: string
+      intake_sha:
+        description: Reviewed exact 40-character staged PR head
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: staged-native-intake
+  cancel-in-progress: false
+jobs:
+  resolve:
+    if: github.repository == 'hhftechnology/hhf-image-factory' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'hhftechnology' && github.triggering_actor == 'hhftechnology'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Read-only exact staged source preflight before allocating native runners
+        env:
+          SLUG: ${{ inputs.slug }}
+          INTAKE_PR: ${{ inputs.intake_pr }}
+          INTAKE_SHA: ${{ inputs.intake_sha }}
+        run: python3 -B scripts/staged-native-intake.py --pr "$INTAKE_PR" --sha "$INTAKE_SHA" --slug "$SLUG" --validate-only
+  native:
+    needs: resolve
+    if: github.repository == 'hhftechnology/hhf-image-factory' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'hhftechnology' && github.triggering_actor == 'hhftechnology'
+    name: staged-native-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: builder
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.1
+          driver: docker-container
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          buildkitd-flags: --debug=false
+      - name: Install exact pinned native security scanners
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir "$RUNNER_TEMP/scanners"
+          case "$ARCH" in
+            amd64) syft_sha=8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8; grype_sha=eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe ;;
+            arm64) syft_sha=3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2; grype_sha=aa47fcf12b17facbb55c7d620ce2eb819e2bc4a2fd3f1b5a67c416532cb5f145 ;;
+            *) exit 1 ;;
+          esac
+          curl -fLsS --retry 2 --proto '=https' --max-time 300 "https://github.com/anchore/syft/releases/download/v1.58.0/syft_1.58.0_linux_${ARCH}.tar.gz" -o "$RUNNER_TEMP/syft.tgz"
+          curl -fLsS --retry 2 --proto '=https' --max-time 300 "https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_${ARCH}.tar.gz" -o "$RUNNER_TEMP/grype.tgz"
+          echo "$syft_sha  $RUNNER_TEMP/syft.tgz" | sha256sum -c -
+          echo "$grype_sha  $RUNNER_TEMP/grype.tgz" | sha256sum -c -
+          tar -xOzf "$RUNNER_TEMP/syft.tgz" syft > "$RUNNER_TEMP/scanners/syft"
+          tar -xOzf "$RUNNER_TEMP/grype.tgz" grype > "$RUNNER_TEMP/scanners/grype"
+          chmod 0755 "$RUNNER_TEMP/scanners/syft" "$RUNNER_TEMP/scanners/grype"
+      - name: Verify and execute exact reviewed source-only intake
+        env:
+          SLUG: ${{ inputs.slug }}
+          INTAKE_PR: ${{ inputs.intake_pr }}
+          INTAKE_SHA: ${{ inputs.intake_sha }}
+          PLATFORM: ${{ matrix.platform }}
+          BUILDER: ${{ steps.builder.outputs.name }}
+        run: python3 -B scripts/staged-native-intake.py --pr "$INTAKE_PR" --sha "$INTAKE_SHA" --slug "$SLUG" --platform "$PLATFORM" --builder "$BUILDER" --output "$RUNNER_TEMP/intake-evidence" --scanners "$RUNNER_TEMP/scanners"
+      - name: Upload only bounded non-publishable evidence, never candidate images or archives
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: staged-intake-evidence-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/intake-evidence/intake-receipt.json
+            ${{ runner.temp }}/intake-evidence/build.log
+            ${{ runner.temp }}/intake-evidence/smoke.log
+            ${{ runner.temp }}/intake-evidence/sbom.syft.json
+            ${{ runner.temp }}/intake-evidence/grype.json
+          if-no-files-found: error
+          retention-days: 14

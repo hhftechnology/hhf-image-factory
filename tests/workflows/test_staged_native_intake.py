@@ -1,0 +1,285 @@
+import copy
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from test_recipe_scaffold import fixture as docs_fixture
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("intake", ROOT / "scripts/staged-native-intake.py")
+intake = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(intake)
+
+COMMIT = "a" * 40
+CENTRAL = "b" * 40
+SLUG = "sample"
+PREFIX = "intake/sample/"
+D = lambda c: "sha256:" + c * 64
+
+
+class Api:
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def request(self, path, method="GET", **kwargs):
+        self.calls.append((method, path))
+        if method != "GET":
+            raise AssertionError("intake must never write")
+        return copy.deepcopy(self.routes[path])
+
+
+def fixture():
+    meta, catalog = docs_fixture()
+    meta["evidence"][0]["status"] = "pending"
+    meta["compose"] = None
+    meta["compose_reason"] = "Runtime evidence pending; no Compose yet."
+    docs = intake.scaffold.generate(meta, catalog)
+    catalog["images"][0]["targets"] = []
+    recipe = {name: text.encode() for name, text in docs.items()}
+    recipe.update({"Dockerfile": b"FROM scratch\nCOPY payload /payload\n",
+                   "tests/smoke.sh": b"#!/bin/sh\nexit 0\n", "payload": b"source fixture\n",
+                   "LICENSE": b"Example license text\n", "PROVENANCE.md": b"Reviewed official source reference\n"})
+    review = {"schema": 1, "source": meta["source"], "verification_method": "signed-git-commit",
+              "signature_evidence_sha256": ["c" * 64], "notice_paths": ["LICENSE", "PROVENANCE.md"]}
+    metadata, evidence = json.dumps(meta).encode(), json.dumps(review).encode()
+    manifest = {"schema": 1, "slug": SLUG, "distribution_name": SLUG, "original_recipe_commit": "d" * 40,
+                "metadata_sha256": intake.sha256(metadata), "review_sha256": intake.sha256(evidence),
+                "files": {path: {"mode": "100755" if path == "tests/smoke.sh" else "100644",
+                                 "sha256": intake.sha256(data)} for path, data in recipe.items()}}
+    raw = {PREFIX + "manifest.json": json.dumps(manifest).encode(), PREFIX + "metadata.json": metadata,
+           PREFIX + "review.json": evidence, **{PREFIX + "recipe/" + path: data for path, data in recipe.items()}}
+    selected = {path: ("100755" if path.endswith("/tests/smoke.sh") else "100644", "blob", intake.fleet.blob_sha(data))
+                for path, data in raw.items()}
+    return raw, selected, catalog, manifest, meta, review, recipe
+
+
+def rewrite(raw, selected, path, data):
+    raw[path] = data
+    mode = selected.get(path, ("100644", "", ""))[0]
+    selected[path] = (mode, "blob", intake.fleet.blob_sha(data))
+
+
+def update_recipe(raw, selected, manifest, path, data):
+    rewrite(raw, selected, PREFIX + "recipe/" + path, data)
+    manifest["files"][path] = {"mode": selected[PREFIX + "recipe/" + path][0], "sha256": intake.sha256(data)}
+    rewrite(raw, selected, PREFIX + "manifest.json", json.dumps(manifest).encode())
+
+
+def tar_bytes(raw, selected, symlink=None, extra=None):
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode="w:gz") as tar:
+        for path, data in raw.items():
+            info = tarfile.TarInfo("hhf-image-factory-" + COMMIT + "/" + path)
+            info.mode = 0o755 if selected[path][0] == "100755" else 0o644
+            if path == symlink:
+                info.type = tarfile.SYMTYPE
+                info.linkname = "/tmp/outside"
+                tar.addfile(info)
+            else:
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        if extra:
+            info = tarfile.TarInfo("hhf-image-factory-" + COMMIT + "/" + extra)
+            info.size = 1
+            tar.addfile(info, io.BytesIO(b"x"))
+    return output.getvalue()
+
+
+class IntakeTests(unittest.TestCase):
+    def test_owner_main_context_and_reject_fork_or_untrusted_trigger(self):
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": intake.FACTORY, "GITHUB_REF": "refs/heads/main",
+               "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_ACTOR": intake.OWNER,
+               "GITHUB_TRIGGERING_ACTOR": intake.OWNER, "GITHUB_SHA": CENTRAL}
+        with patch.dict(os.environ, env, clear=True), patch.object(intake.subprocess, "check_output", return_value=CENTRAL):
+            self.assertEqual(intake.owner_context(3, COMMIT, SLUG), CENTRAL)
+            for key, val in (("GITHUB_REPOSITORY", "attacker/factory"), ("GITHUB_REF", "refs/heads/intake/sample"),
+                             ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_ACTOR", "attacker")):
+                with self.subTest(key=key), patch.dict(os.environ, {key: val}):
+                    with self.assertRaises(ValueError):
+                        intake.owner_context(3, COMMIT, SLUG)
+            with self.assertRaises(ValueError):
+                intake.owner_context(3, "main", SLUG)
+
+    def test_same_repo_exact_intake_only_pr_diff(self):
+        raw, *_ = fixture()
+        prefix = "/repos/" + intake.FACTORY
+        repo = {"id": 7, "full_name": intake.FACTORY}
+        pr = {"number": 3, "state": "open", "user": {"login": intake.OWNER},
+              "head": {"sha": COMMIT, "ref": "intake/sample", "repo": repo},
+              "base": {"ref": "main", "repo": repo}, "changed_files": len(raw)}
+        routes = {prefix: {**repo, "owner": {"login": intake.OWNER}, "default_branch": "main", "private": False, "fork": False},
+                  prefix + "/branches/main": {"commit": {"sha": CENTRAL}},
+                  prefix + "/pulls/3": pr,
+                  prefix + "/pulls/3/files?per_page=100&page=1": [{"filename": p, "status": "added"} for p in raw]}
+        api = Api(routes)
+        self.assertEqual(intake.review_pr(api, 3, COMMIT, SLUG, CENTRAL), set(raw))
+        self.assertTrue(all(m == "GET" for m, _ in api.calls))
+        for key, val in (("sha", CENTRAL), ("repo", {"id": 8, "full_name": "fork/factory"}), ("ref", "main")):
+            bad = copy.deepcopy(routes)
+            bad[prefix + "/pulls/3"]["head"][key] = val
+            with self.assertRaises(ValueError):
+                intake.review_pr(Api(bad), 3, COMMIT, SLUG, CENTRAL)
+        bad = copy.deepcopy(routes)
+        bad[prefix + "/pulls/3/files?per_page=100&page=1"][0]["filename"] = ".github/workflows/evil.yml"
+        with self.assertRaises(ValueError):
+            intake.review_pr(Api(bad), 3, COMMIT, SLUG, CENTRAL)
+        bad = copy.deepcopy(routes)
+        bad[prefix + "/pulls/3/files?per_page=100&page=1"][0]["status"] = "modified"
+        with self.assertRaises(ValueError):
+            intake.review_pr(Api(bad), 3, COMMIT, SLUG, CENTRAL)
+
+    def test_exact_git_tree_and_archive_bytes_symlinks_mutation_extra(self):
+        raw, selected, *_ = fixture()
+        with patch.object(intake.fleet, "repo_tree", return_value=("8"*40, selected)):
+            self.assertEqual(intake.tree_files(Api({}), COMMIT, SLUG, set(raw)), selected)
+        bad = copy.deepcopy(selected)
+        path = PREFIX + "recipe/payload"
+        bad[path] = ("120000", "blob", bad[path][2])
+        with patch.object(intake.fleet, "repo_tree", return_value=("8"*40, bad)):
+            with self.assertRaises(ValueError):
+                intake.tree_files(Api({}), COMMIT, SLUG, set(raw))
+        self.assertEqual(intake.archive_files(tar_bytes(raw, selected), COMMIT, selected, SLUG), raw)
+        modified = dict(raw); modified[path] += b"evil"
+        for archive in (tar_bytes(modified, selected), tar_bytes(raw, selected, symlink=path),
+                        tar_bytes(raw, selected, extra=PREFIX + "recipe/extra")):
+            with self.assertRaises(ValueError):
+                intake.archive_files(archive, COMMIT, selected, SLUG)
+
+    def test_candidate_binary_or_private_key_refused(self):
+        raw, selected, *_ = fixture()
+        for contents in (b"\0\x01", b"-----BEGIN RSA PRIVATE KEY-----\n"):
+            bad, tree = dict(raw), dict(selected)
+            rewrite(bad, tree, PREFIX + "recipe/payload", contents)
+            with self.assertRaises(ValueError):
+                intake.archive_files(tar_bytes(bad, tree), COMMIT, tree, SLUG)
+
+    def test_metadata_docs_signature_notice_and_no_registered_repo(self):
+        raw, selected, catalog, manifest, meta, review, recipe = fixture()
+        result = intake.validate_recipe(SLUG, raw, selected, catalog)
+        self.assertEqual(result[0], manifest)
+        self.assertEqual(result[-1], "Dockerfile")
+        bad = copy.deepcopy(catalog)
+        bad["images"][0]["targets"] = [{"recipe_commit": COMMIT}]
+        with self.assertRaises(ValueError):
+            intake.validate_recipe(SLUG, raw, selected, bad)
+        bad = copy.deepcopy(catalog)
+        bad["images"][0]["state"] = "blocked"
+        with self.assertRaises(ValueError):
+            intake.validate_recipe(SLUG, raw, selected, bad)
+        bad_raw, bad_tree, bad_manifest = dict(raw), dict(selected), copy.deepcopy(manifest)
+        update_recipe(bad_raw, bad_tree, bad_manifest, "README.md", b"fake published claims\n")
+        with self.assertRaisesRegex(ValueError, "documents differ"):
+            intake.validate_recipe(SLUG, bad_raw, bad_tree, catalog)
+        bad_review = copy.deepcopy(review)
+        bad_review["signature_evidence_sha256"] = []
+        contents = json.dumps(bad_review).encode()
+        bad_manifest = copy.deepcopy(manifest)
+        bad_manifest["review_sha256"] = intake.sha256(contents)
+        bad_raw, bad_tree = dict(raw), dict(selected)
+        rewrite(bad_raw, bad_tree, PREFIX + "review.json", contents)
+        rewrite(bad_raw, bad_tree, PREFIX + "manifest.json", json.dumps(bad_manifest).encode())
+        with self.assertRaisesRegex(ValueError, "signature evidence"):
+            intake.validate_recipe(SLUG, bad_raw, bad_tree, catalog)
+
+    def test_mutable_base_and_unsafe_script_refused(self):
+        raw, selected, catalog, manifest, *_ = fixture()
+        for path, data in (("Dockerfile", b"FROM alpine:latest\n"), ("tests/smoke.sh", b"docker push candidate\n"),
+                           ("tests/smoke.sh", b"docker run --privileged image\n")):
+            bad_raw, bad_tree, bad_manifest = dict(raw), dict(selected), copy.deepcopy(manifest)
+            update_recipe(bad_raw, bad_tree, bad_manifest, path, data)
+            with self.assertRaises(ValueError):
+                intake.validate_recipe(SLUG, bad_raw, bad_tree, catalog)
+
+    def test_runtime_scan_receipts_never_archive_and_cleanup_is_exact(self):
+        raw, selected, catalog, *_ = fixture()
+        staged = (*intake.validate_recipe(SLUG, raw, selected, catalog), intake.sha256(raw[PREFIX + "manifest.json"]))
+        for mode in ("pass", "scan-hold", "runtime-fail"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                scanners = root / "scanners"
+                scanners.mkdir()
+                (scanners / "syft").write_bytes(b"fixture")
+                (scanners / "grype").write_bytes(b"fixture")
+                output = root / "output"
+                calls = []
+                def executor(*args, cwd=None, log=None, **kwargs):
+                    calls.append(args)
+                    if log:
+                        log.write_text("fixture\n")
+                    if args[:2] == ("bash", "tests/smoke.sh") and mode == "runtime-fail":
+                        raise subprocess.CalledProcessError(2, args)
+                    if args[:3] == ("docker", "image", "inspect"):
+                        return D("1")
+                    return ""
+                def scan(tag, receipt, work):
+                    self.assertEqual(receipt["image_id"], D("1"))
+                    (work / "local-image.tar").write_bytes(b"never upload")
+                    (work / "sbom.syft.json").write_text("{}")
+                    (work / "grype.json").write_text("{}")
+                    receipt["scan"] = {"scanner_exit": 2 if mode == "scan-hold" else 0}
+                    if mode == "scan-hold":
+                        raise ValueError("strict scan hold")
+                with patch.object(intake, "no_docker_credentials"), patch.object(intake, "verified_scanners"):
+                    result = intake.run_intake(3, COMMIT, SLUG, CENTRAL, "linux/amd64", "local", output, scanners,
+                       stager=lambda *a: staged, executor=executor, proof=lambda *a, **k: {"native": True},
+                       inspect=lambda *a, **k: {"image_id": D("1"), "layers": [D("2")]}, scan=scan)
+                self.assertFalse(result["publishable"])
+                self.assertEqual(result["runtime_passed"], mode != "runtime-fail")
+                self.assertEqual(result["scan_passed"], mode == "pass")
+                self.assertEqual(result["status"], {"pass": "runtime-and-scan-pass", "scan-hold": "runtime-pass-security-hold",
+                                                    "runtime-fail": "hold"}[mode])
+                build = next(c for c in calls if c[:3] == ("docker", "buildx", "build"))
+                self.assertIn("--load", build)
+                self.assertNotIn("--push", build)
+                self.assertNotIn("local-image.tar", {f.name for f in output.iterdir()})
+                self.assertTrue(any(c[:3] == ("docker", "image", "rm") for c in calls))
+
+    def test_scanner_archive_and_executable_identity_reverified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "scanners"
+            source.mkdir()
+            expected = {}
+            for name in ("syft", "grype"):
+                data = name.encode()
+                (source / name).write_bytes(data)
+                archive = root / (name + ".tgz")
+                with tarfile.open(archive, "w:gz") as tar:
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    tar.addfile(member, io.BytesIO(data))
+                expected[name] = intake.native.promotion.file_hash(archive)
+            with patch.object(intake, "SCANNER_ARCHIVES", {"linux/amd64": expected}):
+                intake.verified_scanners(source, "linux/amd64", root / "verified")
+                (source / "syft").write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "executable changed"):
+                    intake.verified_scanners(source, "linux/amd64", root / "bad")
+                (source / "syft").write_bytes(b"syft")
+                (root / "grype.tgz").write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "archive identity changed"):
+                    intake.verified_scanners(source, "linux/amd64", root / "bad2")
+
+    def test_workflow_dispatch_only_fixed_native_runners_and_artifacts(self):
+        content = (ROOT / ".github/workflows/staged-native-intake.yml").read_text()
+        self.assertIn("workflow_dispatch:", content)
+        self.assertNotRegex(content, r"(?m)^\s*(pull_request|pull_request_target|schedule|push):")
+        self.assertIn("max-parallel: 2", content)
+        self.assertIn("runner: ubuntu-24.04-arm", content)
+        self.assertIn("runner: ubuntu-24.04", content)
+        self.assertIn("contents: read", content)
+        self.assertNotIn("secrets.", content)
+        self.assertNotIn("local-image.tar", content)
+        self.assertNotIn("upload-release-assets", content)
+        self.assertIn("persist-credentials: false", content)
+
+
+if __name__ == "__main__":
+    unittest.main()
