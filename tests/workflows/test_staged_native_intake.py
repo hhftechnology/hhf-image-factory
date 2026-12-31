@@ -41,21 +41,22 @@ def fixture():
     meta["evidence"][0]["status"] = "pending"
     meta["compose"] = None
     meta["compose_reason"] = "Runtime evidence pending; no Compose yet."
+    meta["source"]["digest"] = D("3")
     docs = intake.scaffold.generate(meta, catalog)
     catalog["images"][0]["targets"] = []
     recipe = {name: text.encode() for name, text in docs.items()}
-    recipe.update({"Dockerfile": b"FROM scratch\nCOPY payload /payload\n",
+    recipe.update({"Dockerfile": (f"FROM scratch\nADD --checksum={D('3')} https://codeload.github.com/example/sample/tar.gz/{COMMIT} /payload\n").encode(),
                    "tests/smoke.sh": b"#!/bin/sh\nexit 0\n", "payload": b"source fixture\n",
                    "LICENSE": b"Example license text\n", "PROVENANCE.md": b"Reviewed official source reference\n"})
     review = {"schema": 1, "source": meta["source"], "verification_method": "signed-git-commit",
-              "signature_evidence_sha256": ["c" * 64], "notice_paths": ["LICENSE", "PROVENANCE.md"]}
+              "signature_evidence": [{"path":"evidence/signature.json","sha256": intake.sha256(b'{"verified":true}')}], "notice_paths": ["LICENSE", "PROVENANCE.md"]}
     metadata, evidence = json.dumps(meta).encode(), json.dumps(review).encode()
-    manifest = {"schema": 1, "slug": SLUG, "distribution_name": SLUG, "original_recipe_commit": "d" * 40,
+    manifest = {"schema": 1, "slug": SLUG, "distribution_name": SLUG, "original_recipe_commit": meta["recipe_commit"], "staged_tree_commit": "d" * 40, "fixture_images": [],
                 "metadata_sha256": intake.sha256(metadata), "review_sha256": intake.sha256(evidence),
                 "files": {path: {"mode": "100755" if path == "tests/smoke.sh" else "100644",
                                  "sha256": intake.sha256(data)} for path, data in recipe.items()}}
     raw = {PREFIX + "manifest.json": json.dumps(manifest).encode(), PREFIX + "metadata.json": metadata,
-           PREFIX + "review.json": evidence, **{PREFIX + "recipe/" + path: data for path, data in recipe.items()}}
+           PREFIX + "review.json": evidence, PREFIX + "evidence/signature.json": b'{"verified":true}', **{PREFIX + "recipe/" + path: data for path, data in recipe.items()}}
     selected = {path: ("100755" if path.endswith("/tests/smoke.sh") else "100644", "blob", intake.fleet.blob_sha(data))
                 for path, data in raw.items()}
     return raw, selected, catalog, manifest, meta, review, recipe
@@ -115,7 +116,7 @@ class IntakeTests(unittest.TestCase):
         pr = {"number": 3, "state": "open", "user": {"login": intake.OWNER},
               "head": {"sha": COMMIT, "ref": "intake/sample", "repo": repo},
               "base": {"ref": "main", "repo": repo}, "changed_files": len(raw)}
-        routes = {prefix: {**repo, "owner": {"login": intake.OWNER}, "default_branch": "main", "private": False, "fork": False},
+        routes = {prefix: {**repo, "owner": {"login": intake.OWNER}, "default_branch": "main", "private": False, "fork": False, "archived": False, "disabled": False},
                   prefix + "/branches/main": {"commit": {"sha": CENTRAL}},
                   prefix + "/pulls/3": pr,
                   prefix + "/pulls/3/files?per_page=100&page=1": [{"filename": p, "status": "added"} for p in raw]}
@@ -179,7 +180,7 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "documents differ"):
             intake.validate_recipe(SLUG, bad_raw, bad_tree, catalog)
         bad_review = copy.deepcopy(review)
-        bad_review["signature_evidence_sha256"] = []
+        bad_review["signature_evidence"] = []
         contents = json.dumps(bad_review).encode()
         bad_manifest = copy.deepcopy(manifest)
         bad_manifest["review_sha256"] = intake.sha256(contents)
@@ -198,10 +199,83 @@ class IntakeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 intake.validate_recipe(SLUG, bad_raw, bad_tree, catalog)
 
+    def test_seed_commit_signature_fixture_and_no_claims(self):
+        raw, tree, catalog, manifest, meta, review, _ = fixture()
+        for mode in ("wrong-commit", "claim", "compose", "fixture", "missing-proof", "modified-proof"):
+            with self.subTest(mode=mode):
+                raw2, tree2, manifest2, meta2 = dict(raw), dict(tree), copy.deepcopy(manifest), copy.deepcopy(meta)
+                if mode == "wrong-commit":
+                    manifest2["original_recipe_commit"] = "e" * 40
+                elif mode == "claim":
+                    meta2["evidence"][0]["status"] = "pass"
+                elif mode == "compose":
+                    meta2["compose"] = {}
+                elif mode == "fixture":
+                    manifest2["fixture_images"] = ["alpine:latest"]
+                elif mode == "missing-proof":
+                    raw2.pop(PREFIX + "evidence/signature.json")
+                    tree2.pop(PREFIX + "evidence/signature.json")
+                else:
+                    rewrite(raw2, tree2, PREFIX + "evidence/signature.json", b"changed proof")
+                metadata = json.dumps(meta2).encode()
+                manifest2["metadata_sha256"] = intake.sha256(metadata)
+                rewrite(raw2, tree2, PREFIX + "metadata.json", metadata)
+                rewrite(raw2, tree2, PREFIX + "manifest.json", json.dumps(manifest2).encode())
+                with self.assertRaises(ValueError):
+                    intake.validate_recipe(SLUG, raw2, tree2, catalog)
+
+    def test_executable_source_and_dockerfile_escape_rejected(self):
+        _, _, _, _, meta, _, recipe = fixture()
+        base = recipe["Dockerfile"]
+        for data in (
+            b"# syntax=docker/dockerfile:latest\n" + base,
+            base + b"COPY --from=alpine:latest /bin/sh /bin/sh\n",
+            base + b"RUN --mount=from=alpine:latest,target=/mnt true\n",
+            base + b"RUN --network=host curl https://example.org\n",
+            base + b"RUN --mount=type=secret,id=key true\n",
+            base + b"ADD https://example.org/file /file\n",
+            base + b"ADD --checksum=sha256:" + b"0"*64 + b" https://example.org/file /file\n",
+            b"FROM scratch\n# " + base.splitlines()[1] + b"\n",
+            b"ARG BASE=alpine:latest\nFROM $BASE\n",
+        ):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                intake.validate_build(data, meta["source"])
+        intake.validate_build(base + b"FROM scratch AS final\nCOPY --from=0 /payload /payload\n", meta["source"])
+
+    def test_evidence_symlinks_binary_and_mutation_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "original"
+            source.write_bytes(b"hello")
+            symlink = root / "symlink"
+            symlink.symlink_to(source)
+            with self.assertRaises(ValueError):
+                intake.safe_read(symlink)
+            source.write_bytes(b"hello\0")
+            with self.assertRaises(ValueError):
+                intake.safe_read(source)
+            source.write_bytes(b"-----BEGIN RSA PRIVATE KEY-----")
+            with self.assertRaises(ValueError):
+                intake.safe_read(source)
+            output = root / "out"
+            output.mkdir()
+            (output / "build.log").write_text("build")
+            receipt = {"schema": 1, "publishable": False, "source_only": True, "factory_main": CENTRAL,
+                       "intake_pr": 3, "intake_commit": COMMIT, "slug": SLUG, "platform":"linux/amd64",
+                       "run_id": os.environ.get("GITHUB_RUN_ID"), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+                       "status":"hold", "runtime_passed":False, "scan_passed":False,
+                       "evidence_sha256":{"build.log":intake.sha256(b"build")}}
+            (output / "intake-receipt.json").write_text(json.dumps(receipt))
+            with patch.object(intake, "verify_checkout"):
+                self.assertEqual(intake.check_evidence(output,3,COMMIT,SLUG,CENTRAL,"linux/amd64"), receipt)
+                (output / "build.log").write_text("changed")
+                with self.assertRaises(ValueError):
+                    intake.check_evidence(output,3,COMMIT,SLUG,CENTRAL,"linux/amd64")
+
     def test_runtime_scan_receipts_never_archive_and_cleanup_is_exact(self):
         raw, selected, catalog, *_ = fixture()
         staged = (*intake.validate_recipe(SLUG, raw, selected, catalog), intake.sha256(raw[PREFIX + "manifest.json"]))
-        for mode in ("pass", "scan-hold", "runtime-fail"):
+        for mode in ("pass", "scan-hold", "runtime-fail", "oversized", "missing-evidence"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 scanners = root / "scanners"
@@ -217,27 +291,32 @@ class IntakeTests(unittest.TestCase):
                     if args[:2] == ("bash", "tests/smoke.sh") and mode == "runtime-fail":
                         raise subprocess.CalledProcessError(2, args)
                     if args[:3] == ("docker", "image", "inspect"):
+                        if args[-1] == "{{.Size}}":
+                            return str(intake.MAX_IMAGE + 1 if mode == "oversized" else 1024)
                         return D("1")
                     return ""
                 def scan(tag, receipt, work):
                     self.assertEqual(receipt["image_id"], D("1"))
                     (work / "local-image.tar").write_bytes(b"never upload")
                     (work / "sbom.syft.json").write_text("{}")
-                    (work / "grype.json").write_text("{}")
-                    receipt["scan"] = {"scanner_exit": 2 if mode == "scan-hold" else 0}
+                    if mode != "missing-evidence":
+                        (work / "grype.json").write_text("{}")
+                    receipt["scan"] = {"scanner_exit": 2 if mode == "scan-hold" else 0,
+                                       "sbom_sha256": intake.sha256(b"{}"), "grype_sha256": intake.sha256(b"{}")}
                     if mode == "scan-hold":
                         raise ValueError("strict scan hold")
-                with patch.object(intake, "no_docker_credentials"), patch.object(intake, "verified_scanners"):
+                with patch.object(intake, "no_docker_credentials"), patch.object(intake, "verified_scanners"), patch.object(intake, "verify_checkout"):
                     result = intake.run_intake(3, COMMIT, SLUG, CENTRAL, "linux/amd64", "local", output, scanners,
                        stager=lambda *a: staged, executor=executor, proof=lambda *a, **k: {"native": True},
                        inspect=lambda *a, **k: {"image_id": D("1"), "layers": [D("2")]}, scan=scan)
                 self.assertFalse(result["publishable"])
-                self.assertEqual(result["runtime_passed"], mode != "runtime-fail")
+                self.assertEqual(result["runtime_passed"], mode not in {"runtime-fail", "oversized"})
                 self.assertEqual(result["scan_passed"], mode == "pass")
                 self.assertEqual(result["status"], {"pass": "runtime-and-scan-pass", "scan-hold": "runtime-pass-security-hold",
-                                                    "runtime-fail": "hold"}[mode])
+                                                    "runtime-fail": "hold", "oversized": "hold", "missing-evidence": "runtime-pass-security-hold"}[mode])
                 build = next(c for c in calls if c[:3] == ("docker", "buildx", "build"))
                 self.assertIn("--load", build)
+                self.assertEqual(build[build.index("--network")+1], "none")
                 self.assertNotIn("--push", build)
                 self.assertNotIn("local-image.tar", {f.name for f in output.iterdir()})
                 self.assertTrue(any(c[:3] == ("docker", "image", "rm") for c in calls))
@@ -279,6 +358,8 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn("local-image.tar", content)
         self.assertNotIn("upload-release-assets", content)
         self.assertIn("persist-credentials: false", content)
+        self.assertIn("steps.intake.outputs.evidence_ready == 'true'", content)
+        self.assertIn("steps.proof.outputs.safe == 'true'", content)
 
 
 if __name__ == "__main__":

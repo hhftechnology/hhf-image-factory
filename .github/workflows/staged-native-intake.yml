@@ -81,6 +81,7 @@ jobs:
           tar -xOzf "$RUNNER_TEMP/grype.tgz" grype > "$RUNNER_TEMP/scanners/grype"
           chmod 0755 "$RUNNER_TEMP/scanners/syft" "$RUNNER_TEMP/scanners/grype"
       - name: Verify and execute exact reviewed source-only intake
+        id: intake
         env:
           SLUG: ${{ inputs.slug }}
           INTAKE_PR: ${{ inputs.intake_pr }}
@@ -88,8 +89,21 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           BUILDER: ${{ steps.builder.outputs.name }}
         run: python3 -B scripts/staged-native-intake.py --pr "$INTAKE_PR" --sha "$INTAKE_SHA" --slug "$SLUG" --platform "$PLATFORM" --builder "$BUILDER" --output "$RUNNER_TEMP/intake-evidence" --scanners "$RUNNER_TEMP/scanners"
+      - name: Verify exact bounded evidence before artifact upload
+        if: always() && steps.intake.outputs.evidence_ready == 'true'
+        id: proof
+        env:
+          SLUG: ${{ inputs.slug }}
+          INTAKE_PR: ${{ inputs.intake_pr }}
+          INTAKE_SHA: ${{ inputs.intake_sha }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          python3 -B scripts/staged-native-intake.py --pr "$INTAKE_PR" --sha "$INTAKE_SHA" --slug "$SLUG" --platform "$PLATFORM" --output "$RUNNER_TEMP/intake-evidence" --check-evidence
+          echo "safe=true" >> "$GITHUB_OUTPUT"
       - name: Upload only bounded non-publishable evidence, never candidate images or archives
-        if: always()
+        if: always() && steps.proof.outputs.safe == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: staged-intake-evidence-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
