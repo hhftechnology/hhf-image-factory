@@ -14,7 +14,8 @@
     {
       "slug": "alpine",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Docker Hub namespace already contains hhftechnology/alpine; owner-approved alternative required before publication. No overwrite or adoption."
     },
     {
       "slug": "alpine-build",
@@ -311,12 +312,14 @@
     {
       "slug": "kms",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Activation-related tooling requires separate legal/security clearance for legitimate use; no build or publication authorized."
     },
     {
       "slug": "kms-gui",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Activation-related tooling requires separate legal/security clearance for legitimate use; no build or publication authorized."
     },
     {
       "slug": "lego",
@@ -537,7 +540,8 @@
     {
       "slug": "plex",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Upstream proprietary redistribution rights and image licensing not established; hold until written clearance."
     },
     {
       "slug": "pocket-id",
@@ -739,17 +743,20 @@
     {
       "slug": "unifi",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Upstream proprietary redistribution rights and image licensing not established; hold until written clearance."
     },
     {
       "slug": "unifi-network-application",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Upstream proprietary redistribution rights and image licensing not established; hold until written clearance."
     },
     {
       "slug": "unifi-video",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Upstream proprietary redistribution rights and end-of-life security review not established."
     },
     {
       "slug": "uosserver",
@@ -775,7 +782,8 @@
     {
       "slug": "windows-update-cache",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Microsoft artifact redistribution, cache terms and permitted use not yet reviewed."
     },
     {
       "slug": "wordpress",
@@ -785,7 +793,8 @@
     {
       "slug": "xmrig",
       "license_signal": "Official upstream source and license review pending",
-      "state": "pending"
+      "state": "blocked",
+      "reason": "Special-risk mining workload requires explicit authorized-resource use, license, security and runtime review before admission."
     },
     {
       "slug": "zigbee2mqtt",

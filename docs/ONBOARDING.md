@@ -1,0 +1,48 @@
+# Namespace onboarding review
+
+The onboarding planner is read-only. It does not create or adopt repositories,
+grant access, copy secrets, create packages, or publish. It needs a dated
+owner namespace snapshot with all catalog slugs, not anonymous HTTP 404 alone.
+
+    python3 scripts/onboarding-plan.py --catalog catalog/catalog.json \
+      --namespace-evidence /path/to/private-snapshot.json --slug caddy
+
+Omit --slug to list the entire catalog. A selected batch is bounded to 15
+distinct names. The report cannot authorize creation or publication, even
+when every namespace shows clear. Re-check live authenticated ownership and
+name availability at action time, verify source/license and actual recipe
+test evidence, then obtain owner approval for the exact batch.
+
+Evidence schema:
+- owner: exact HHF account; catalog_count: exact catalog image count;
+  checked_utc: UTC ISO timestamp at most 24 hours old.
+- ghcr_authenticated_owner_package_count: nonnegative integer only after
+  successful authenticated inventory, otherwise null.
+- docker_hub_public_inventory_complete and
+  docker_hub_private_inventory_verified: booleans; private verification must
+  come from an authorized owner account, not a public request.
+- records: one per catalog slug, with slug, github_repo (exact proposed
+  name), github_repo_exists boolean, ghcr_name_status (free/exists/unknown),
+  docker_hub_public_name_exists (true/false/null), and
+  docker_hub_private_name_status (free/exists/unknown).
+
+A snapshot is not an independent proof of its own assertions. Keep private
+inventory data out of the public repository. A successful dry-run makes
+only a review proposal, never a release authorization. Any existing name
+is a hold, not an adoption or overwrite request. The four already approved
+pilot repositories are maintained as separate known resources, not recreated.
+
+## December 31, 2026 preflight
+
+All 135 names were read against the authenticated GitHub owner repository
+inventory. Only four existing approved pilot recipe names matched:
+distroless, go, caddy, node. Their existing repositories are not overwritten.
+A complete public Docker Hub namespace enumeration returned an existing
+alpine name. The owner reported removing it; the immediate public readback
+still found it. The name remains blocked until refreshed verification.
+The GitHub session lacked the read:packages access required for authenticated
+GHCR inventory; Docker Hub private namespace access remains unverified.
+No name is marked cleared for public publication, and the planner holds
+all 135 on the observed snapshot. Do not use a broad-scoped token just to
+satisfy a check. The owner can complete the minimal read-only authorization
+at the next review gate.

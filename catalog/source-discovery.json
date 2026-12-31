@@ -33,12 +33,30 @@
     {
       "slug": "alpine",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/alpinelinux/aports",
+          "repository": "https://github.com/alpinelinux/aports",
+          "license_index": null,
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "alpine-build",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/alpinelinux/aports",
+          "repository": "https://github.com/alpinelinux/aports",
+          "license_index": null,
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "alpine-mirror",
@@ -48,17 +66,44 @@
     {
       "slug": "apk",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/alpinelinux/apk-tools",
+          "repository": "https://github.com/alpinelinux/apk-tools",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "apk-build",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/alpinelinux/apk-tools",
+          "repository": "https://github.com/alpinelinux/apk-tools",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "ash",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/mirror/busybox",
+          "repository": "https://github.com/mirror/busybox",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "beszel",
@@ -91,22 +136,58 @@
     {
       "slug": "bind",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/isc-projects/bind9",
+          "repository": "https://github.com/isc-projects/bind9",
+          "license_index": "MPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "bsc",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/bnb-chain/bsc",
+          "repository": "https://github.com/bnb-chain/bsc",
+          "license_index": "LGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "certbot",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/certbot/certbot",
+          "repository": "https://github.com/certbot/certbot",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "chown",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/coreutils/coreutils",
+          "repository": "https://github.com/coreutils/coreutils",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "chrony",
@@ -115,6 +196,14 @@
         {
           "candidate": "https://gitlab.com/chrony/chrony",
           "status": "repository not yet verified"
+        },
+        {
+          "candidate": "https://github.com/mlichvar/chrony",
+          "repository": "https://github.com/mlichvar/chrony",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
         }
       ]
     },
@@ -135,7 +224,16 @@
     {
       "slug": "coturn",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/coturn/coturn",
+          "repository": "https://github.com/coturn/coturn",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "cron",
@@ -159,7 +257,16 @@
     {
       "slug": "dotnetsdk",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/dotnet/sdk",
+          "repository": "https://github.com/dotnet/sdk",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "ente",
@@ -178,7 +285,16 @@
     {
       "slug": "eth",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/ethereum/go-ethereum",
+          "repository": "https://github.com/ethereum/go-ethereum",
+          "license_index": "LGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "eth-checkpoint-sync",
@@ -193,17 +309,44 @@
     {
       "slug": "express",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/expressjs/express",
+          "repository": "https://github.com/expressjs/express",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "ftp",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/jedisct1/pure-ftpd",
+          "repository": "https://github.com/jedisct1/pure-ftpd",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "galera",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/codership/galera",
+          "repository": "https://github.com/mariadb-corporation/galera",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "github-runner",
@@ -222,7 +365,16 @@
     {
       "slug": "github-workflow",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/actions/runner",
+          "repository": "https://github.com/actions/runner",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "graylog",
@@ -241,12 +393,30 @@
     {
       "slug": "hardhat",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/NomicFoundation/hardhat",
+          "repository": "https://github.com/NomicFoundation/hardhat",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "hashicorp-vault",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/hashicorp/vault",
+          "repository": "https://github.com/hashicorp/vault",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "homeassistant",
@@ -289,7 +459,16 @@
     {
       "slug": "image-bazel",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/bazelbuild/bazel",
+          "repository": "https://github.com/bazelbuild/bazel",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "immich-share-proxy",
@@ -299,7 +478,16 @@
     {
       "slug": "influxdb",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/influxdata/influxdb",
+          "repository": "https://github.com/influxdata/influxdb",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "joplin",
@@ -323,12 +511,30 @@
     {
       "slug": "kea",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/isc-projects/kea",
+          "repository": "https://github.com/isc-projects/kea",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "keeweb",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/keeweb/keeweb",
+          "repository": "https://github.com/keeweb/keeweb",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "keycloak",
@@ -474,7 +680,16 @@
     {
       "slug": "minetest",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/luanti-org/luanti",
+          "repository": "https://github.com/luanti-org/luanti",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "minio",
@@ -587,37 +802,100 @@
     {
       "slug": "nextcloud",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/nextcloud/server",
+          "repository": "https://github.com/nextcloud/server",
+          "license_index": "AGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "nextjs",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/vercel/next.js",
+          "repository": "https://github.com/vercel/next.js",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "nextjs-cluster",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/vercel/next.js",
+          "repository": "https://github.com/vercel/next.js",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "nginx",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/nginx/nginx",
+          "repository": "https://github.com/nginx/nginx",
+          "license_index": "BSD-2-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "node-hid",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/node-hid/node-hid",
+          "repository": "https://github.com/node-hid/node-hid",
+          "license_index": "BSD-3-Clause",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "novnc",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/novnc/noVNC",
+          "repository": "https://github.com/novnc/noVNC",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "ntp",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/ntp-project/ntp",
+          "repository": "https://github.com/ntp-project/ntp",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "openbao",
@@ -678,7 +956,16 @@
     {
       "slug": "pgbouncer",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/pgbouncer/pgbouncer",
+          "repository": "https://github.com/pgbouncer/pgbouncer",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "pgcluster",
@@ -777,12 +1064,30 @@
     {
       "slug": "prysm",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/OffchainLabs/prysm",
+          "repository": "https://github.com/OffchainLabs/prysm",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "pwsh",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/PowerShell/PowerShell",
+          "repository": "https://github.com/PowerShell/PowerShell",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "python",
@@ -871,27 +1176,72 @@
     {
       "slug": "react",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/facebook/react",
+          "repository": "https://github.com/react/react",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "redis-insight",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/redis/RedisInsight",
+          "repository": "https://github.com/redis/RedisInsight",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "registry",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/distribution/distribution",
+          "repository": "https://github.com/distribution/distribution",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "registry-proxy",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/distribution/distribution",
+          "repository": "https://github.com/distribution/distribution",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "rsyslog",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/rsyslog/rsyslog",
+          "repository": "https://github.com/rsyslog/rsyslog",
+          "license_index": "LGPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "rust",
@@ -929,17 +1279,44 @@
     {
       "slug": "sftp",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/openssh/openssh-portable",
+          "repository": "https://github.com/openssh/openssh-portable",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "smtp",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/haraka/Haraka",
+          "repository": "https://github.com/haraka/Haraka",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "socket-proxy",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/Tecnativa/docker-socket-proxy",
+          "repository": "https://github.com/Tecnativa/docker-socket-proxy",
+          "license_index": "Apache-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "sonarr",
@@ -977,7 +1354,16 @@
     {
       "slug": "supervisor",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/Supervisor/supervisor",
+          "repository": "https://github.com/Supervisor/supervisor",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "syncthing",
@@ -1026,7 +1412,16 @@
     {
       "slug": "telegraf",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/influxdata/telegraf",
+          "repository": "https://github.com/influxdata/telegraf",
+          "license_index": "MIT",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "tinyauth",
@@ -1122,7 +1517,16 @@
     {
       "slug": "volume-rsync",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/RsyncProject/rsync",
+          "repository": "https://github.com/RsyncProject/rsync",
+          "license_index": "NOASSERTION",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "windows-update-cache",
@@ -1132,12 +1536,30 @@
     {
       "slug": "wordpress",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/WordPress/wordpress-develop",
+          "repository": "https://github.com/WordPress/wordpress-develop",
+          "license_index": "GPL-2.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "xmrig",
       "state": "pending",
-      "candidates": []
+      "candidates": [
+        {
+          "candidate": "https://github.com/xmrig/xmrig",
+          "repository": "https://github.com/xmrig/xmrig",
+          "license_index": "GPL-3.0",
+          "archived": false,
+          "fork": false,
+          "status": "Repository existence verified; official ownership, exact source, recipe intent and redistribution review remain pending."
+        }
+      ]
     },
     {
       "slug": "zigbee2mqtt",
