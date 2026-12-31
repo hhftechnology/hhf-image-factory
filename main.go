@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -12,16 +13,22 @@ import (
 
 func run(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: factory validate|plan|candidate --catalog <file> [--changed <slug/variant,...>]")
+		return errors.New("usage: factory validate|plan|candidate|poll --catalog <file> [--changed <slug/variant,...>]")
 	}
 	action := args[0]
-	if action != "validate" && action != "plan" && action != "candidate" {
+	if action != "validate" && action != "plan" && action != "candidate" && action != "poll" {
 		return fmt.Errorf("unknown command %q", action)
 	}
 	flags := flag.NewFlagSet(action, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	catalog := flags.String("catalog", "", "catalog JSON file")
 	var changed *string
+	var policy *string
+	var policyOnly *bool
+	if action == "poll" {
+		policy = flags.String("policy", "", "reviewed poll policy JSON")
+		policyOnly = flags.Bool("validate-only", false, "validate poll policy without network")
+	}
 	if action == "plan" || action == "candidate" {
 		changed = flags.String("changed", "", "comma-separated changed target IDs")
 	}
@@ -49,6 +56,29 @@ func run(args []string, stdout, stderr io.Writer) error {
 	}
 	encoder := json.NewEncoder(stdout)
 	encoder.SetIndent("", "  ")
+	if action == "poll" {
+		if *policy == "" {
+			return errors.New("poll requires --policy")
+		}
+		spec, err := loadPollPolicy(*policy)
+		if err != nil {
+			return err
+		}
+		if *policyOnly {
+			if err := validatePollPolicy(g, spec); err != nil {
+				return err
+			}
+			return encoder.Encode(map[string]int{"schema": 1, "poll_entries": len(spec.Entries)})
+		}
+		report, err := Poll(context.Background(), g, spec, nil)
+		if err != nil {
+			return err
+		}
+		if err := encoder.Encode(report); err != nil {
+			return fmt.Errorf("write poll report: %w", err)
+		}
+		return nil
+	}
 	if action == "validate" {
 		summary := struct {
 			Schema       int `json:"schema"`

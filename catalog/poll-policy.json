@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "target": "caddy/default",
+      "repository": "https://github.com/caddyserver/caddy",
+      "adapter": "github-release-semver",
+      "tag_prefix": "v"
+    }
+  ]
+}
