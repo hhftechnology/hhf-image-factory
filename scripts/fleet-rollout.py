@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -100,7 +101,8 @@ def verify_tracked_bytes(root, path, data):
     need(tracked == data, "reviewed input bytes differ from tracked blob")
 
 
-CONTROL_PATHS = ("catalog/catalog.json", "catalog/poll-policy.json", "catalog/fleet-rollout.json")
+CONTROL_PATHS = ("catalog/catalog.json", "catalog/poll-policy.json", "catalog/fleet-rollout.json",
+                 "catalog/publication-policy.json", "catalog/repository-docs/ash.json")
 
 
 def control_bytes(root, path, require_tracked=False):
@@ -162,7 +164,8 @@ def catalog_targets(doc):
 
 
 def validate(root, require_tracked=False):
-    catalog = catalog_targets(decode(control_bytes(root, "catalog/catalog.json", require_tracked)))
+    catalog_document = decode(control_bytes(root, "catalog/catalog.json", require_tracked))
+    catalog = catalog_targets(catalog_document)
     policy = decode(control_bytes(root, "catalog/poll-policy.json", require_tracked))
     need(policy.get("schema") == 1 and isinstance(policy.get("entries"), list) and len(policy["entries"]) <= 5, "invalid source poll policy")
     approved = {e["target"]: e for e in policy["entries"]}
@@ -199,11 +202,22 @@ def validate(root, require_tracked=False):
     need(isinstance(manifest["managed"], list) and len(manifest["managed"]) <= 135, "invalid managed fleet")
     managed, repos = {}, set()
     for row in manifest["managed"]:
-        fields(row, "target repository repository_id base_sha render")
+        need(isinstance(row, dict), "invalid managed row")
+        docs_only = row.get("docs_only", False)
+        fields(row, "target repository repository_id base_sha render" + (" docs_only" if "docs_only" in row else ""))
+        need(type(docs_only) is bool and ("docs_only" not in row or docs_only), "invalid explicit docs-only enrollment")
         tid = row["target"]
         need(tid in catalog and tid not in managed, "unknown or duplicate managed target")
         image, target, expected_repo = catalog[tid]
-        need(image["state"] != "blocked" and target["state"] != "blocked", "blocked managed target")
+        blocked = image["state"] == "blocked" or target["state"] == "blocked"
+        need(not blocked or docs_only, "blocked managed target")
+        if docs_only:
+            need(tid == "ash/default" and row["repository"] == OWNER + "/hhf-image-ash"
+                 and row["repository_id"] == 1519239698 and row["render"] == [],
+                 "docs-only enrollment is restricted to exact Ash pilot without source renderer")
+            publication = decode(control_bytes(root, "catalog/publication-policy.json", require_tracked))
+            need(publication.get("enabled") is False and publication.get("releases") == [],
+                 "docs-only pilot requires disabled publication")
         need(row["repository"] == target.get("recipe_repository") == expected_repo and expected_repo != FACTORY, "managed repository mismatch")
         need(row["repository"] not in repos, "one enrolled target per recipe repository")
         need(type(row["repository_id"]) is int and row["repository_id"] > 0, "invalid repository identity")
@@ -243,6 +257,10 @@ def validate(root, require_tracked=False):
             need(tid in managed and tid not in seen, "unknown or repeated rollout target")
             seen.add(tid)
             image, target, _ = catalog[tid]
+            docs_only = managed[tid].get("docs_only", False)
+            if docs_only:
+                need(kind == "docs" and scope == "single" and len(rows) == 1,
+                     "docs-only target cannot receive source/workflow/fleet rollout")
             if kind == "source":
                 need(tid not in source_targets, "unretired competing source plan for target")
                 source_targets.add(tid)
@@ -257,6 +275,9 @@ def validate(root, require_tracked=False):
                 need(row["upstream"] is None, "upstream lock allowed only for source updates")
             files = row["files"]
             need(isinstance(files, list) and 0 < len(files) <= 12, "invalid replacement list")
+            if docs_only:
+                need(len(files) == 1 and isinstance(files[0], dict) and files[0].get("path") == "README.md",
+                     "docs-only target requires exact README")
             paths = set()
             for f in files:
                 fields(f, "path before after asset")
@@ -270,6 +291,16 @@ def validate(root, require_tracked=False):
                 need(exact(f["asset"], r"[a-z0-9][a-z0-9-]{0,80}/[a-z0-9][a-z0-9.-]{0,120}"), "invalid asset path")
                 data = read_asset(root, f["asset"], require_tracked)
                 need(digest(data) == f["after"], "replacement bytes mismatch")
+                if docs_only:
+                    need(exact(f["before"], DIGEST) and f["before"] != f["after"]
+                         and f["asset"].split("/", 1)[0] == cid, "docs-only replacement requires exact changed preimage")
+                    meta = decode(control_bytes(root, "catalog/repository-docs/ash.json", require_tracked))
+                    spec = importlib.util.spec_from_file_location("recipe_scaffold", ROOT / "scripts/recipe-scaffold.py")
+                    scaffold = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(scaffold)
+                    need(meta["slug"] == "ash" and meta["recipe_commit"] == managed[tid]["base_sha"]
+                         and data == scaffold.generate(meta, catalog_document)["README.md"].encode(),
+                         "docs-only bytes differ from reviewed renderer or base")
                 if kind == "source":
                     need(f["before"] is not None, "source rollout cannot introduce new file")
                     if path in {"Dockerfile", "arch.dockerfile"}:

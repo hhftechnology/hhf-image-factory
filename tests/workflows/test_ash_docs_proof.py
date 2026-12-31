@@ -25,7 +25,7 @@ class API:
         self.original=b"# old README\n"
         self.manifest={"schema":1,"apply_enabled":True,"auto_on_merge":False,"active_change":"ash-docs",
             "bot_login":P.BOT,"bot_id":P.BOT_ID,"managed":[{"target":P.TARGET,"repository":P.ASH,
-                "repository_id":P.ASH_ID,"base_sha":BASE,"render":[]}],
+                "repository_id":P.ASH_ID,"base_sha":BASE,"render":[],"docs_only":True}],
             "changes":[{"id":"ash-docs","kind":"docs","scope":"single","workflow_review":False,
                 "targets":[{"target":P.TARGET,"upstream":None,"files":[{"path":"README.md",
                     "before":P.fleet.digest(self.original),"after":P.fleet.digest(self.readme),
