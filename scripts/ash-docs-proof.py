@@ -94,7 +94,7 @@ def approved_file(manifest, catalog, meta, base):
     rows = manifest["managed"]
     need(type(rows) is list and len(rows) == 1, "pilot must enroll only Ash")
     row = rows[0]
-    need(row == {"target":TARGET,"repository":ASH,"repository_id":ASH_ID,"base_sha":base,"render":[]},
+    need(row == {"target":TARGET,"repository":ASH,"repository_id":ASH_ID,"base_sha":base,"render":[],"docs_only":True},
          "pilot managed target/base differs")
     merge.canonical(catalog,"ash",ASH)
     image = next(i for i in catalog["images"] if i["slug"] == "ash")

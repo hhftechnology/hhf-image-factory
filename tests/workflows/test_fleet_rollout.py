@@ -115,6 +115,96 @@ class FleetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.validated()
 
+    def blocked_ash(self):
+        # Use the real checked-in blocked Ash metadata and exact deterministic renderer.
+        self.catalog = json.loads((ROOT / "catalog/catalog.json").read_text())
+        meta = json.loads((ROOT / "catalog/repository-docs/ash.json").read_text())
+        target = next(i for i in self.catalog["images"] if i["slug"] == "ash")
+        self.assertEqual(target["state"], "blocked")
+        self.assertEqual(target["targets"][0]["state"], "blocked")
+        spec = importlib.util.spec_from_file_location("scaffold", ROOT / "scripts/recipe-scaffold.py")
+        scaffold = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scaffold)
+        readme = scaffold.generate(meta, self.catalog)["README.md"].encode()
+        (self.root / "catalog/repository-docs").mkdir()
+        (self.root / "catalog/repository-docs/ash.json").write_text(json.dumps(meta))
+        (self.root / "catalog/publication-policy.json").write_text(json.dumps({"schema":1,"enabled":False,"releases":[]}))
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(readme)
+        self.managed.update(target="ash/default", repository="hhftechnology/hhf-image-ash",
+                            repository_id=1519239698, base_sha=meta["recipe_commit"], docs_only=True)
+        self.row.update(target="ash/default")
+        self.row["files"][0]["after"] = fleet.digest(readme)
+        return readme
+
+    def test_blocked_ash_explicit_docs_only_and_no_readiness_change(self):
+        self.blocked_ash()
+        old = copy.deepcopy(self.catalog)
+        manifest, managed, changes, _, _ = self.validated()
+        self.assertTrue(managed["ash/default"]["docs_only"])
+        self.assertEqual(changes["change"]["kind"], "docs")
+        self.assertFalse(manifest["apply_enabled"])
+        self.assertEqual(self.catalog, old)
+        self.managed.pop("docs_only")
+        with self.assertRaisesRegex(ValueError, "blocked managed target"):
+            self.validated()
+
+    def test_blocked_ash_source_workflow_fleet_wrong_path_and_identity_denied(self):
+        self.blocked_ash()
+        for kind, scope, workflow in (("source","single",False), ("workflow","single",True), ("docs","fleet",False)):
+            self.change.update(kind=kind, scope=scope, workflow_review=workflow)
+            with self.assertRaisesRegex(ValueError, "docs-only target"):
+                self.validated()
+        self.change.update(kind="docs", scope="single", workflow_review=False)
+        file = self.row["files"][0]
+        for path in ("compose.yml", "Dockerfile", ".github/workflows/native.yml"):
+            file["path"] = path
+            with self.assertRaisesRegex(ValueError, "exact README"):
+                self.validated()
+        file["path"] = "README.md"
+        for key, value in (("repository_id", 123), ("render", [{"path":"Dockerfile"}])):
+            old = self.managed[key]
+            self.managed[key] = value
+            with self.assertRaisesRegex(ValueError, "restricted to exact Ash"):
+                self.validated()
+            self.managed[key] = old
+
+    def test_blocked_ash_no_publication_and_exact_renderer_bytes(self):
+        readme = self.blocked_ash()
+        publication = self.root / "catalog/publication-policy.json"
+        for policy in ({"enabled":True,"releases":[]}, {"enabled":False,"releases":[{}]}):
+            publication.write_text(json.dumps(policy))
+            with self.assertRaisesRegex(ValueError, "disabled publication"):
+                self.validated()
+        publication.write_text(json.dumps({"enabled":False,"releases":[]}))
+        file = self.row["files"][0]
+        for invalid in (None, file["after"]):
+            old = file["before"]
+            file["before"] = invalid
+            with self.assertRaisesRegex(ValueError, "changed preimage"):
+                self.validated()
+            file["before"] = old
+        bad = readme + b"unreviewed text"
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(bad)
+        file["after"] = fleet.digest(bad)
+        with self.assertRaisesRegex(ValueError, "reviewed renderer"):
+            self.validated()
+
+    def test_blocked_ash_tracked_metadata_and_publication_policy(self):
+        self.blocked_ash()
+        self.write()
+        subprocess.run(["git","init","-q",str(self.root)],check=True,env=fleet.child_env())
+        subprocess.run(["git","-C",str(self.root),"add","catalog","fleet-assets"],check=True,env=fleet.child_env())
+        subprocess.run(["git","-C",str(self.root),"-c","user.name=test","-c","user.email=test@example.invalid",
+                        "commit","-qm","fixture"],check=True,env=fleet.child_env())
+        fleet.validate(self.root, require_tracked=True)
+        for path in ("catalog/repository-docs/ash.json", "catalog/publication-policy.json"):
+            f = self.root / path
+            old = f.read_bytes()
+            f.write_bytes(old+b" ")
+            with self.assertRaisesRegex(ValueError, "tracked"):
+                fleet.validate(self.root, require_tracked=True)
+            f.write_bytes(old)
+
     def test_wrong_repository_and_id_and_stale_pin(self):
         for k, v in (("repository", "other/hhf-image-neutral"), ("base_sha", COMMIT), ("repository_id", 0)):
             with self.subTest(k=k), self.assertRaises(ValueError):
@@ -501,7 +591,7 @@ class FleetTests(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.root), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
                         "commit", "-qm", "fixture"], check=True, env=fleet.child_env())
         fleet.validate(self.root, require_tracked=True)
-        for path in fleet.CONTROL_PATHS:
+        for path in fleet.CONTROL_PATHS[:3]:
             file = self.root / path
             original = file.read_bytes()
             file.write_bytes(original + b" ")
