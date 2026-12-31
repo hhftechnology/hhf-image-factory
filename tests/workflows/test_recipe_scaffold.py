@@ -68,6 +68,7 @@ class TestScaffold(unittest.TestCase):
         git("init", "-q")
         git("config", "user.name", "test")
         git("config", "user.email", "test@example.invalid")
+        git("config", "--local", "commit.gpgsign", "false")
         (docs / "tests").mkdir()
         (docs / "tests/smoke.sh").write_text('printf "smoke\\n" >> "$PROBE_LOG"\n')
         (docs / "Dockerfile").write_text("FROM scratch\n")
