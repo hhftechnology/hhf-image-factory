@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "slug": "openbao",
+  "title": "HHF Secrets Service",
+  "description": "Nonroot packaging of the exact GPG-verified official OpenBao 2.7.4 release binaries, requiring explicit operator configuration and preserving encrypted secret-storage behavior.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/openbao/openbao",
+    "revision": "d4c90227aed1b223f313500d5aaccef7c39fdc3f",
+    "artifact": "official-artifact-derived",
+    "digest": null,
+    "archives": [
+      {
+        "platform": "linux/amd64",
+        "url": "https://github.com/openbao/openbao/releases/download/v2.7.4/openbao_2.7.4_linux_amd64.tar.gz",
+        "digest": "sha256:07da74902ea02b35acf06dd5e446e02fd8dd982f82ca06a0ae6c4e27a38d0cd4"
+      },
+      {
+        "platform": "linux/arm64",
+        "url": "https://github.com/openbao/openbao/releases/download/v2.7.4/openbao_2.7.4_linux_arm64.tar.gz",
+        "digest": "sha256:983ce6e4c9bc431d2f8767f72286bb4989859c3526ecc30c529d2c36a7c098b8"
+      }
+    ],
+    "source_archive": {
+      "url": "https://codeload.github.com/openbao/openbao/tar.gz/d4c90227aed1b223f313500d5aaccef7c39fdc3f",
+      "digest": "sha256:f338490574e7ce777bb1198a7f354e27d9c0d954cb4c6e9c71a9d1fe4aef3cfc"
+    }
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "2.7.4",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "a4e4225ac56d1b3e5e598ab779c9ab1743230f05",
+  "license": "OpenBao MPL-2.0 exact upstream release/source notice plus bundled source and Go standard license/PATENTS preserved. Reedsolomon linked v1.0.0 lacks original license; later license-only direct descendant with unchanged source verified and exact MIT notice retained, applicability HOLD. Full UI/base/transitive notices, corresponding-source distribution, trademark and license review remain held; no binary release approval.",
+  "evidence": [
+    {
+      "label": "Official upstream signatures and source identity",
+      "url": "https://github.com/openbao/openbao/releases/tag/v2.7.4",
+      "status": "pass",
+      "scope": "Immutable official release and signed Git commit. Independent GPG verification of exact signed checksums, Linux AMD64/ARM64 artifacts and upstream SBOMs using published primary/signing-key fingerprints. Both ELF/Go revision/architecture metadata agree, 287 direct Go checksums and four declared local replacements match exact source. Offline verification rejects tampered manifest and Dockerfile pin."
+    },
+    {
+      "label": "Local native AMD64 isolated secret-storage acceptance",
+      "url": null,
+      "status": "pending",
+      "scope": "Prior locally prepared source runtime passed; neutral OCI title and repository guard changed, exact hosted retest pending. Actual synthetic-only PebbleDB init/unseal, wrong unseal and sealed refusal, root vs scoped reader authorization, wrong/anonymous token403, stale CAS400, token revocation and KV persistence/deletion across two restarts. UID1000, read-only root/caps dropped, private network and no host port, missing operator config startup refused. No real secrets or real IAM touched."
+    },
+    {
+      "label": "Signed upstream SBOM and release hold",
+      "url": null,
+      "status": "hold",
+      "scope": "Signed official SPDX 294 package records per binary, not independent complete final-image SBOM or current scan. Embedded UI and complete component/license/corresponding source including later MIT applicability require review. Native hosted AMD64/ARM64, strict independent scan, production TLS/HA/backup/upgrade, signing and promotion pending."
+    },
+    {
+      "label": "Neutral distribution identity",
+      "url": null,
+      "status": "hold",
+      "scope": "Owner-approved independent neutral name. Prior local source recipe 7a19455fd7b640497b4619f851741a321c3f5158; new OCI title and exact repository guard require native AMD64/ARM64 retest. No release-ready or published claim."
+    },
+    {
+      "label": "Hosted exact registered main native acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-secrets-service/actions/runs/52989974051",
+      "status": "hold",
+      "scope": "a4e4225ac56d1b3e5e598ab779c9ab1743230f05: AMD64 actual synthetic isolated init/unseal, wrong/anonymous access refusal, scoped token, stale CAS, token revocation and persistence. ARM64 exact archive checksum and license passed; extracted executable SHA refusal due 63-char typo, no runtime/scan."
+    },
+    {
+      "label": "Hosted exact-image strict security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-secrets-service/actions/runs/52989974051",
+      "status": "hold",
+      "scope": "amd64: {'High': 15, 'Medium': 8, 'Unknown': 1}, 309 packages, 6 distinct High/Critical IDs, exit 2; arm64: build refused before smoke/scan"
+    },
+    {
+      "label": "Separate unmerged checksum correction PR native/scan",
+      "url": "https://github.com/hhftechnology/hhf-image-secrets-service/actions/runs/52990904948",
+      "status": "hold",
+      "scope": "Exact separately reviewed PR 5ccc8b328aa69e62462d61e228e112d919f861ce: verified 64-hex member SHA from unchanged signed archive; original main remains blocked. Both native builds, signature validation and smoke PASS; strict scan HOLD. amd64: {'High': 15, 'Medium': 8, 'Unknown': 1}, 309 packages, 6 distinct High/Critical IDs, exit 2; arm64: {'High': 15, 'Medium': 8, 'Unknown': 1}, 309 packages, 6 distinct High/Critical IDs, exit 2"
+    },
+    {
+      "label": "Source, license, and release review",
+      "url": null,
+      "status": "hold",
+      "scope": "Exact secrets-service source main AMD64 native synthetic encrypted secret store smoke PASS; strict scan HOLD 15 High/8 Medium/1 Unknown; ARM64 correctly refused malformed 63-character binary SHA pin at build. Fix PR #1 separate unmerged, native exact retest both native smoke PASS, strict scan HOLD 15 High/8 Medium/1 Unknown each; no branch pin. Full source/notice/TLS/HA/backup/signing/alias-aware promotion held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 8200,
+        "protocol": "tcp",
+        "purpose": "Operator-configured OpenBao API listener; private network and validated TLS required for network-facing use"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/bao/config",
+        "purpose": "Operator-owned reviewed bao.hcl and TLS references, read-only, UID1000 readable"
+      },
+      {
+        "path": "/bao/data",
+        "purpose": "Persistent OpenBao encrypted storage for selected operator backend; protect access and backups"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "UID:GID1000:1000; operator supplies configuration. No built-in server config, default credentials, token, unseal key, dev-mode command or plaintext production listener. Missing config startup refuses.",
+      "Use private network, reviewed validated TLS and appropriate memory/swap protections; externally reachable API must not use plaintext HTTP. The isolated synthetic test-only PebbleDB config is not a production configuration.",
+      "Persist data according to operator-selected backend and backup strategy; PebbleDB is single-server only, no HA. Do not share one store between instances."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "An operator-reviewed TLS, storage, seal and memory protection configuration is required for a secrets manager; generic Compose with missing config would fail closed or encourage unsafe plaintext defaults. The actual local private synthetic-only Docker acceptance is provided in tests/smoke.sh, no default config or credential is embedded and no production-ready Compose is claimed.",
+  "dockerignore_extra": [],
+  "attributes_profile": "preserve-baseline-bytes",
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/GO-LICENSE",
+      "sha256": "sha256:911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+    },
+    {
+      "path": "LICENSES/GO-PATENTS",
+      "sha256": "sha256:96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+    },
+    {
+      "path": "LICENSES/homedir-LICENSE",
+      "sha256": "sha256:22adc4abdece712a737573672f082fd61ac2b21df878efb87ffcff4354a07f26"
+    },
+    {
+      "path": "LICENSES/openbao-MPL-2.0-LICENSE",
+      "sha256": "sha256:d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3"
+    },
+    {
+      "path": "LICENSES/postgresql-scram-LICENSE",
+      "sha256": "sha256:1b34ef10b62ae9b051b05307726e8469219616e382ebb42bc8ecf0da63d6cb82"
+    },
+    {
+      "path": "LICENSES/reedsolomon-MIT-post-v1.0.0.txt",
+      "sha256": "sha256:58fb0c85bfc183bad46c47dd38ac17e3372d86c1fcb65bce880fa1d964424f69"
+    }
+  ]
+}

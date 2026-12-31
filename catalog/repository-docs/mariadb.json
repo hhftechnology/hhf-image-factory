@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "slug": "mariadb",
+  "title": "HHF Relational DB",
+  "description": "Nonroot MariaDB 13.1.2 GA packaging derived from exact official OCI base, with verified official GPG-signed source reference and local-only root default.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/MariaDB/server",
+    "revision": "8d58226507635114bf4547ce4e10a61f3e578c00",
+    "artifact": "official-base-derived",
+    "digest": "sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "13.1.2",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "38acb1baad60a5c1df099ce8e436eb09a85179d2",
+  "license": "MariaDB server GPL version 2 source COPYING and identical installed server/client/core/Galera package copyright notices retained (includes client FOSS exception and innotop dual-license attribution). Exact installed package corresponding source and distro patches, dependency/base OS notices, GPL source provision and naming review remain HOLD. Independent HHF recipe license choice remains with owner; no binary release approval.",
+  "evidence": [
+    {
+      "label": "Official signed source and base identity",
+      "url": "https://archive.mariadb.org/mariadb-13.1.2/source/mariadb-13.1.2.tar.gz",
+      "status": "pass",
+      "scope": "Actual official source tar SHA256 097bf3b7692ebbe8106a854af4ada1f4ecb0759c93ebd946b536fe9ef78eaa7a and detached GPG signature verified against official published fingerprint. Signed source VERSION/COPYING match exact tag bytes (Git tag commit unsigned); pinned official OCI index and actual native AMD64 installed package version/server/client binary bytes verified identical. No binary-from-source reproducibility claim."
+    },
+    {
+      "label": "Local native AMD64 private SQL acceptance",
+      "url": null,
+      "status": "pending",
+      "scope": "Prior locally prepared source runtime passed; neutral OCI title and repository guard changed, exact hosted retest pending. Actual UID999 nonroot read-only root/capdrop/no host port/internal test. Explicit missing-secret refusal, synthetic file credentials, local root success/remote root denied, wrong/unknown/passwordless denied, scoped app access and system user/other DB/role creation denied. Real commit/rollback/unique constraint and update/delete persistence through restart, cleanup verified."
+    },
+    {
+      "label": "Hosted native scans and release",
+      "url": null,
+      "status": "hold",
+      "scope": "Native hosted AMD64 and ARM64, independent exact final-image strict SBOM/CVE scans, signed exact distro package source descriptors/GPL corresponding source and full component/base notices, TLS, Galera/replication/backup/upgrade and signing/promotion pending. No binary release."
+    },
+    {
+      "label": "Neutral distribution identity",
+      "url": null,
+      "status": "hold",
+      "scope": "Owner-approved independent neutral name. Prior local source recipe 02de93bbd1fa41491c06d361a54f03324ce07d22; new OCI title and exact repository guard require native AMD64/ARM64 retest. No release-ready or published claim."
+    },
+    {
+      "label": "Hosted exact registered main native acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-relational-db/actions/runs/52989992863",
+      "status": "pass",
+      "scope": "38acb1baad60a5c1df099ce8e436eb09a85179d2: Actual UID999 private SQL with file credentials, missing/wrong/unknown login denial, local-root-only administration, scoped DB and rollback/commit/persistence across restart; no public exposure."
+    },
+    {
+      "label": "Hosted exact-image strict security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-relational-db/actions/runs/52989992863",
+      "status": "hold",
+      "scope": "amd64: {'Critical': 6, 'High': 108, 'Low': 15, 'Medium': 716}, 166 packages, 97 distinct High/Critical IDs, exit 2; arm64: {'Critical': 6, 'High': 108, 'Low': 15, 'Medium': 716}, 166 packages, 97 distinct High/Critical IDs, exit 2"
+    },
+    {
+      "label": "Source, license, and release review",
+      "url": null,
+      "status": "hold",
+      "scope": "Exact relational-db source main native AMD64/ARM64 private SQL auth/transaction/persistence smoke PASS; strict scan HOLD 6 Critical/108 High/716 Medium/15 Low each, 97 distinct High/Critical IDs. Critical Go1.24.6 stdlib in gosu, not MariaDB server. Full corresponding GPL source, TLS/replication/backup, alias-aware signing/registry held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 3306,
+        "protocol": "tcp",
+        "purpose": "Private database SQL listener; no published host port by default, validated TLS required across untrusted networks"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/var/lib/mysql",
+        "purpose": "Persistent database data and metadata, owned by UID/GID999"
+      }
+    ],
+    "environment": [
+      {
+        "name": "MARIADB_ROOT_PASSWORD_FILE",
+        "description": "First initialization requires operator root credential; use protected read-only file rather than plaintext environment. Existing database startup uses stored state.",
+        "required": true
+      },
+      {
+        "name": "MARIADB_ROOT_HOST",
+        "description": "Default localhost (local root only). Explicit remote root or empty-password settings unsafe/outside tested scope.",
+        "required": false
+      },
+      {
+        "name": "MARIADB_DATABASE",
+        "description": "Optional initial application database.",
+        "required": false
+      },
+      {
+        "name": "MARIADB_USER",
+        "description": "Optional initial restricted application user.",
+        "required": false
+      },
+      {
+        "name": "MARIADB_PASSWORD_FILE",
+        "description": "Optional protected application credential file, required when using initial app user.",
+        "required": false
+      }
+    ],
+    "notes": [
+      "Official entrypoint preserved; UID:GID999:999 and default MARIADB_ROOT_HOST=localhost. No baked-in credential. Fresh startup without root password fails closed; existing data retained.",
+      "Use read-only config/root, persistent /var/lib/mysql owned UID999, writable tmpfs /run/mysqld UID/GID999 and /tmp, protected file secret(s) readable by UID999. Avoid plaintext password environment and explicit insecure override flags.",
+      "Keep SQL private; use verified TLS where untrusted networks are involved. Test covers single instance only, not production TLS, replication/Galera, backup or upgrade."
+    ]
+  },
+  "compose": null,
+  "compose_reason": "This database requires an operator-provided protected root password file for initialization and writable UID999 runtime/data mounts. Generic generator cannot model the tested read-only credential bind safely; no default password or misleading standalone Compose. Real bounded private fixture is in tests/smoke.sh.",
+  "dockerignore_extra": [],
+  "attributes_profile": "preserve-baseline-bytes",
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/mariadb-COPYING",
+      "sha256": "sha256:240a15a1d0f34d3abca462cdb7e5fb89470967563f16b0e71169e51c1e74cf2b"
+    },
+    {
+      "path": "LICENSES/mariadb-server-package-copyright",
+      "sha256": "sha256:2c6eb2ec4b682e43969f1db4da02bbaed33cc51f16b7170f990ae6d50271bf5b"
+    }
+  ]
+}
