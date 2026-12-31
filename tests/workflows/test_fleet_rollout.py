@@ -74,7 +74,7 @@ class FleetTests(unittest.TestCase):
                        "targets": [self.row]}
         self.managed = {"target": TARGET, "repository": REPO, "repository_id": 123, "base_sha": BASE, "render": []}
         self.manifest = {"schema": 1, "apply_enabled": False, "auto_on_merge": False, "active_change": None,
-                         "bot_login": "factory[bot]", "bot_id": 42, "central_proposals_enabled": False, "central_repository_id": 0, "central_required_checks": [{"context": "validate", "app_id": 10}, {"context": "Validate fleet rollout", "app_id": 10}], "managed": [self.managed], "changes": [self.change]}
+                         "bot_login": "factory[bot]", "bot_id": 42, "central_proposals_enabled": False, "central_repository_id": 0, "central_required_checks": [{"context": "Validate factory gate", "app_id": 15368, "workflow_id": 111, "workflow_path": ".github/workflows/validate-workflows.yml"}, {"context": "Validate fleet rollout", "app_id": 15368, "workflow_id": 222, "workflow_path": ".github/workflows/fleet-rollout.yml"}], "managed": [self.managed], "changes": [self.change]}
         (self.root / "fleet-assets/change/readme.txt").write_bytes(NEW_DATA)
         self.write()
 
@@ -495,6 +495,28 @@ class FleetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nonsymlink"):
             fleet.read_asset(self.root, "change/readme.txt")
 
+    def test_shared_controls_require_tracked_regular_exact_head_bytes(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True, env=fleet.child_env())
+        subprocess.run(["git", "-C", str(self.root), "add", "catalog", "fleet-assets"], check=True, env=fleet.child_env())
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                        "commit", "-qm", "fixture"], check=True, env=fleet.child_env())
+        fleet.validate(self.root, require_tracked=True)
+        for path in fleet.CONTROL_PATHS:
+            file = self.root / path
+            original = file.read_bytes()
+            file.write_bytes(original + b" ")
+            with self.assertRaisesRegex(ValueError, "tracked"):
+                fleet.validate(self.root, require_tracked=True)
+            file.write_bytes(original)
+        file = self.root / "catalog/catalog.json"
+        original = file.read_bytes()
+        substitute = self.root / "substitute.json"
+        substitute.write_bytes(original)
+        file.unlink()
+        file.symlink_to(substitute)
+        with self.assertRaisesRegex(ValueError, "nonsymlink"):
+            fleet.validate(self.root, require_tracked=True)
+
     def test_generated_plan_exactly_rerenders_pinned_executable_dockerfile(self):
         def docker(lock):
             return ("FROM scratch\nADD --checksum=" + lock["source_sha256"] +
@@ -618,12 +640,26 @@ class FleetTests(unittest.TestCase):
         prefix = "/repos/" + fleet.FACTORY
         path = "/installation/repositories?per_page=100&page=1"
         strict = copy.deepcopy(BRANCH_PROTECTION)
-        strict["required_status_checks"]["checks"] = self.manifest["central_required_checks"]
+        strict["required_status_checks"]["checks"] = [{k: r[k] for k in ("context", "app_id")} for r in self.manifest["central_required_checks"]]
         routes = {("GET", path): {"total_count": 1, "repositories": [{"full_name": fleet.FACTORY, "id": 999}]},
                   ("GET", prefix): {"id": 999, "full_name": fleet.FACTORY, "owner": {"login": "hhftechnology"},
                     "default_branch": "main", "private": False, "fork": False, "archived": False, "disabled": False},
                   ("GET", prefix + "/branches/main"): {"name": "main", "protected": True, "commit": {"sha": BASE}},
                   ("GET", prefix + "/branches/main/protection"): strict}
+        for index, expected in enumerate(self.manifest["central_required_checks"], start=1):
+            wid, context, workflow_path = expected["workflow_id"], expected["context"], expected["workflow_path"]
+            root = prefix + "/actions/workflows/" + str(wid)
+            rid, jid = 900+index, 800+index
+            routes[("GET", root)] = {"id": wid, "path": workflow_path, "state": "active"}
+            routes[("GET", root + "/runs?branch=main&head_sha=" + BASE + "&per_page=100")] = {
+                "total_count": 1, "workflow_runs": [{"id": rid, "workflow_id": wid, "path": workflow_path,
+                    "head_sha": BASE, "head_branch": "main", "event": "push", "run_number": 1, "run_attempt": 1,
+                    "repository": {"id": 999}, "head_repository": {"id": 999}, "status": "completed", "conclusion": "success"}]}
+            routes[("GET", prefix + f"/actions/runs/{rid}/attempts/1/jobs?per_page=100")] = {
+                "total_count": 1, "jobs": [{"id": jid, "name": context, "head_sha": BASE, "run_id": rid, "run_attempt": 1,
+                  "status": "completed", "conclusion": "success", "check_run_url": f"https://api.github.com/repos/{fleet.FACTORY}/check-runs/{jid}"}]}
+            routes[("GET", prefix + f"/check-runs/{jid}")] = {"id": jid, "name": context, "head_sha": BASE,
+                                                           "status": "completed", "conclusion": "success", "app": {"id": 15368}}
         fleet.central_proof(self.manifest, BASE, API(routes))
         for key, value in (
             ("enforce_admins", {"enabled": False}),
@@ -643,11 +679,41 @@ class FleetTests(unittest.TestCase):
         changed[("GET", prefix + "/branches/main/protection")]["required_status_checks"]["checks"].pop()
         with self.assertRaisesRegex(ValueError, "differs from exact"):
             fleet.central_proof(self.manifest, BASE, API(changed))
+        scheduled = copy.deepcopy(routes)
+        fleet_root = prefix + "/actions/workflows/222/runs?branch=main&head_sha=" + BASE + "&per_page=100"
+        scheduled[("GET", fleet_root)]["workflow_runs"][0].update({"event": "schedule", "status": "in_progress", "conclusion": None})
+        fleet.central_proof(self.manifest, BASE, API(scheduled))
+        changed = copy.deepcopy(routes)
+        root = prefix + "/actions/workflows/111/runs?branch=main&head_sha=" + BASE + "&per_page=100"
+        changed[("GET", root)]["workflow_runs"][0]["event"] = "pull_request"
+        with self.assertRaises(fleet.PendingCentralValidation):
+            fleet.central_proof(self.manifest, BASE, API(changed))
+        changed = copy.deepcopy(routes)
+        changed[("GET", prefix + "/actions/runs/901/attempts/1/jobs?per_page=100")]["jobs"][0]["run_attempt"] = 2
+        with self.assertRaisesRegex(ValueError, "attempt mismatch"):
+            fleet.central_proof(self.manifest, BASE, API(changed))
+        changed = copy.deepcopy(routes)
+        changed[("GET", prefix + "/check-runs/801")]["app"]["id"] = 123
+        with self.assertRaisesRegex(ValueError, "check-run identity"):
+            fleet.central_proof(self.manifest, BASE, API(changed))
         changed = copy.deepcopy(routes)
         changed[("GET", path)]["total_count"] = 2
         changed[("GET", path)]["repositories"].append({"full_name": REPO, "id": 123})
         with self.assertRaisesRegex(ValueError, "not factory-only"):
             fleet.central_proof(self.manifest, BASE, API(changed))
+
+    def test_proof_waits_only_for_pending_current_validation_before_write_scope(self):
+        with patch.dict(fleet.os.environ, {"FLEET_CENTRAL_PROOF_TOKEN": "synthetic"}, clear=True), patch.object(
+                fleet, "GitHub", return_value=API({})), patch.object(fleet, "central_proof", side_effect=[
+                fleet.PendingCentralValidation("pending"), None]) as proof, patch.object(fleet.time, "sleep") as wait:
+            fleet.verify_central_proof(self.manifest, BASE)
+            self.assertEqual(proof.call_count, 2)
+            wait.assert_called_once_with(8)
+        with patch.dict(fleet.os.environ, {"FLEET_CENTRAL_PROOF_TOKEN": "synthetic"}, clear=True), patch.object(
+                fleet, "GitHub", return_value=API({})), patch.object(fleet, "central_proof", side_effect=ValueError("failed check")), patch.object(fleet.time, "sleep") as wait:
+            with self.assertRaisesRegex(ValueError, "failed check"):
+                fleet.verify_central_proof(self.manifest, BASE)
+            wait.assert_not_called()
 
     def test_trusted_scheduled_writer_rejects_actor_or_stale_main(self):
         self.manifest.update({"central_proposals_enabled": True, "central_repository_id": 999})

@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import sys
 import urllib.error
 import urllib.request
@@ -22,6 +23,8 @@ DIGEST = r"sha256:[a-f0-9]{64}"
 MAX_JSON = 8 * 1024 * 1024
 MAX_FILE = 256 * 1024
 MAX_TARGETS = 135
+CENTRAL_WORKFLOWS = {"Validate factory gate": (".github/workflows/validate-workflows.yml", {"push"}),
+                     "Validate fleet rollout": (".github/workflows/fleet-rollout.yml", {"push", "schedule", "workflow_dispatch"})}
 SAFE_SOURCE = {"Dockerfile", "arch.dockerfile", "PROVENANCE.md", "source.json",
                "build-lock.json", ".json"}
 SAFE_DOCS = {"README.md", "compose.yml", ".gitignore", ".gitattributes", ".dockerignore"}
@@ -89,6 +92,31 @@ def child_env():
     return result
 
 
+def verify_tracked_bytes(root, path, data):
+    tree = subprocess.check_output(["git", "ls-tree", "HEAD", "--", path], cwd=root, env=child_env(), timeout=10)
+    expected = ("100644 blob " + blob_sha(data) + "\t" + path + "\n").encode()
+    need(tree == expected, "reviewed input is not exact tracked regular blob at HEAD")
+    tracked = subprocess.check_output(["git", "cat-file", "blob", blob_sha(data)], cwd=root, env=child_env(), timeout=10)
+    need(tracked == data, "reviewed input bytes differ from tracked blob")
+
+
+CONTROL_PATHS = ("catalog/catalog.json", "catalog/poll-policy.json", "catalog/fleet-rollout.json")
+
+
+def control_bytes(root, path, require_tracked=False):
+    need(path in CONTROL_PATHS and root.is_dir() and not root.is_symlink() and root.resolve() == root.absolute(),
+         "reviewed control path/root is not canonical")
+    file = root / path
+    need(file.parent.is_dir() and not file.parent.is_symlink() and file.is_file() and not file.is_symlink() and
+         file.resolve() == file.absolute(), "reviewed control must be a regular nonsymlink file")
+    with file.open("rb") as stream:
+        data = stream.read(MAX_JSON + 1)
+    need(0 < len(data) <= MAX_JSON, "reviewed control size outside limit")
+    if require_tracked:
+        verify_tracked_bytes(root, path, data)
+    return data
+
+
 def read_asset(root, name, require_tracked=False):
     need(root.is_dir() and not root.is_symlink() and root.resolve() == root.absolute(), "asset root is not canonical")
     need(exact(name, r"[a-z0-9][a-z0-9-]{0,80}/[a-z0-9][a-z0-9.-]{0,120}"), "invalid asset path")
@@ -102,12 +130,7 @@ def read_asset(root, name, require_tracked=False):
     need(0 < len(data) <= MAX_FILE and b"\0" not in data, "invalid asset bytes")
     data.decode("utf-8", "strict")
     if require_tracked:
-        path = "fleet-assets/" + name
-        tree = subprocess.check_output(["git", "ls-tree", "HEAD", "--", path], cwd=root, env=child_env(), timeout=10)
-        expected = ("100644 blob " + blob_sha(data) + "\t" + path + "\n").encode()
-        need(tree == expected, "asset is not exact tracked regular blob at reviewed HEAD")
-        tracked = subprocess.check_output(["git", "cat-file", "blob", blob_sha(data)], cwd=root, env=child_env(), timeout=10)
-        need(tracked == data, "asset working bytes differ from tracked blob")
+        verify_tracked_bytes(root, "fleet-assets/" + name, data)
     return data
 
 
@@ -139,12 +162,12 @@ def catalog_targets(doc):
 
 
 def validate(root, require_tracked=False):
-    catalog = catalog_targets(load(root / "catalog/catalog.json"))
-    policy = load(root / "catalog/poll-policy.json")
+    catalog = catalog_targets(decode(control_bytes(root, "catalog/catalog.json", require_tracked)))
+    policy = decode(control_bytes(root, "catalog/poll-policy.json", require_tracked))
     need(policy.get("schema") == 1 and isinstance(policy.get("entries"), list) and len(policy["entries"]) <= 5, "invalid source poll policy")
     approved = {e["target"]: e for e in policy["entries"]}
     need(len(approved) == len(policy["entries"]), "duplicate source poll target")
-    manifest = load(root / "catalog/fleet-rollout.json")
+    manifest = decode(control_bytes(root, "catalog/fleet-rollout.json", require_tracked))
     fields(manifest, "schema apply_enabled auto_on_merge active_change central_proposals_enabled central_repository_id central_required_checks bot_login bot_id managed changes")
     need(type(manifest["schema"]) is int and manifest["schema"] == 1 and type(manifest["apply_enabled"]) is bool and type(manifest["auto_on_merge"]) is bool, "invalid fleet schema")
     need(not manifest["auto_on_merge"] or manifest["apply_enabled"], "automatic rollout requires write activation")
@@ -156,13 +179,19 @@ def validate(root, require_tracked=False):
     need(isinstance(checks, list) and len(checks) <= 20, "invalid central required check policy")
     check_names = set()
     for check in checks:
-        fields(check, "context app_id")
+        fields(check, "context app_id workflow_id workflow_path")
         need(exact(check["context"], r"[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}") and
              type(check["app_id"]) is int and check["app_id"] > 0 and check["context"] not in check_names,
              "invalid or duplicate trusted central check")
-        check_names.add(check["context"])
+        context = check["context"]
+        if context in CENTRAL_WORKFLOWS:
+            need(check["app_id"] == 15368 and type(check["workflow_id"]) is int and check["workflow_id"] > 0 and
+                 check["workflow_path"] == CENTRAL_WORKFLOWS[context][0], "mandatory central check workflow identity mismatch")
+        else:
+            need(check["workflow_id"] is None and check["workflow_path"] is None, "unapproved central workflow identity")
+        check_names.add(context)
     need(not (manifest["central_proposals_enabled"] or manifest["apply_enabled"]) or
-         {"validate", "Validate fleet rollout"} <= check_names, "enabled writer requires pinned central full and fleet checks")
+         set(CENTRAL_WORKFLOWS) <= check_names, "enabled writer requires pinned central full and fleet checks")
 
     need(exact(manifest["bot_login"], r"[a-z0-9-]{1,80}\[bot\]"), "invalid bot login")
     need(type(manifest["bot_id"]) is int and manifest["bot_id"] >= 0, "invalid bot identity")
@@ -863,7 +892,7 @@ def proposal_manifest(root, manifest, updates):
         scratch = Path(directory)
         (scratch / "catalog").mkdir()
         for name in ("catalog.json", "poll-policy.json"):
-            (scratch / "catalog" / name).write_bytes((root / "catalog" / name).read_bytes())
+            (scratch / "catalog" / name).write_bytes(control_bytes(root, "catalog/" + name, root == ROOT))
         (scratch / "catalog/fleet-rollout.json").write_bytes(contents)
         existing_assets = {"fleet-assets/" + f["asset"] for c in manifest["changes"]
                            for target in c["targets"] for f in target["files"]}
@@ -885,7 +914,7 @@ def central_row(root, api, sha, candidate):
     protected(api, FACTORY, sha, True)
     tree, entries = repo_tree(api, FACTORY, sha)
     path = "catalog/fleet-rollout.json"
-    local = (root / path).read_bytes()
+    local = control_bytes(root, path, root == ROOT)
     need(blob_data(api, FACTORY, entries[path]) == local, "central manifest changed or local checkout bytes differ")
     replacements = [{"path": path, "digest": digest(contents), "data": contents, "blob": blob_sha(contents)}]
     for path, data in sorted(assets.items()):
@@ -903,7 +932,59 @@ def central_installation(api, manifest):
     need(installation_repos(api) == {FACTORY: manifest["central_repository_id"]}, "central token is not factory-only")
 
 
-def central_proof(manifest, sha, api):
+class PendingCentralValidation(RuntimeError):
+    """Current protected-main validation has not completed yet."""
+
+
+def central_workflow_proof(api, check_api, manifest, sha, context):
+    expected = next(row for row in manifest["central_required_checks"] if row["context"] == context)
+    path, events = CENTRAL_WORKFLOWS[context]
+    wid = expected["workflow_id"]
+    prefix = f"/repos/{FACTORY}/actions/workflows/{wid}"
+    workflow = api.request(prefix)
+    need(workflow["id"] == wid and workflow["path"] == path and workflow["state"] == "active",
+         "central validation workflow identity/path changed")
+    result = api.request(prefix + "/runs?branch=main&head_sha=" + sha + "&per_page=100")
+    rows = result["workflow_runs"]
+    need(type(result["total_count"]) is int and result["total_count"] == len(rows) <= 100,
+         "central validation run inventory incomplete or oversized")
+    candidates = [run for run in rows if run.get("event") in events]
+    if not candidates:
+        raise PendingCentralValidation("exact protected-main validation run not available")
+    for run in candidates:
+        need(run["head_sha"] == sha and run["head_branch"] == "main" and run["workflow_id"] == wid and
+             run["path"] == path and run["repository"]["id"] == manifest["central_repository_id"] and
+             run["head_repository"]["id"] == manifest["central_repository_id"] and
+             type(run["id"]) is int and run["id"] > 0 and type(run["run_number"]) is int and run["run_number"] > 0 and
+             type(run["run_attempt"]) is int and run["run_attempt"] > 0, "central validation run provenance mismatch")
+    need(len({r["run_number"] for r in candidates}) == len(candidates), "ambiguous latest central run")
+    run = max(candidates, key=lambda r: r["run_number"])
+    # The fleet workflow's validate job is a prerequisite of the currently running writer.
+    # Full factory validation must have finished successfully on the protected-main push.
+    if context == "Validate factory gate" and run["status"] != "completed":
+        raise PendingCentralValidation("full factory gate still running")
+    if context == "Validate factory gate":
+        need(run["conclusion"] == "success", "latest full factory main validation failed")
+    jobs = api.request(f"/repos/{FACTORY}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+    need(type(jobs["total_count"]) is int and jobs["total_count"] == len(jobs["jobs"]) <= 100, "central job evidence pagination incomplete")
+    selected = [job for job in jobs["jobs"] if job["name"] == context]
+    if not selected:
+        raise PendingCentralValidation("central validation job not available")
+    need(len(selected) == 1, "ambiguous trusted central validation job")
+    job = selected[0]
+    need(type(job["id"]) is int and job["id"] > 0 and job["head_sha"] == sha and job["run_id"] == run["id"] and
+         job["run_attempt"] == run["run_attempt"] and job["check_run_url"] ==
+         f"https://api.github.com/repos/{FACTORY}/check-runs/{job['id']}", "central job identity/run attempt mismatch")
+    if job["status"] != "completed":
+        raise PendingCentralValidation("central validation job still running")
+    need(job["conclusion"] == "success", "trusted central validation job not successful")
+    check = check_api.request(f"/repos/{FACTORY}/check-runs/{job['id']}")
+    need(check["id"] == job["id"] and check["name"] == context and check["head_sha"] == sha and
+         check["status"] == "completed" and check["conclusion"] == "success" and
+         check["app"]["id"] == expected["app_id"], "central validation check-run identity mismatch")
+
+
+def central_proof(manifest, sha, api, check_api=None):
     """The separate central-only read/admin token proves strict central settings before writes."""
     central_installation(api, manifest)
     info = api.request("/repos/" + FACTORY)
@@ -918,14 +999,26 @@ def central_proof(manifest, sha, api):
     observed_checks = {(r["context"], r["app_id"]) for r in rows}
     expected = {(r["context"], r["app_id"]) for r in manifest["central_required_checks"]}
     need(len(rows) == len(observed_checks) and observed_checks == expected and
-         {"validate", "Validate fleet rollout"} <= {r["context"] for r in rows},
+         set(CENTRAL_WORKFLOWS) <= {r["context"] for r in rows},
          "central required check policy differs from exact checked settings")
+    for context in CENTRAL_WORKFLOWS:
+        central_workflow_proof(api, check_api or api, manifest, sha, context)
+
 
 
 def verify_central_proof(manifest, sha):
     token = os.environ.get("FLEET_CENTRAL_PROOF_TOKEN")
     need(bool(token), "missing factory-only read/admin proof token")
-    central_proof(manifest, sha, GitHub(token))
+    api = GitHub(token)
+    check_api = GitHub(os.environ.get("GITHUB_TOKEN"))
+    deadline = time.monotonic() + 240
+    while True:
+        try:
+            central_proof(manifest, sha, api, check_api)
+            return
+        except PendingCentralValidation:
+            need(time.monotonic() < deadline, "timed out waiting for exact protected-main checks")
+            time.sleep(8)
 
 
 def mutation_guard(manifest, sha):
@@ -933,17 +1026,16 @@ def mutation_guard(manifest, sha):
     need(bool(token), "missing factory-only read/admin proof token")
     proof = GitHub(token)
     environment = GitHub(os.environ.get("GITHUB_TOKEN"))
-    manifest_path = ROOT / "catalog/fleet-rollout.json"
-    original = manifest_path.read_bytes()
+    originals = {path: control_bytes(ROOT, path, True) for path in CONTROL_PATHS}
     def guard():
         try:
-            need(manifest_path.read_bytes() == original and decode(original) == manifest and
-                 subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
+            need(all(control_bytes(ROOT, path, True) == data for path, data in originals.items()) and
+                 decode(originals["catalog/fleet-rollout.json"]) == manifest and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                          env=child_env(), timeout=10).strip() == sha,
                  "central reviewed checkout or activation drifted")
-            central_proof(manifest, sha, proof)
+            central_proof(manifest, sha, proof, environment)
             protected_environment(environment)
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, PendingCentralValidation) as exc:
             raise CentralAuthorityHold("central authority changed or could not be reverified; stop all writes") from exc
     guard()
     return guard
@@ -1102,7 +1194,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, CentralAuthorityHold) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, CentralAuthorityHold, PendingCentralValidation) as exc:
         # Do not echo third-party payloads, secrets, or request URLs.
         print("Fleet rollout refused: " + (str(exc) if type(exc) is ValueError else type(exc).__name__), file=sys.stderr)
         sys.exit(1)

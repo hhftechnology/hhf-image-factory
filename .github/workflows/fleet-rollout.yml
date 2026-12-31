@@ -31,6 +31,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  checks: read
 concurrency:
   group: fleet-rollout-${{ github.ref }}
   cancel-in-progress: false
@@ -197,6 +198,7 @@ jobs:
           repositories: hhf-image-factory
           permission-contents: read
           permission-administration: read
+          permission-actions: read
       - name: Independently verify strict central protection before any target write token
         env:
           FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
@@ -267,6 +269,7 @@ jobs:
           repositories: hhf-image-factory
           permission-contents: read
           permission-administration: read
+          permission-actions: read
       - name: Independently verify strict central protection before central write token
         env:
           FLEET_CENTRAL_PROOF_TOKEN: ${{ steps.central-proof.outputs.token }}
