@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "slug": "traefik",
+  "title": "HHF Edge Proxy",
+  "description": "Rootless reverse proxy core derived from the exact official Traefik release binary in a scratch container, with local-only HTTP health preview and file-provider routing.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/traefik/traefik",
+    "revision": "c2f95b0c01003af5c1807f2fe7d1ab75948b8de0",
+    "artifact": "official-artifact-derived",
+    "digest": "sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "3.8.3",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "13a09d7c0384231dd2cc13fec114802a3876149a",
+  "license": "Exact MIT source/release LICENSE retained. Official CA bundle 20261020-r0 MPL-2.0 and MIT; complete CA source and associated notices, transitive Go dependency licenses, recipe license and naming review before redistribution.",
+  "evidence": [
+    {
+      "label": "Local native AMD64 HTTP reverse proxy",
+      "url": null,
+      "status": "pending",
+      "scope": "Prior locally prepared source runtime passed; neutral OCI title and repository guard changed, exact hosted retest pending. 31 December 2026. Actual private net-none proxy, rootless UID/GID10001, read-only root/no capabilities. Default ping200 and root/dashboard/API404. Real file-provider routing to separate synthetic backend process through stripPrefix and custom response header with exact backend marker; route miss404, backend outage502 and health200, graceful stop exit0. No host ports or Docker socket."
+    },
+    {
+      "label": "Official source and executable identity",
+      "url": "https://github.com/traefik/traefik/releases/tag/v3.8.3",
+      "status": "pass",
+      "scope": "Release source commit signature GitHub valid. Official library packaging commit unsigned. AMD64 release archive and checksum manifest matched GitHub digests; extracted binary SHA256 7cf1b1e1abfae88f3786b3e3aad80360d9924d181e4aae49002dc9333148a95d byte-identical with pinned OCI executable. No source-build equivalence or binary signature claimed."
+    },
+    {
+      "label": "Production and publication",
+      "url": null,
+      "status": "hold",
+      "scope": "Native ARM64, fresh exact SBOM/security scan, full CA/source/dependency license and notices, production TLS/ACME/Docker provider/plugins/TCP/UDP and load validation, registry checks and immutable signed releases remain unverified. No image publication."
+    },
+    {
+      "label": "Neutral distribution identity",
+      "url": null,
+      "status": "hold",
+      "scope": "Owner-approved independent neutral name. Prior local source recipe 00a5dffa9468b6cb00760c58eff6034801d5da0c; new OCI title and exact repository guard require native AMD64/ARM64 retest. No release-ready or published claim."
+    },
+    {
+      "label": "Hosted exact registered main native acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-edge-proxy/actions/runs/52989955992",
+      "status": "pass",
+      "scope": "13a09d7c0384231dd2cc13fec114802a3876149a: Rootless isolated actual HTTP file-provider reverse proxy with backend route/header/prefix, route miss404, backend outage502, health200 and closed default dashboard/API. No production TLS/public ingress."
+    },
+    {
+      "label": "Hosted exact-image strict security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-edge-proxy/actions/runs/52989955992",
+      "status": "pass",
+      "scope": "amd64: {'Medium': 19}, 369 packages, 0 distinct High/Critical IDs, exit 0; arm64: {'Medium': 19}, 369 packages, 0 distinct High/Critical IDs, exit 0"
+    },
+    {
+      "label": "Source, license, and release review",
+      "url": null,
+      "status": "hold",
+      "scope": "Exact independent edge-proxy source main native AMD64/ARM64 reverse proxy smoke and strict scan PASS; 19 Medium matches across 3 GHSA IDs in OTLP exporters, 369 packages each. Full production TLS/ACME/Docker provider/plugins and traffic/load, corresponding source/license/CA closure, alias-aware promotion, signing and registry held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 8080,
+        "protocol": "tcp",
+        "purpose": "Local HTTP preview, /ping health; no bundled production routes"
+      }
+    ],
+    "volumes": [
+      {
+        "path": "/etc/traefik/dynamic",
+        "purpose": "Operator-reviewed optional read-only file-provider dynamic configuration"
+      }
+    ],
+    "environment": [],
+    "notes": [
+      "Rootless UID:GID 10001:10001, scratch shell-free binary and CA bundle only. Read-only root, cap-drop ALL, no-new-privileges verified. Default static config /etc/traefik/hhf-local.yaml.",
+      "Default preview is empty file-provider routing table and /ping health only. No Docker provider/socket or API/dashboard route. Synthetic smoke mounts separate read-only file-provider fixture and tests actual private backend.",
+      "Do not use preview as an internet-facing proxy. Production static/dynamic routing, TLS and authorization, ACME, firewall, provider credential access and integration tests must be explicitly reviewed.",
+      "Official source signature valid per GitHub. Exact packaged OCI binary matches official AMD64 release executable; unsigned packaging commit 373235c1ac2e854199b91e89d49c6f2319800365. No independent source build. CA bundle inherited from pinned OCI; full corresponding-source/license pending."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 18083,
+        "container": 8080,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [],
+    "command": [],
+    "environment": [],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [],
+    "tested_evidence": "Exact dual-native isolated application smoke and strict scan passed. Generated loopback-only Compose config parsed; no production or public deployment claim."
+  },
+  "compose_reason": "Loopback-only local health preview. Operator must supply separately reviewed static/dynamic routes and production auth/TLS.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/traefik-LICENSE.md",
+      "sha256": "sha256:c33e29340498ccde22ba0ab9537d6eb0aa3a2eae0dda61bb6df31df6a032fa5b"
+    }
+  ]
+}

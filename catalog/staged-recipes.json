@@ -1371,6 +1371,200 @@
       "source_revision": "32d62f3be6180bd9e870e5d5bb4c047075b4627c",
       "source_archive_sha256": null,
       "official_reference_index": "sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01"
+    },
+    {
+      "slug": "opentelemetry-collector",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "hosted-exact-main-runtime-evidence",
+      "release_state": "blocked",
+      "upstream_version": "0.167.0",
+      "tested_image_config": "sha256:0a7999572de72e64ffb6e2539083999797162d7a1e3d9de209423139dc39f896",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "license_signal": "Independent HHF official OCI derived candidate; exact signed source and packaging Apache-2.0 LICENSE files preserved; complete CA/dependency notices and recipe license review pending.",
+      "file_sha256": {
+        ".dockerignore": "c8d681078c328b643174380442cd81386860b8731eb6defd2d221dd673ec607a",
+        ".gitattributes": "f2c173b5ce2c7cab186bb442ff109b609cf29a141adc3078ee28cbee5bdab38c",
+        ".github/workflows/native-acceptance.yml": "12de0154eb39a8eae780138ea2674dbb88077c1030532ad6d41a362335115b25",
+        ".gitignore": "9725d0f396f275d29a67915598be0b1c30c7d75e7ee92f0f370a3b9c5b78e029",
+        "Dockerfile": "1ed2e78ec7a4f909748f43a0cc2d67ce1cb3bbdc83c16b857cb0403de72f12b4",
+        "LICENSES/collector-LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "LICENSES/collector-releases-LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "PROVENANCE.md": "b275c09236a8c47e9c05d604f44edca6836bac538469638e0db0ec65064ffe64",
+        "README.md": "f19aa7a481aad0ab29771f7417020241b593427240955ea135eb15dc9ddd40db",
+        "compose.yml": "99dcb5beb3a8c2cad1eb7b3c6f26a50238f7fb8265477184039bf9476840068e",
+        "hhf-local.yaml": "f97b275f0b6085e3e66a6d4b598aad0510ba1785b0a30016997992b02e054911",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/smoke.sh": "7598d82b55eeebeac5bfe96d3921f22af2d113f9a0605ad3a497abafdcbb7d0c",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-telemetry-collector",
+      "publication_approved": false,
+      "release_gates": [
+        "Exact neutral source main SHA and binary/notice provenance maintained; see docs/BATCH6-ACCEPTANCE.md.",
+        "Exact independent telemetry-collector source main native AMD64/ARM64 runtime and strict scan PASS; 1 Medium CVE-2026-119566 in embedded Prometheus v0.316.0 each, 466 packages. Full authenticated/TLS/gRPC/remote pipeline, license/NOTICE/CA closure, alias-aware promotion, signing and registry authorization held.",
+        "No publication, no registry/tag/release, all source/notice/signing and alias-aware promotion authorization remains held."
+      ],
+      "official_source": "https://github.com/open-telemetry/opentelemetry-collector",
+      "source_revision": "4dccf43b584079dac758d402948213a91d34bb04",
+      "source_archive_sha256": null,
+      "official_reference_index": "sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83"
+    },
+    {
+      "slug": "traefik",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "hosted-exact-main-runtime-evidence",
+      "release_state": "blocked",
+      "upstream_version": "3.8.3",
+      "tested_image_config": "sha256:1ac6b6fd5584b8b94d71131c99e0073c23a30290111a6e697b3f4c53ad030e3d",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "license_signal": "Exact signed-source upstream MIT license retained; identical official release/OCI binary. CA bundle MPL-2.0 AND MIT and complete dependency/source/release licensing review remain held.",
+      "file_sha256": {
+        ".dockerignore": "c8d681078c328b643174380442cd81386860b8731eb6defd2d221dd673ec607a",
+        ".gitattributes": "903a79c5d7439d042d7998acee3168c0a1863c153efea39168b8e8d9774a9c71",
+        ".github/workflows/native-acceptance.yml": "05418898973a1801e40be3782e32147f52944315b19eb3848f0ea7812c01243a",
+        ".gitignore": "9725d0f396f275d29a67915598be0b1c30c7d75e7ee92f0f370a3b9c5b78e029",
+        "Dockerfile": "872b1b3aa668862ca5813d255cde732c70f5d9c631a638bbca3d1086aa0b2c34",
+        "LICENSES/traefik-LICENSE.md": "c33e29340498ccde22ba0ab9537d6eb0aa3a2eae0dda61bb6df31df6a032fa5b",
+        "PROVENANCE.md": "34c444da6c222bd4b35496d8130e539210f93b610f92fbe7cf4bcf69d66715bc",
+        "README.md": "2783bc2d081744b4688f1260b53cf9544f0bdea964a5e98d6592489162112c42",
+        "compose.yml": "3c26b40543c0af0e5404ff306f7526aa39cd883c181f116e2e6a120298b2ebd8",
+        "dynamic/local.yaml": "ff5aa1818d75f5d0f6b172dde02c876f9dfb3c5d35737a0991f6c069812b0130",
+        "hhf-local.yaml": "949c854d3f994938b8d1681cb9076054206487690e364e5b8fc144e64d0af52e",
+        "tests/native.py": "50cf5f918934b4c729e1c050b151e983bc389bdb94cd7ef8a3049271a72e8cf8",
+        "tests/private-dynamic.yaml": "cf482b4d2b30cdad3398d96168c3ea41ba3f909b24c070558647f8a194b7c07c",
+        "tests/smoke.sh": "65126c762d2a77bb6d4f5a67055163fa34deb26782bcf0f38a07c98cbcfb849a",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-edge-proxy",
+      "publication_approved": false,
+      "release_gates": [
+        "Exact neutral source main SHA and binary/notice provenance maintained; see docs/BATCH6-ACCEPTANCE.md.",
+        "Exact independent edge-proxy source main native AMD64/ARM64 reverse proxy smoke and strict scan PASS; 19 Medium matches across 3 GHSA IDs in OTLP exporters, 369 packages each. Full production TLS/ACME/Docker provider/plugins and traffic/load, corresponding source/license/CA closure, alias-aware promotion, signing and registry held.",
+        "No publication, no registry/tag/release, all source/notice/signing and alias-aware promotion authorization remains held."
+      ],
+      "official_source": "https://github.com/traefik/traefik",
+      "source_revision": "c2f95b0c01003af5c1807f2fe7d1ab75948b8de0",
+      "source_archive_sha256": null,
+      "official_reference_index": "sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09"
+    },
+    {
+      "slug": "openbao",
+      "variant": "default",
+      "kind": "official-artifact-derived",
+      "status": "hosted-exact-main-runtime-evidence",
+      "release_state": "blocked",
+      "upstream_version": "2.7.4",
+      "tested_image_config": "sha256:6b329112e20ec5afe7b9662318bf7931538e80c7422a6a411ffa7f9ef5ce32e0",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64"
+      ],
+      "license_signal": "MPL-2.0 exact archive; full corresponding-source/component notice/UIs held",
+      "file_sha256": {
+        ".dockerignore": "c8d681078c328b643174380442cd81386860b8731eb6defd2d221dd673ec607a",
+        ".gitattributes": "fbd63e9bad1b92bfa3e85c4cb189f1b0d7c16ea32ffd429c97ac1c384b1e050f",
+        ".github/workflows/native-acceptance.yml": "6cbc6f8958bd850a2517e14907bbd2a0e713f9b3b567ebda9582f28279957534",
+        ".gitignore": "9725d0f396f275d29a67915598be0b1c30c7d75e7ee92f0f370a3b9c5b78e029",
+        "Dockerfile": "364e4d9f47bd8c7b277e4e44e04fd14f40314ed82af45debfbb0786de82f820a",
+        "LICENSES/GO-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "LICENSES/GO-PATENTS": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+        "LICENSES/homedir-LICENSE": "22adc4abdece712a737573672f082fd61ac2b21df878efb87ffcff4354a07f26",
+        "LICENSES/openbao-MPL-2.0-LICENSE": "d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3",
+        "LICENSES/postgresql-scram-LICENSE": "1b34ef10b62ae9b051b05307726e8469219616e382ebb42bc8ecf0da63d6cb82",
+        "LICENSES/reedsolomon-MIT-post-v1.0.0.txt": "58fb0c85bfc183bad46c47dd38ac17e3372d86c1fcb65bce880fa1d964424f69",
+        "NOTICE.md": "6a6a6b061cdcc93d76588954c39c0d49a2524d6d1dbf96e5e0e38b389b41c57d",
+        "PROVENANCE.md": "97b6006f38b46083bac51fa0107941d1b4de7f117a9957fa7d2542852244242b",
+        "README.md": "579742d6a42dc319192908b0b0bd5304e7095425cfe9d04354dff31875dbb74f",
+        "docs/baseline/checksums.txt": "981220722918d0631b63947fd51ed25bba66ac003a99cb6d76b4d5ef86d3c9ef",
+        "docs/baseline/checksums.txt.gpgsig": "8a85212fd04babd50b79f2ee90452bd9324f6086d253afaab4e7f08190d543ce",
+        "docs/baseline/release-key.asc": "1862a196422947124282e026ea4e09d6f7c5d383b628d90c17906936e6e5a8e0",
+        "docs/release-verification.json": "8ac52403c2720e3cde62834eb6e7f88bbd88cb55af1ce08943d13c0b92e64b47",
+        "tests/integration.py": "4b7b346b62320e15dd2a64cd49a73dea1a66ae88fc31bc65386e52366cf71199",
+        "tests/native.py": "9a0305436c4ba554961232024d4ec74cd5fe969a1dd53f2d5948e9d2fdb0a6fd",
+        "tests/smoke.sh": "5e1db47453837e23dd5436147138526132a909aaa05ff8922c695993b6251989",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825",
+        "tests/verify-upstream.sh": "2d5a3881f370580bc7adf9c0f3e2c5df93fdeff3149847d47a3b0538d1a9b115"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-secrets-service",
+      "publication_approved": false,
+      "release_gates": [
+        "Exact neutral source main SHA and binary/notice provenance maintained; see docs/BATCH6-ACCEPTANCE.md.",
+        "Exact secrets-service source main AMD64 native synthetic encrypted secret store smoke PASS; strict scan HOLD 15 High/8 Medium/1 Unknown; ARM64 correctly refused malformed 63-character binary SHA pin at build. Fix PR #1 separate unmerged, native exact retest both native smoke PASS, strict scan HOLD 15 High/8 Medium/1 Unknown each; no branch pin. Full source/notice/TLS/HA/backup/signing/alias-aware promotion held.",
+        "No publication, no registry/tag/release, all source/notice/signing and alias-aware promotion authorization remains held."
+      ],
+      "official_source": "https://github.com/openbao/openbao",
+      "source_revision": "d4c90227aed1b223f313500d5aaccef7c39fdc3f",
+      "source_archive_sha256": "f338490574e7ce777bb1198a7f354e27d9c0d954cb4c6e9c71a9d1fe4aef3cfc"
+    },
+    {
+      "slug": "mariadb",
+      "variant": "default",
+      "kind": "official-base-derived",
+      "status": "hosted-exact-main-runtime-evidence",
+      "release_state": "blocked",
+      "upstream_version": "13.1.2",
+      "tested_image_config": "sha256:a3346b2d934a68ec7f8bc5d2b9c09064e419b11fc9e36cdded53a56be6cd5c82",
+      "platforms_defined": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "platforms_tested": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "license_signal": "MariaDB server GPL-2.0; exact signed source and installed package copyright retained, corresponding-source closure HOLD",
+      "file_sha256": {
+        ".dockerignore": "c8d681078c328b643174380442cd81386860b8731eb6defd2d221dd673ec607a",
+        ".gitattributes": "cc13a7282e4ea29ed76f5ce7672dfcb23be14adc8ba0011908808645f139a9ab",
+        ".github/workflows/native-acceptance.yml": "90779616f212437f3152a429adf8ee4e449072f3bdcaeca50c2a880b1b9ebf7f",
+        ".gitignore": "9725d0f396f275d29a67915598be0b1c30c7d75e7ee92f0f370a3b9c5b78e029",
+        "Dockerfile": "8e7b08773de25517c51a603fb935fdbe4eddeaa7eb0e309ec8fd8f013d41ef65",
+        "LICENSES/mariadb-COPYING": "240a15a1d0f34d3abca462cdb7e5fb89470967563f16b0e71169e51c1e74cf2b",
+        "LICENSES/mariadb-server-package-copyright": "2c6eb2ec4b682e43969f1db4da02bbaed33cc51f16b7170f990ae6d50271bf5b",
+        "NOTICE.md": "ce5b4c9bfe5321517768308ba875491a5949bc574429aa434e27bf4f1aa594f9",
+        "PROVENANCE.md": "d3d08d7f22db95f85b8d0d4a1a608fd4445a424f29ef9445fd9beaf223267420",
+        "README.md": "d0bc7d8889c10f014aedc63d73c72a744f97ce30ee4a4420584fbcd12921819f",
+        "docs/baseline/VERSION": "61b79265264ceeae46a899b5ebea2a868ea884bf92e418a300559eced5d849f2",
+        "docs/baseline/release-key.asc": "00adb387f4c12e8982cfc28165d225695621494354cd58108c6845063bfb74b5",
+        "docs/baseline/source.asc": "2bae042e07a30bfa4ebdb97373a2ba497c690a29bdd2816d5b5f99d0e0b13f56",
+        "docs/verified-source.json": "0aaefcb7127c287ee5e6dcc41ce8e2cfe7b62d9e7ef1999ce910c37db370f8b7",
+        "tests/native.py": "bc4d551e016ec1979b323107fb3c477f1504afe79cf1a1b1f50299e64ac2d90c",
+        "tests/smoke.sh": "8042b74335f14e3bec7700ea2094a166ce3f646f7747b64f23e0657bc30e77c7",
+        "tests/test_native.py": "e234683164a4fe72b009ace8e577a60d79d07069a1d8508713b277e978f61825",
+        "tests/verify-source.sh": "dc6768490c30e3e80480dff980b1fe980f131fbf8d2163203999ddab5fda6ce7"
+      },
+      "recipe_repository": "hhftechnology/hhf-image-relational-db",
+      "publication_approved": false,
+      "release_gates": [
+        "Exact neutral source main SHA and binary/notice provenance maintained; see docs/BATCH6-ACCEPTANCE.md.",
+        "Exact relational-db source main native AMD64/ARM64 private SQL auth/transaction/persistence smoke PASS; strict scan HOLD 6 Critical/108 High/716 Medium/15 Low each, 97 distinct High/Critical IDs. Critical Go1.24.6 stdlib in gosu, not MariaDB server. Full corresponding GPL source, TLS/replication/backup, alias-aware signing/registry held.",
+        "No publication, no registry/tag/release, all source/notice/signing and alias-aware promotion authorization remains held."
+      ],
+      "official_source": "https://github.com/MariaDB/server",
+      "source_revision": "8d58226507635114bf4547ce4e10a61f3e578c00",
+      "base_index": "sha256:396c449ce655b679f6abca2ecbcf7c2dfe1df233b3f22d83f2db17d5fcd1006c",
+      "base_amd64_manifest": "sha256:430ac7555f97779cb7aed55773932ef4abda8c42463e650c8086b4f8b6947806",
+      "base_arm64_manifest": "sha256:2a069eeb78c1d8520e60680ac13e6f05d85857c098b7f0721f28263a65ff70c3",
+      "source_archive_sha256": null
     }
   ]
 }

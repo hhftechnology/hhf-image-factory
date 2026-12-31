@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "slug": "opentelemetry-collector",
+  "title": "HHF Telemetry Collector",
+  "description": "OpenTelemetry Collector core candidate derived from the pinned official OCI distribution, with a synthetic-only local OTLP HTTP pipeline for logs, traces and metrics.",
+  "kind": "service",
+  "source": {
+    "url": "https://github.com/open-telemetry/opentelemetry-collector",
+    "revision": "4dccf43b584079dac758d402948213a91d34bb04",
+    "artifact": "official-artifact-derived",
+    "digest": "sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83",
+    "archives": []
+  },
+  "variants": [
+    {
+      "name": "default",
+      "dockerfile": "Dockerfile",
+      "version": "0.167.0",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "dependencies": []
+    }
+  ],
+  "recipe_commit": "f3c57d820c9f7da6bda921efb01b2dac4c4ec45a",
+  "license": "Both exact signed source and packaging Apache-2.0 LICENSE files retained, plus inherited CA bundle. Complete all Go dependency and CA-bundle source/license/notice obligations and recipe naming/license review before redistribution.",
+  "evidence": [
+    {
+      "label": "Local native AMD64 real OTLP",
+      "url": null,
+      "status": "pending",
+      "scope": "Prior locally prepared source runtime passed; neutral OCI title and repository guard changed, exact hosted retest pending. 31 December 2026. Native Linux AMD64 rootless 10001:10001 read-only root and all capabilities dropped. Version/config valid, missing config refused, malformed OTLP JSON HTTP400, log/span/gauge HTTP200 and exporter counters 1 each. Raw synthetic body/span/metric content absent from basic exporter logs. Graceful stop exit0. Isolated network none, no host-published ports."
+    },
+    {
+      "label": "Official source and artifact identity",
+      "url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.167.0",
+      "status": "pass",
+      "scope": "Source tag and packaging commit reported signature valid by GitHub. Official AMD64 release archive digest verified and executable SHA256 dff957fc7b30ba9dbd778cb2703338c8fdf002b31b07d5b4b5fdc5b79f99d449 matches OCI byte-for-byte. Sigstore release bundle not independently verified, no source-build equivalence claimed."
+    },
+    {
+      "label": "Production and publication",
+      "url": null,
+      "status": "hold",
+      "scope": "Native ARM64, exact fresh SBOM/security scan, full license/NOTICE/CA closure, real authenticated/TLS/gRPC/remote pipeline, load and multi-tenant tests, signing/registry collision and immutable release gates remain unverified. No image publication."
+    },
+    {
+      "label": "Neutral distribution identity",
+      "url": null,
+      "status": "hold",
+      "scope": "Owner-approved independent neutral name. Prior local source recipe bc679c284aff4584a2a8680cdefd64d0de988f3b; new OCI title and exact repository guard require native AMD64/ARM64 retest. No release-ready or published claim."
+    },
+    {
+      "label": "Hosted exact registered main native acceptance",
+      "url": "https://github.com/hhftechnology/hhf-image-telemetry-collector/actions/runs/52989936837",
+      "status": "pass",
+      "scope": "f3c57d820c9f7da6bda921efb01b2dac4c4ec45a: Rootless isolated synthetic OTLP HTTP real log/span/gauge accepted, malformed JSON400, missing config refused, exporter counters checked and shutdown. No real telemetry sent."
+    },
+    {
+      "label": "Hosted exact-image strict security gate",
+      "url": "https://github.com/hhftechnology/hhf-image-telemetry-collector/actions/runs/52989936837",
+      "status": "pass",
+      "scope": "amd64: {'Medium': 1}, 466 packages, 0 distinct High/Critical IDs, exit 0; arm64: {'Medium': 1}, 466 packages, 0 distinct High/Critical IDs, exit 0"
+    },
+    {
+      "label": "Source, license, and release review",
+      "url": null,
+      "status": "hold",
+      "scope": "Exact independent telemetry-collector source main native AMD64/ARM64 runtime and strict scan PASS; 1 Medium CVE-2026-119566 in embedded Prometheus v0.316.0 each, 466 packages. Full authenticated/TLS/gRPC/remote pipeline, license/NOTICE/CA closure, alias-aware promotion, signing and registry authorization held."
+    }
+  ],
+  "runtime": {
+    "ports": [
+      {
+        "container": 4318,
+        "protocol": "tcp",
+        "purpose": "Synthetic-only OTLP HTTP receiver, tested logs/traces/metrics. Never publish to a public network."
+      }
+    ],
+    "volumes": [],
+    "environment": [],
+    "notes": [
+      "Rootless UID:GID 10001:10001; shell-free scratch foundation; read-only root/drop ALL/no-new-privileges tested. Default synthetic config /etc/otelcol/hhf-local.yaml and basic debug exporter.",
+      "Only logs/traces/metrics OTLP HTTP 4318 are enabled by our config. No gRPC, no remote exporter and no production authorization. Basic logs contain counts, not raw synthetic submitted content. Never send real user telemetry.",
+      "For real operation supply separately reviewed configuration with auth/TLS, bounded resources, redaction, access control, and tested exporter. The loopback Compose example is only for local synthetic testing.",
+      "Official source revision above; signed packaging revision 6b458ff43ed600e20b4583b65b3f1743927299b0. Source and packaging signatures GitHub verified. Official AMD64 archive digest and OCI executable bytes matched; no independent source-build or Sigstore verification claimed."
+    ]
+  },
+  "compose": {
+    "variant": "default",
+    "ports": [
+      {
+        "host": 14318,
+        "container": 4318,
+        "protocol": "tcp"
+      }
+    ],
+    "volumes": [],
+    "command": [],
+    "environment": [],
+    "read_only": true,
+    "cap_drop_all": true,
+    "tmpfs": [],
+    "tested_evidence": "Exact dual-native isolated application smoke and strict scan passed. Generated loopback-only Compose config parsed; no production or public deployment claim."
+  },
+  "compose_reason": "Local synthetic demonstration only; no actual production export, auth or TLS configuration.",
+  "dockerignore_extra": [],
+  "preserve_license_paths": [
+    {
+      "path": "LICENSES/collector-LICENSE",
+      "sha256": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "LICENSES/collector-releases-LICENSE",
+      "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}
