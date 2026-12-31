@@ -59,8 +59,9 @@ def native_proof(arch, builder, host=None, runner=None, executor=run):
     info=executor("docker","info","--format","{{.OSType}}/{{.Architecture}}")
     need(info=="linux/"+machine,"Docker daemon is not requested native architecture")
     description=executor("docker","buildx","inspect",builder)
+    # Buildx can render the verified default context as its exact socket URI.
     need(re.search(r"(?m)^Driver:\s+docker-container\s*$",description)
-         and re.findall(r"(?m)^Endpoint:\s*(\S+)\s*$",description)==["default"]
+         and re.findall(r"(?m)^Endpoint:\s*(\S+)\s*$",description) in (["default"],[endpoint])
          and re.findall(r"(?m)^Status:\s*(\S+)\s*$",description)==["running"],"builder is not one local running Docker node")
     platforms=re.findall(r"(?m)^Platforms:\s*(.+)$",description)
     need(len(platforms)==1 and arch in {p.strip().rstrip("*") for p in platforms[0].split(",")},

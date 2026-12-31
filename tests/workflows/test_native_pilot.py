@@ -74,16 +74,41 @@ class NativeTests(unittest.TestCase):
             "caddy":("5fabe5be5f8ed22a918dae5c59b9ae8a4f3db866","arch.dockerfile"),
             "node":("facb7cc29b26438b612e36e88fe8f121db715ac9","arch.dockerfile")})
         self.assertEqual(set(native.NATIVE),{"linux/amd64","linux/arm64"})
-    def proof_executor(self,arch,*,context="default",daemon=None,endpoint="default",driver="docker-container",extra=""):
+    def proof_executor(self,arch,*,context="default",daemon=None,endpoint="default",driver="docker-container",status="running",platforms=None,context_endpoint="unix:///var/run/docker.sock",extra=""):
         machine=native.NATIVE[arch][0]
         def execute(*args):
             if args==("docker","context","show"): return context
-            if args[:3]==("docker","context","inspect"): return "unix:///var/run/docker.sock"
+            if args[:3]==("docker","context","inspect"): return context_endpoint
             if args[:2]==("docker","info"): return daemon or "linux/"+machine
             if args[:3]==("docker","buildx","inspect"):
-                return f"Name: local\nDriver: {driver}\nNodes:\nName: node0\nEndpoint: {endpoint}\nStatus: running\nPlatforms: {arch}\n"+extra
+                return f"Name: local\nDriver: {driver}\nNodes:\nName: node0\nEndpoint: {endpoint}\nStatus: {status}\nPlatforms: {platforms or arch}\n"+extra
             raise AssertionError(args)
         return execute
+    def test_hosted_buildx_explicit_local_socket_matches_default_context(self):
+        with patch.dict(os.environ,{"DOCKER_HOST":"","DOCKER_CONTEXT":""}):
+            for arch,(machine,runner) in native.NATIVE.items():
+                for endpoint in ("default","unix:///var/run/docker.sock"):
+                    with self.subTest(arch=arch,endpoint=endpoint):
+                        proof=native.native_proof(arch,"local",machine,runner,self.proof_executor(arch,endpoint=endpoint))
+                        self.assertTrue(proof["native"])
+                        self.assertEqual(proof["endpoint"],"unix:///var/run/docker.sock")
+
+    def test_native_proof_refuses_nonlocal_or_extra_nodes_and_invalid_status(self):
+        arch,machine,runner="linux/arm64","aarch64","ARM64"
+        with patch.dict(os.environ,{"DOCKER_HOST":"","DOCKER_CONTEXT":""}):
+            for overrides in (
+                {"endpoint":"tcp://localhost:2375"},
+                {"endpoint":"ssh://remote"},
+                {"endpoint":"unix:///tmp/docker.sock"},
+                {"endpoint":"unix:///var/run/docker.sock","context_endpoint":"tcp://remote:2375"},
+                {"endpoint":"unix:///var/run/docker.sock","extra":"Endpoint: unix:///var/run/docker.sock\nStatus: running\n"},
+                {"endpoint":"default","extra":"Endpoint: unix:///var/run/docker.sock\nStatus: running\n"},
+                {"endpoint":"unix:///var/run/docker.sock","status":"inactive"},
+                {"endpoint":"unix:///var/run/docker.sock","platforms":"linux/amd64"},
+            ):
+                with self.subTest(overrides=overrides),self.assertRaises(ValueError):
+                    native.native_proof(arch,"local",machine,runner,self.proof_executor(arch,**overrides))
+
     def test_native_proof_requires_matching_host_runner_local_daemon_node(self):
         with patch.dict(os.environ,{"DOCKER_HOST":"","DOCKER_CONTEXT":""}):
             for arch,(machine,runner) in native.NATIVE.items():
