@@ -1,0 +1,332 @@
+import copy
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("fleet", ROOT / "scripts/fleet-rollout.py")
+fleet = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fleet)
+
+BASE = "a" * 40
+TREE = "b" * 40
+COMMIT = "c" * 40
+NEW_TREE = "d" * 40
+OLD = {"version": "1.2.3", "source_commit": "e" * 40, "source_sha256": "sha256:" + "f" * 64}
+NEW = {"version": "1.2.4", "source_commit": "1" * 40, "source_sha256": "sha256:" + "2" * 64}
+REPO = "hhftechnology/hhf-image-neutral"
+TARGET = "upstream/default"
+SOURCE = "https://github.com/example/upstream"
+OLD_DATA = b"old\n"
+NEW_DATA = b"new\n"
+OLD_BLOB, NEW_BLOB = fleet.blob_sha(OLD_DATA), fleet.blob_sha(NEW_DATA)
+BRANCH_PROTECTION = {"enforce_admins": {"enabled": True}, "required_pull_request_reviews": {
+    "required_approving_review_count": 1, "dismiss_stale_reviews": True,
+    "bypass_pull_request_allowances": {"users": [], "teams": [], "apps": []}},
+    "required_status_checks": {"strict": True, "contexts": ["native"]},
+    "allow_force_pushes": {"enabled": False}, "allow_deletions": {"enabled": False}}
+
+
+class API:
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+
+    def request(self, path, method="GET", payload=None, missing=False):
+        self.calls.append((method, path, payload))
+        key = (method, path)
+        if key not in self.routes:
+            if missing:
+                return None
+            raise AssertionError("unexpected API call " + repr(key))
+        value = self.routes[key]
+        if isinstance(value, Exception):
+            raise value
+        return copy.deepcopy(value)
+
+
+def tree(path="README.md", sha=OLD_BLOB, mode="100644"):
+    return [{"path": path, "type": "blob", "mode": mode, "sha": sha}]
+
+
+class FleetTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "catalog").mkdir()
+        (self.root / "fleet-assets/change").mkdir(parents=True)
+        self.catalog = {"schema": 1, "images": [{"slug": "upstream", "distribution_name": "neutral", "source": SOURCE,
+            "state": "pending", "targets": [{"variant": "default", "state": "pending", "recipe_repository": REPO,
+            "recipe_commit": BASE, **OLD}]}]}
+        self.policy = {"schema": 1, "entries": [{"target": TARGET, "repository": SOURCE,
+                  "adapter": "github-release-semver", "tag_prefix": "v"}]}
+        self.row = {"target": TARGET, "upstream": None, "files": [{"path": "README.md",
+            "before": fleet.digest(OLD_DATA), "after": fleet.digest(NEW_DATA), "asset": "change/readme.txt"}]}
+        self.change = {"id": "change", "kind": "docs", "scope": "single", "workflow_review": False,
+                       "targets": [self.row]}
+        self.managed = {"target": TARGET, "repository": REPO, "repository_id": 123, "base_sha": BASE, "render": []}
+        self.manifest = {"schema": 1, "apply_enabled": False, "auto_on_merge": False, "active_change": None,
+                         "bot_login": "factory[bot]", "bot_id": 42, "managed": [self.managed], "changes": [self.change]}
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(NEW_DATA)
+        self.write()
+
+    def write(self):
+        for name, data in (("catalog.json", self.catalog), ("poll-policy.json", self.policy),
+                           ("fleet-rollout.json", self.manifest)):
+            (self.root / "catalog" / name).write_text(json.dumps(data))
+
+    def validated(self):
+        self.write()
+        return fleet.validate(self.root)
+
+    def api(self, current=OLD_DATA, extra=None):
+        blob = fleet.blob_sha(current)
+        prefix = "/repos/" + REPO
+        routes = {
+            ("GET", prefix): {"id": 123, "full_name": REPO, "owner": {"login": "hhftechnology"},
+                             "default_branch": "main", "private": False, "fork": False, "archived": False, "disabled": False},
+            ("GET", prefix + "/branches/main"): {"name": "main", "protected": True, "commit": {"sha": BASE}},
+            ("GET", prefix + "/branches/main/protection"): BRANCH_PROTECTION,
+            ("GET", prefix + "/git/commits/" + BASE): {"sha": BASE, "tree": {"sha": TREE}},
+            ("GET", prefix + "/git/trees/" + TREE + "?recursive=1"): {"sha": TREE, "truncated": False,
+                                                                   "tree": tree(sha=blob)},
+            ("GET", prefix + "/git/blobs/" + blob): {"sha": blob, "size": len(current), "encoding": "base64",
+                                                    "content": fleet.base64.b64encode(current).decode()},
+        }
+        routes.update(extra or {})
+        return API(routes)
+
+    def preflight(self, api, apply=False):
+        _, managed, changes, _, _ = self.validated()
+        return fleet.preflight(self.root, api, changes["change"], managed, [], apply=apply)
+
+    def test_valid_alias_and_unchanged_source_catalog(self):
+        _, managed, _, _, _ = self.validated()
+        self.assertEqual(managed[TARGET]["repository"], REPO)
+        self.catalog["images"][0]["distribution_name"] = ""
+        with self.assertRaises(ValueError):
+            self.validated()
+
+    def test_wrong_repository_and_id_and_stale_pin(self):
+        for k, v in (("repository", "other/hhf-image-neutral"), ("base_sha", COMMIT), ("repository_id", 0)):
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                old = self.managed[k]
+                try:
+                    self.managed[k] = v
+                    self.validated()
+                finally:
+                    self.managed[k] = old
+
+    def test_unapproved_paths_asset_hash_and_traversal(self):
+        f = self.row["files"][0]
+        for k, v in (("path", ".github/workflows/promote.yml"), ("path", "../README.md"),
+                     ("asset", "../escape"), ("after", fleet.digest(b"bad"))):
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                old = f[k]
+                try:
+                    f[k] = v
+                    self.validated()
+                finally:
+                    f[k] = old
+
+    def test_single_and_fleet_scope_not_implicit(self):
+        self.change["scope"] = "fleet"
+        self.validated()
+        second = copy.deepcopy(self.catalog["images"][0])
+        second["slug"] = second["distribution_name"] = "second"
+        second["targets"][0]["recipe_repository"] = "hhftechnology/hhf-image-second"
+        self.catalog["images"].append(second)
+        self.manifest["managed"].append({"target": "second/default", "repository": "hhftechnology/hhf-image-second",
+                                        "repository_id": 124, "base_sha": BASE, "render": []})
+        with self.assertRaisesRegex(ValueError, "enumerate"):
+            self.validated()
+        self.change["targets"].append({**copy.deepcopy(self.row), "target": "second/default"})
+        self.validated()
+        self.change["scope"] = "single"
+        with self.assertRaises(ValueError):
+            self.validated()
+
+    def test_workflow_separate_scope_and_push_not_allowed(self):
+        self.change["kind"] = "workflow"
+        self.row["files"][0]["path"] = ".github/workflows/native.yml"
+        with self.assertRaises(ValueError):
+            self.validated()
+        self.change["workflow_review"] = True
+        self.validated()
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True, "active_change": "change"})
+        with self.assertRaises(ValueError):
+            self.validated()
+
+    def test_plan_is_read_only_and_noop(self):
+        api = self.api()
+        result = self.preflight(api)
+        self.assertEqual(result[0]["replacements"][0]["blob"], NEW_BLOB)
+        self.assertTrue(all(method == "GET" for method, _, _ in api.calls))
+        self.assertEqual(self.preflight(self.api(NEW_DATA))[0]["replacements"], [])
+
+    def test_current_head_protection_and_blob_drift(self):
+        for api in (self.api(b"unreviewed edit"),
+                    self.api(extra={("GET", "/repos/" + REPO + "/branches/main"):
+                        {"name": "main", "protected": False, "commit": {"sha": BASE}}}),
+                    self.api(extra={("GET", "/repos/" + REPO + "/branches/main"):
+                        {"name": "main", "protected": True, "commit": {"sha": COMMIT}}})):
+            with self.assertRaises(ValueError):
+                self.preflight(api)
+
+    def test_symlink_and_truncated_tree_are_rejected(self):
+        for rows, truncated in ((tree(mode="120000"), False), (tree(), True)):
+            api = self.api(extra={("GET", "/repos/" + REPO + "/git/trees/" + TREE + "?recursive=1"):
+                                   {"sha": TREE, "truncated": truncated, "tree": rows}})
+            with self.assertRaises(ValueError):
+                self.preflight(api)
+
+    def test_strict_protection_required_for_apply(self):
+        bad = copy.deepcopy(BRANCH_PROTECTION)
+        bad["required_pull_request_reviews"]["bypass_pull_request_allowances"]["apps"] = [{"slug": "factory"}]
+        with self.assertRaises(ValueError):
+            self.preflight(self.api(extra={("GET", "/repos/" + REPO + "/branches/main/protection"): bad}), True)
+        with self.assertRaisesRegex(ValueError, "disabled"):
+            fleet.trusted_env(self.manifest, self.change)
+
+    def test_source_update_requires_monotonic_locks_and_exact_dockerfile(self):
+        self.change["kind"] = "source"
+        self.row["upstream"] = {"from": OLD.copy(), "to": NEW.copy()}
+        self.row["files"][0]["path"] = "arch.dockerfile"
+        with self.assertRaisesRegex(ValueError, "bind exact"):
+            self.validated()
+        data = ("# " + NEW["source_commit"] + " " + NEW["source_sha256"]).encode()
+        (self.root / "fleet-assets/change/readme.txt").write_bytes(data)
+        self.row["files"][0]["after"] = fleet.digest(data)
+        self.validated()
+        for version in ("1.2.3", "1.2.2", "1.2.5-rc1", "01.2.5"):
+            with self.assertRaises(ValueError):
+                self.row["upstream"]["to"]["version"] = version
+                self.validated()
+
+    def test_signature_and_proposal_verified_or_hold(self):
+        m, _, _, catalog, approved = self.validated()
+        report = {"schema": 1, "dry_run": True, "publishable": False, "results": [
+            {"target": TARGET, "repository": SOURCE, "status": "proposal", "current": OLD, "observed": NEW}]}
+        path = "/repos/example/upstream/commits/" + NEW["source_commit"]
+        for verified, reason, allowed in ((True, "valid", True), (True, "unknown_key", False), (False, "unsigned", False)):
+            api = API({("GET", path): {"sha": NEW["source_commit"],
+                       "commit": {"verification": {"verified": verified, "reason": reason}}}})
+            result = fleet.observed(self.root, m, catalog, approved, api, report)
+            self.assertEqual(result[0]["eligible_for_review"], allowed)
+        # A mutated same-version lock, false proposal, or failed GitHub request cannot be upgraded.
+        bad = copy.deepcopy(report)
+        bad["results"][0]["observed"]["version"] = OLD["version"]
+        self.assertEqual(fleet.observed(self.root, m, catalog, approved, API({}), bad)[0]["status"], "hold")
+        self.assertEqual(fleet.observed(self.root, m, catalog, approved,
+                                       API({("GET", path): ValueError("rate limit")}), report)[0]["status"], "hold")
+
+    def test_locked_source_renderer_exact_and_deterministic(self):
+        data = (OLD["version"] + "\\n" + OLD["source_commit"] + "\\n" + OLD["source_sha256"]).encode()
+        rule = {"before": fleet.digest(data), "path": "arch.dockerfile", "version_count": 1,
+                "commit_count": 1, "digest_count": 1}
+        self.assertEqual(fleet.render_lock(data, OLD, NEW, rule),
+                         (NEW["version"] + "\\n" + NEW["source_commit"] + "\\n" + NEW["source_sha256"]).encode())
+        with self.assertRaises(ValueError):
+            fleet.render_lock(data, OLD, NEW, {**rule, "version_count": 2})
+        with self.assertRaises(ValueError):
+            fleet.render_lock(data + b"changed", OLD, NEW, rule)
+
+    def test_discovery_templates_require_enrolled_renderer(self):
+        observation = {"target": TARGET, "status": "proposal", "eligible_for_review": True,
+                       "current": OLD, "proposed": NEW}
+        self.assertEqual(fleet.generate_updates(API({}), {TARGET: self.managed}, [observation])[0]["status"], "hold")
+
+    def test_client_rate_limit_stops_following_network_calls(self):
+        api = fleet.GitHub()
+        with patch.object(api.opener, "open", side_effect=fleet.urllib.error.HTTPError(
+                "https://api.github.com/repos/example/upstream", 429, "rate limited", {}, None)) as attempt:
+            with self.assertRaisesRegex(ValueError, "rate-limit"):
+                api.request("/repos/example/upstream")
+            with self.assertRaisesRegex(ValueError, "access refused"):
+                api.request("/repos/example/other")
+            self.assertEqual(attempt.call_count, 1)
+
+    def test_installation_inventory_pagination_and_mismatch(self):
+        rows = [{"full_name": "hhftechnology/hhf-image-" + str(i), "id": i + 1} for i in range(101)]
+        api = API({("GET", "/installation/repositories?per_page=100&page=1"): {"total_count": 101, "repositories": rows[:100]},
+                   ("GET", "/installation/repositories?per_page=100&page=2"): {"total_count": 101, "repositories": rows[100:]}})
+        self.assertEqual(len(fleet.installation_repos(api)), 101)
+        api.routes[("GET", "/installation/repositories?per_page=100&page=2")]["total_count"] = 102
+        with self.assertRaises(ValueError):
+            fleet.installation_repos(api)
+
+    def test_apply_exact_branch_pr_and_replay_owner_refused(self):
+        api = self.api()
+        row = self.preflight(api, True)[0]
+        prefix = "/repos/" + REPO
+        branch = "factory/rollout-" + fleet.semantic_id(self.change, row)
+        pr = {"number": 7, "state": "open", "draft": False, "user": {"login": "factory[bot]", "id": 42},
+              "head": {"repo": {"full_name": REPO}, "ref": branch, "sha": COMMIT},
+              "base": {"repo": {"full_name": REPO}, "ref": "main", "sha": BASE}}
+        api.routes.update({
+            ("POST", prefix + "/git/blobs"): {"sha": NEW_BLOB},
+            ("POST", prefix + "/git/trees"): {"sha": NEW_TREE},
+            ("GET", prefix + "/git/trees/" + NEW_TREE + "?recursive=1"): {
+                "sha": NEW_TREE, "truncated": False, "tree": tree(sha=NEW_BLOB)},
+            ("POST", prefix + "/git/commits"): {"sha": COMMIT},
+            ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
+            ("POST", prefix + "/git/refs"): {"ref": "refs/heads/" + branch, "object": {"sha": COMMIT}},
+            ("POST", prefix + "/pulls"): pr})
+        receipt = fleet.create_pr(api, self.manifest, self.change, row)
+        self.assertEqual(receipt["head_sha"], COMMIT)
+        self.assertFalse(receipt["publishable"])
+        posts = [(p, d) for m, p, d in api.calls if m == "POST"]
+        self.assertEqual(len(posts), 5)
+        self.assertEqual(posts[3][1]["ref"], "refs/heads/" + branch)
+        self.assertEqual(posts[4][1]["base"], "main")
+        self.assertFalse(posts[4][1]["draft"])
+        api.routes.update({
+            ("GET", prefix + "/git/ref/heads/" + branch): {"ref": "refs/heads/" + branch, "object": {"type": "commit", "sha": COMMIT}},
+            ("GET", prefix + "/git/commits/" + COMMIT): {"sha": COMMIT, "tree": {"sha": NEW_TREE}, "parents": [{"sha": BASE}]},
+            ("GET", prefix + "/pulls?state=open&base=main&head=hhftechnology:" + branch + "&per_page=100"): [pr]})
+        api.calls.clear()
+        self.assertEqual(fleet.create_pr(api, self.manifest, self.change, row), receipt)
+        self.assertTrue(all(m == "GET" for m, _, _ in api.calls))
+        pr["user"] = {"login": "hhftechnology", "id": 42}
+        with self.assertRaises(ValueError):
+            fleet.create_pr(api, self.manifest, self.change, row)
+
+    def test_tree_unexpected_side_effects_rejected_before_commit(self):
+        api = self.api()
+        row = self.preflight(api)[0]
+        api.routes[("GET", "/repos/" + REPO + "/git/trees/" + NEW_TREE + "?recursive=1")] = {
+            "sha": NEW_TREE, "truncated": False, "tree": tree(sha=NEW_BLOB)+tree("secret.yml")}
+        with self.assertRaises(ValueError):
+            fleet.verify_delta(api, row, NEW_TREE)
+
+    def test_merged_central_pr_allows_manifest_assets_not_workflow_logic(self):
+        prefix = "/repos/" + fleet.FACTORY
+        api = API({("GET", prefix + "/commits/" + COMMIT + "/pulls?per_page=100"): [{
+            "merge_commit_sha": COMMIT, "state": "closed", "number": 1}],
+            ("GET", prefix + "/pulls/1"): {"number": 1, "merged": True, "merge_commit_sha": COMMIT,
+            "merged_by": {"login": "hhftechnology"}, "base": {"ref": "main", "repo": {"full_name": fleet.FACTORY}},
+            "head": {"repo": {"full_name": fleet.FACTORY}}, "changed_files": 2},
+            ("GET", prefix + "/pulls/1/files?per_page=100"): [{"filename": "catalog/fleet-rollout.json", "status": "modified"},
+            {"filename": "fleet-assets/change/readme.txt", "status": "added"}]})
+        self.manifest.update({"apply_enabled": True, "auto_on_merge": True})
+        prior = json.dumps(self.manifest).encode()
+        api.routes[("GET", prefix + "/git/commits/" + COMMIT)] = {"sha": COMMIT, "parents": [{"sha": BASE}]}
+        path = prefix + "/contents/catalog/fleet-rollout.json?ref=" + BASE
+        api.routes[("GET", path)] = {"encoding": "base64", "type": "file", "size": len(prior),
+                                   "sha": fleet.blob_sha(prior), "content": fleet.base64.b64encode(prior).decode()}
+        fleet.merged_plan(api, COMMIT, self.manifest)
+        self.manifest["bot_id"] = 43
+        with self.assertRaisesRegex(ValueError, "same merge"):
+            fleet.merged_plan(api, COMMIT, self.manifest)
+        self.manifest["bot_id"] = 42
+        api.routes[("GET", prefix + "/pulls/1/files?per_page=100")][1]["filename"] = ".github/workflows/fleet-rollout.yml"
+        with self.assertRaises(ValueError):
+            fleet.merged_plan(api, COMMIT, self.manifest)
+
+
+if __name__ == "__main__":
+    unittest.main()

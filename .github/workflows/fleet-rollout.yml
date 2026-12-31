@@ -1,0 +1,190 @@
+name: Review and reconcile managed recipe fleet
+on:
+  pull_request:
+    paths:
+      - 'scripts/fleet-rollout.py'
+      - 'tests/workflows/test_fleet_rollout.py'
+      - 'catalog/fleet-rollout.json'
+      - 'fleet-assets/**'
+      - '.github/workflows/fleet-rollout.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'catalog/fleet-rollout.json'
+      - 'fleet-assets/**'
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+    inputs:
+      change:
+        description: Reviewed central rollout ID (blank uses active_change)
+        type: string
+        required: false
+      apply:
+        description: Request PR-only fan-out (requires committed activation)
+        type: boolean
+        default: false
+      workflow_approved:
+        description: Explicit approval for previously reviewed workflow-only rollout
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: fleet-rollout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: python3 scripts/fleet-rollout.py validate
+      - run: python3 -m unittest discover -s tests/workflows -p test_fleet_rollout.py -v
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color=false .github/workflows/fleet-rollout.yml
+  discover:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Detect independently verified upstream source proposals
+        run: python3 scripts/fleet-rollout.py discover > "$RUNNER_TEMP/fleet-upstream.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: fleet-source-observations
+          path: ${{ runner.temp }}/fleet-upstream.json
+          if-no-files-found: error
+          retention-days: 14
+  select:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      change: ${{ steps.select.outputs.change }}
+      auto: ${{ steps.select.outputs.auto }}
+      enabled: ${{ steps.select.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Resolve exact central change
+        id: select
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: python3 scripts/fleet-rollout.py select --change "$CHANGE" >> "$GITHUB_OUTPUT"
+  plan:
+    if: needs.select.outputs.change != ''
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CHANGE: ${{ needs.select.outputs.change }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Secretless exact fleet preflight
+        run: python3 scripts/fleet-rollout.py plan --change "$CHANGE" > "$RUNNER_TEMP/fleet-plan.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: fleet-dry-run
+          path: ${{ runner.temp }}/fleet-plan.json
+          if-no-files-found: error
+          retention-days: 30
+  authorize:
+    if: needs.select.outputs.enabled == 'true' && ((github.event_name == 'push' && needs.select.outputs.auto == 'true') || (github.event_name == 'workflow_dispatch' && inputs.apply == true))
+    needs: [select, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CHANGE: ${{ needs.select.outputs.change }}
+      ROLLOUT_WORKFLOW_APPROVED: ${{ inputs.workflow_approved == true }}
+      GITHUB_TOKEN: ${{ github.token }}
+    outputs:
+      repositories: ${{ steps.scope.outputs.repositories }}
+      workflow: ${{ steps.scope.outputs.workflow }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Authorize only reviewed protected main
+        id: scope
+        run: python3 scripts/fleet-rollout.py authorize --change "$CHANGE" >> "$GITHUB_OUTPUT"
+  propose:
+    if: github.ref == 'refs/heads/main' && github.actor == 'hhftechnology' && github.triggering_actor == 'hhftechnology' && needs.authorize.result == 'success'
+    needs: [select, authorize]
+    # Existing central environment only; no registry token is exposed or used.
+    environment: production-promotion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHANGE: ${{ needs.select.outputs.change }}
+      ROLLOUT_WORKFLOW_APPROVED: ${{ inputs.workflow_approved == true }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Recheck protected main and explicit activation before issuing token
+        run: python3 scripts/fleet-rollout.py authorize --change "$CHANGE"
+      - name: Mint exact selected recipe token without workflow write permission
+        if: needs.authorize.outputs.workflow == 'false'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        id: recipe-app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: ${{ needs.authorize.outputs.repositories }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-administration: read
+      - name: Mint workflow-scoped recipe token only for separately authorized workflow rollout
+        if: needs.authorize.outputs.workflow == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        id: workflow-app
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: hhftechnology
+          repositories: ${{ needs.authorize.outputs.repositories }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-administration: read
+          permission-workflows: write
+      - name: Create only exact compare-and-swap review PRs, never merge or publish
+        env:
+          FLEET_APP_TOKEN: ${{ steps.recipe-app.outputs.token || steps.workflow-app.outputs.token }}
+        run: python3 scripts/fleet-rollout.py apply --change "$CHANGE" > "$RUNNER_TEMP/fleet-receipt.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: fleet-pr-receipts
+          path: ${{ runner.temp }}/fleet-receipt.json
+          if-no-files-found: error
+          retention-days: 30
