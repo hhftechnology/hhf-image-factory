@@ -10,7 +10,7 @@
       "target": "ash/default",
       "repository": "hhftechnology/hhf-image-ash",
       "repository_id": 1519239698,
-      "base_sha": "4b95379dfed513ada6e51a18621ea859feac6dbc",
+      "base_sha": "6beb03e4c3a71683652a6fef5f2e4250df804a1a",
       "render": [],
       "docs_only": true
     }
@@ -29,7 +29,7 @@
             {
               "path": "README.md",
               "before": "sha256:aa8de1c6adb0e700ec4bc6a96b91b7a4b4581eca4357a7d1c4c2aca88e8f8ab2",
-              "after": "sha256:b4bc17aaf3792eb64efd20fa3bf1887d276c8d18680421b3be788da4e39c1d67",
+              "after": "sha256:4a7e19de0c4245698a5f257577b3d133c2e7dbc5e4569edbc7e7386d68557bb2",
               "asset": "ash-readme-pilot/readme.txt"
             }
           ]

@@ -8,7 +8,7 @@ Scratch\-based minimal BusyBox ash shell utility derived from an exact official 
 **Source recipe only. No published HHF image is claimed by this documentation.**
 
 Each verification entry applies only to its recorded scope, including any identified revision or artifact. Historical evidence does not establish a fresh test of the reviewed recipe. No entry establishes acceptance of a later build or release.
-Reviewed recipe: [`4b95379dfed513ada6e51a18621ea859feac6dbc`](https://github.com/hhftechnology/hhf-image-ash/tree/4b95379dfed513ada6e51a18621ea859feac6dbc).
+Reviewed recipe: [`6beb03e4c3a71683652a6fef5f2e4250df804a1a`](https://github.com/hhftechnology/hhf-image-ash/tree/6beb03e4c3a71683652a6fef5f2e4250df804a1a).
 
 ## Provenance and license
 
@@ -33,7 +33,7 @@ Use a native machine matching the selected platform. Keep this documentation che
 (
   set -eu
   export GIT_NO_REPLACE_OBJECTS=1
-  git -c core.fsmonitor=false worktree add --detach ../hhf-image-ash-reviewed 4b95379dfed513ada6e51a18621ea859feac6dbc || exit 1
+  git -c core.fsmonitor=false worktree add --detach ../hhf-image-ash-reviewed 6beb03e4c3a71683652a6fef5f2e4250df804a1a || exit 1
 )
 ```
 
@@ -51,7 +51,7 @@ Use a native machine matching the selected platform. Keep this documentation che
     flags=$(git -c core.fsmonitor=false ls-files -v) || return 1
     if printf "%s\n" "$flags" | grep -Eq "^[a-zS] "; then echo "Refusing build/test: Git index hides tracked changes." >&2; return 1; else [ "$?" -eq 1 ] || return 1; fi
     state=$(git -c core.filemode=true -c core.fsmonitor=false -c core.untrackedCache=false status --porcelain=v1 --untracked-files=all --ignored=matching --ignore-submodules=none) || return 1
-    [ "$root" = "$current" ] && [ "$head" = "4b95379dfed513ada6e51a18621ea859feac6dbc" ] && [ -z "$state" ] || {
+    [ "$root" = "$current" ] && [ "$head" = "6beb03e4c3a71683652a6fef5f2e4250df804a1a" ] && [ -z "$state" ] || {
       echo "Refusing build/test: reviewed worktree must be at the exact commit and completely clean." >&2
       return 1
     }
