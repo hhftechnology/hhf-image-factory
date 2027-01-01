@@ -140,7 +140,7 @@
           "dependencies": [],
           "recipe_repository": "hhftechnology/hhf-image-ash",
           "version": "1.38.0-r9",
-          "recipe_commit": "4b95379dfed513ada6e51a18621ea859feac6dbc",
+          "recipe_commit": "6beb03e4c3a71683652a6fef5f2e4250df804a1a",
           "source_commit": "147b9428e1d7883705f06daa898840309583b54e"
         }
       ],
