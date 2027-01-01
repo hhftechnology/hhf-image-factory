@@ -419,7 +419,9 @@ def generate(meta, catalog):
              f"# {md(meta['title'])}", "", md(meta["description"]), "",
              "## Availability", "",
              "**Source recipe only. No published HHF image is claimed by this documentation.**",
-             "", "Test results below apply only to the reviewed recipe commit, not to a later build or release.",
+             "", "Each verification entry applies only to its recorded scope, including any identified revision or artifact. "
+             "Historical evidence does not establish a fresh test of the reviewed recipe. "
+             "No entry establishes acceptance of a later build or release.",
              f"Reviewed recipe: [`{meta['recipe_commit']}`](https://github.com/{OWNER}/hhf-image-{slug}/tree/{meta['recipe_commit']}).",
              "", "## Provenance and license", "",
              f"- Upstream source repository: <{src['url']}>",

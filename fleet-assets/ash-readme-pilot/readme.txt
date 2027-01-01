@@ -7,7 +7,7 @@ Scratch\-based minimal BusyBox ash shell utility derived from an exact official 
 
 **Source recipe only. No published HHF image is claimed by this documentation.**
 
-Test results below apply only to the reviewed recipe commit, not to a later build or release.
+Each verification entry applies only to its recorded scope, including any identified revision or artifact. Historical evidence does not establish a fresh test of the reviewed recipe. No entry establishes acceptance of a later build or release.
 Reviewed recipe: [`4b95379dfed513ada6e51a18621ea859feac6dbc`](https://github.com/hhftechnology/hhf-image-ash/tree/4b95379dfed513ada6e51a18621ea859feac6dbc).
 
 ## Provenance and license

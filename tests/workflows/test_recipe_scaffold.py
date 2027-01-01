@@ -174,6 +174,46 @@ class TestScaffold(unittest.TestCase):
         self.assertEqual(git("rev-parse", "HEAD"), newer)
         self.assertEqual(git("rev-parse", "HEAD", cwd=reviewed), pin)
 
+    def test_verification_entries_keep_current_and_historical_scope_separate(self):
+        meta, catalog = fixture()
+        historical = "c" * 40
+        meta["evidence"] = [
+            {"label": "Current smoke", "url": None, "status": "pass",
+             "scope": "Exact reviewed recipe " + meta["recipe_commit"]},
+            {"label": "Historical smoke", "url": None, "status": "pass",
+             "scope": "Earlier recipe " + historical + "; no fresh test claimed"},
+            {"label": "Historical scan", "url": None, "status": "hold",
+             "scope": "Earlier recipe " + historical + "; High finding unresolved"},
+        ]
+        readme = sc.generate(meta, catalog)["README.md"]
+        self.assertIn("Each verification entry applies only to its recorded scope, including any identified revision or artifact.", readme)
+        self.assertIn("Historical evidence does not establish a fresh test of the reviewed recipe.", readme)
+        self.assertIn("No entry establishes acceptance of a later build or release.", readme)
+        self.assertNotIn("Test results below apply only to the reviewed recipe commit", readme)
+        self.assertIn(f"Reviewed recipe: [`{meta['recipe_commit']}`]", readme)
+        for entry in meta["evidence"]:
+            self.assertIn(f"- **{entry['status'].upper()}** — {entry['label']}: {entry['scope']}", readme)
+
+    def test_tracked_ash_readme_intent_matches_renderer(self):
+        root = MODULE.parents[1]
+        meta = json.loads((root / "catalog/repository-docs/ash.json").read_text())
+        catalog = json.loads((root / "catalog/catalog.json").read_text())
+        manifest = json.loads((root / "catalog/fleet-rollout.json").read_text())
+        # Retirement of this one-off pilot must deliberately update this test.
+        managed = [row for row in manifest["managed"] if row["target"] == "ash/default"]
+        self.assertEqual(len(managed), 1)
+        self.assertIs(managed[0]["docs_only"], True)
+        self.assertEqual(managed[0]["base_sha"], meta["recipe_commit"])
+        changes = [c for c in manifest["changes"] if c["id"] == "ash-readme-pilot"]
+        self.assertEqual(len(changes), 1)
+        self.assertEqual([t["target"] for t in changes[0]["targets"]], ["ash/default"])
+        files = changes[0]["targets"][0]["files"]
+        self.assertEqual([f["path"] for f in files], ["README.md"])
+        file = files[0]
+        asset = (root / "fleet-assets" / file["asset"]).read_bytes()
+        self.assertEqual(asset, sc.generate(meta, catalog)["README.md"].encode())
+        self.assertEqual(file["after"], "sha256:" + hashlib.sha256(asset).hexdigest())
+
     def test_deterministic_source_only_docs_and_secure_compose(self):
         meta, catalog = fixture()
         generated = sc.generate(meta, catalog)
