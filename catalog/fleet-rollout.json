@@ -29,7 +29,7 @@
             {
               "path": "README.md",
               "before": "sha256:aa8de1c6adb0e700ec4bc6a96b91b7a4b4581eca4357a7d1c4c2aca88e8f8ab2",
-              "after": "sha256:c06f389df70efae9c3b53ad2913d3a7e0fda008056ec1a8b393c0605fe435d61",
+              "after": "sha256:b4bc17aaf3792eb64efd20fa3bf1887d276c8d18680421b3be788da4e39c1d67",
               "asset": "ash-readme-pilot/readme.txt"
             }
           ]
