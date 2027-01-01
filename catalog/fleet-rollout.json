@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "apply_enabled": false,
+  "apply_enabled": true,
   "auto_on_merge": false,
-  "active_change": null,
+  "active_change": "ash-readme-pilot",
   "bot_login": "hhf-image-factory[bot]",
   "bot_id": 375892830,
   "managed": [
